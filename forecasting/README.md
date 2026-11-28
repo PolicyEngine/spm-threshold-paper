@@ -7,10 +7,15 @@ the replication paper lands. The replication paper
 (`paper/index.qmd`, "Replicating Supplemental Poverty Measure thresholds from
 public data") no longer reports this material.
 
-Every file here is a copy taken from commit
+Every file here except this README comes from commit
 `db25f11164f7031c1705fbf80d77c725bf8afa17` of
-`PolicyEngine/spm-threshold-paper`. Nothing here is rendered, published or
-run in CI:
+`PolicyEngine/spm-threshold-paper`, but not every file copies its source
+whole. The tables and three of the scripts copy their sources unchanged,
+`references.bib` copies the 18 entries the draft cites, and the five scripts
+that write files each change two lines. `draft.qmd` assembles line ranges of
+the paper under a new title and `bibliography` path, and adds a header
+comment, two new headings and the labels in Appendix C. The next section lists
+each change. Nothing here is rendered, published or run in CI:
 
 - `_quarto.yml` renders only `paper/index.qmd`, and this folder has no
   `_quarto.yml` of its own.
@@ -23,7 +28,7 @@ Line numbers refer to the source file at `db25f11`.
 
 | File | Source at `db25f11` | Changes |
 |---|---|---|
-| `draft.qmd` | `paper/index.qmd`; see the next section for line ranges | New title, new `bibliography` path, a header comment, three new section headings, and the labels in Appendix C |
+| `draft.qmd` | `paper/index.qmd`; see the next section for line ranges | New title and no subtitle, new `bibliography` path, a header comment, two new section headings, and the labels in Appendix C |
 | `references.bib` | `bibliography/references.bib`: the 18 entries the draft cites, at lines 86–94 (p60-287), 124–132 (sehsd2026), 141–148 (wheaton2021), 150–159 (parolin2022), 172–178 (creamer2025), 180–189 (wimer2016), 191–198 (nasem2019), 220–229 (giannone2008), 242–251 (croushore2001), 264–271 (schild2023), 273–280 (bls2025thresholds), 300–306 (cbodata2026), 308–314 (spmtechnical), 326–331 (acs2024accuracy), 333–339 (acs2024pumd), 341–347 (blscpi2025shutdown), 349–355 (blsce2025shutdown) and 357–363 (spmcalculator2026) | None; entries keep their source order |
 | `tables/backtest.md` | `paper/tables/backtest.md`, whole file (6 lines); written by `scripts/build_tables.py` 110–202 | None |
 | `tables/nowcast.md` | `paper/tables/nowcast.md`, whole file (5 lines); `scripts/build_tables.py` 204–216 | None |
@@ -67,6 +72,12 @@ The scripts import only each other and the Python standard library.
 | "Appendix B: reproducibility" | Heading 1208; paragraphs 1220–1235, 1252–1259 and 1272–1306 |
 | "Appendix C: moved sentences" (new heading) | 149–153; 206; the sentence on 236–237; 318–319; the sentence on 1215–1218 |
 
+At `db25f11`, lines 2–3 of `paper/index.qmd` gave the title "Calculating and
+projecting Supplemental Poverty Measure thresholds" and the subtitle "Public
+consumption data, rolling forecasts, and a pre-committed 2025 validation".
+`draft.qmd` takes the new title "Projecting Supplemental Poverty Measure
+thresholds" and drops the subtitle.
+
 The abstract keeps the db25f11 sentences on the projection rules, CPI-U, the
 nowcast, the 2035 projections and the shares of growth beyond CPI-U. It drops
 the sentences on home internet and in-kind benefits that the replication paper
@@ -83,7 +94,7 @@ Calculator commits in `PolicyEngine/spm-calculator`:
 | Commit | Use |
 |---|---|
 | `d2746cfacce072f599ffb1788eb195777c6ca9ca` | The five-year benchmark and the 2025 nowcast (`data/nowcast_2025.json`, `data/replication_results.json`, `data/bls_cpi_series.json`, `data/threshold_series.json`) |
-| `0d7fa0d77b0a88064ab7b9fe70557309b5f7901f` | Release 0.5.0, used by the 2019–2025 retrospective experiment (`data/current/ce_replication_2019_2025.json`) and `current_projection.md` |
+| `0d7fa0d77b0a88064ab7b9fe70557309b5f7901f` | The spm-calculator 0.5.0 development commit, used by the 2019–2025 retrospective experiment (`data/current/ce_replication_2019_2025.json`) and `current_projection.md` |
 | `78bae15f76152c6076dd909a09f6b63dc2ec8c34` | The 1.0.0 release candidate behind the rolling projection artifact `data/current/rolling_forecast_2026_09_09.json`, with content digest `3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173` |
 | `83afa0c97c170026fe42b00ec703298a4447eaa8` | The in-kind receipts in `data/inkind/`, behind `inkind_accounting.md` and the CPI-U row of `inkind_growth.md` |
 

@@ -48,6 +48,21 @@ INKIND_COMMITS = {
     Path(path).name: record["calculator_commit"]
     for path, record in json.loads((REPO / "data/inkind/provenance.json").read_text())["artifacts"].items()
 }
+# The ten tables of the forecasting experiments the paper no longer reports.
+# The test lists them here rather than reading the guard's FORECAST_TABLES, so
+# a guard edit that moves one back into ARTICLE_TABLES fails the test.
+FORECASTING_TABLES = (
+    "replication.md",
+    "backtest.md",
+    "nowcast.md",
+    "evaluation_main.md",
+    "evaluation_levels_main.md",
+    "composite_validation.md",
+    "current_projection.md",
+    "rolling_projection.md",
+    "rolling_validation.md",
+    "inkind_accounting.md",
+)
 
 
 def last_digit_changed(commit):
@@ -2167,21 +2182,29 @@ class PaperGuardTests(unittest.TestCase):
 
     def test_forecasting_tables_must_stay_out_of_the_article(self):
         """The guard still regenerates and checks the forecasting tables, but
-        the article reports none of them, so including one fails."""
+        the article reports none of them, so including any one fails. Each
+        subtest restores the paper first, and run_guard checks that the guard
+        changes no file, so each starts from a clean fixture. The last
+        includes all ten, which must fail as one line that names each."""
         path = self.repo / "paper/index.qmd"
-        prose = path.read_text()
-        for name in ("rolling_projection.md", "rolling_validation.md"):
-            directive = "{{< include tables/" + name + " >}}"
-            self.assertNotIn(directive, prose)
-            prose += "\n" + directive + "\n"
-        path.write_text(prose)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        lines = failure_lines(result.stdout)
-        self.assertEqual(len(lines), 1, lines)
-        self.assertTrue(lines[0].startswith("qmd includes outside allowlist"), lines)
-        self.assertIn("rolling_projection.md", lines[0])
-        self.assertIn("rolling_validation.md", lines[0])
+        cases = [(name,) for name in FORECASTING_TABLES] + [FORECASTING_TABLES]
+        for names in cases:
+            with self.subTest(tables=names):
+                self.install_article()
+                prose = path.read_text()
+                for name in names:
+                    directive = "{{< include tables/" + name + " >}}"
+                    self.assertNotIn(directive, prose)
+                    prose += "\n" + directive + "\n"
+                path.write_text(prose)
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                lines = failure_lines(result.stdout)
+                self.assertEqual(len(lines), 1, lines)
+                self.assertTrue(lines[0].startswith("qmd includes outside allowlist"), lines)
+                for name in names:
+                    self.assertIn(f"'{name}'", lines[0])
+        self.install_article()
 
     def refresh_rolling_manifest(self):
         manifest = self.repo / "data/current/ROLLING_SHA256SUMS"
@@ -2701,6 +2724,146 @@ class PaperGuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("in-kind prose: Garner–Munoz runs keep the vacation-home fuel codes", result.stdout)
         self.assertNotIn("generators were not run", result.stdout)
+
+    def perturb_inkind_figures(self, edit):
+        """Append to the copy's inkind_inputs.py a wrapper that runs
+        ``edit``, simple statements one per line that change ``figures``, on
+        each result of inkind_figures. The guard and the table generators
+        both import it, so a perturbed figure that a table prints moves that
+        table too."""
+        path = self.repo / "scripts/inkind_inputs.py"
+        body = "".join(f"    {line.strip()}\n" for line in edit.strip().splitlines())
+        path.write_text(
+            path.read_text()
+            + "\n\n_unperturbed_inkind_figures = inkind_figures\n\n\n"
+            + "def inkind_figures(inputs):\n"
+            + "    figures = _unperturbed_inkind_figures(inputs)\n"
+            + body
+            + "    return figures\n"
+        )
+
+    def test_each_inkind_data_check_fails_alone(self):
+        """Each "in-kind data:" check fails on an edit that reaches it, and
+        nothing else fails but the table drift the edit implies. Two checks
+        read a receipt directly, so a resealed and repinned receipt edit
+        reaches them. One compares the record of BLS's 2025 CPI-U growth in
+        inkind_inputs.py with data/bls_2025_thresholds.json, which
+        data/SHA256SUMS and its timestamp seal, so the edit changes the
+        record. The other six test figures that inkind_figures derives from
+        BLS's band means and the receipts' thresholds. load_inkind ties those
+        to each other and to BLS's published thresholds within $0.00001, and
+        parts of the checks are identities, so no receipt edit that it
+        accepts reaches them; the edit changes the figures inkind_figures
+        returns instead."""
+
+        def drop_contributions_from_the_internet_limitation(components):
+            limitations = components["limitations"]
+            matches = [i for i, text in enumerate(limitations) if text.startswith("We count home internet")]
+            self.assertEqual(len(matches), 1, limitations)
+            edited = limitations[matches[0]].replace(
+                "no in-kind total, share or contribution includes it", "no in-kind total or share includes it"
+            )
+            self.assertNotEqual(edited, limitations[matches[0]])
+            limitations[matches[0]] = edited
+
+        def move_the_2022_renter_threshold(components):
+            # Well within load_inkind's tolerances, but no longer the
+            # corrected threshold BLS reissued in July 2026.
+            components["bls"]["years"]["2022"]["published_thresholds"]["renter"] += 1e-6
+
+        def misrecord_bls_page_growth():
+            path = self.repo / "scripts/inkind_inputs.py"
+            record = "BLS_2025_CPI_U_GROWTH = (2.699, 2.631)"
+            text = path.read_text()
+            self.assertEqual(text.count(record), 1, "BLS page growth not recorded once")
+            # Still within 1e-5 of BLS's two index values, but not the page's
+            # 2.699 percent that data/bls_2025_thresholds.json records.
+            path.write_text(text.replace(record, "BLS_2025_CPI_U_GROWTH = (2.6991, 2.631)"))
+
+        cases = (
+            (
+                "three-part accounting of BLS's growth beyond CPI-U",
+                lambda: self.perturb_inkind_figures('figures["accounting"]["renter"]["out_of_pocket"] += 1e-6'),
+                (),
+            ),
+            (
+                "home internet counts with out-of-pocket spending in the accounting",
+                lambda: self.reseal_and_repin_components(drop_contributions_from_the_internet_limitation),
+                (),
+            ),
+            (
+                # The index's lead takes all of the benefits' growth beyond
+                # CPI-U; the shares still sum to 100.
+                "accounting with the index's lead on the benefits' terms",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    shares = figures["accounting"]["renter"]["index_on_benefits_shares"]
+                    shares["prices"] += shares["benefits"]
+                    shares["benefits"] = 0.0
+                    """
+                ),
+                (),
+            ),
+            (
+                "accounting with the Other share kept separate",
+                lambda: self.perturb_inkind_figures(
+                    'figures["accounting_other_separate"]["renter"]["excess"] += 1e-6'
+                ),
+                (),
+            ),
+            (
+                # The renters' index share with the Other share kept separate
+                # rounds to 34 rather than 33; inkind_accounting.md prints it.
+                "both accountings round the index's share alike",
+                lambda: self.perturb_inkind_figures(
+                    'figures["accounting_other_separate"]["renter"]["shares"]["prices"] += 0.2'
+                ),
+                ("generated output drifted: paper/tables/inkind_accounting.md",),
+            ),
+            (
+                "growth split from BLS's July 2026 reissue",
+                lambda: self.reseal_and_repin_components(move_the_2022_renter_threshold),
+                (),
+            ),
+            ("CPI-U vintage on BLS's 2025 page", misrecord_bls_page_growth, ()),
+            (
+                # Removing the imputed terms no longer narrows the renters'
+                # shortfall.
+                "renter shortfall with imputed terms removed",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    growth = figures["runs"]["package"]["growth"]["renter"]
+                    growth["less_bls_without_imputed_terms"] = growth["less_bls"]
+                    """
+                ),
+                (),
+            ),
+            (
+                # Rental assistance takes all of the imputed points.
+                "BLS 2024-2025 renter growth without its imputed terms",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    recent = figures["bls_2024_2025"]["renter"]
+                    recent["rental_assistance_points"] = recent["imputed_points"]
+                    """
+                ),
+                (),
+            ),
+        )
+        for label, edit, drift in cases:
+            with self.subTest(check=label):
+                self.restore_inkind()
+                edit()
+                result = self.run_guard()
+                self.assertNotIn("Traceback", result.stderr, result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("generators were not run", result.stdout)
+                self.assertEqual(
+                    sorted(failure_lines(result.stdout)),
+                    sorted([f"in-kind data: {label}", *drift]),
+                    result.stdout,
+                )
+        self.restore_inkind()
 
     def test_resealed_and_repinned_receipts_reach_the_drift_checks(self):
         """Control for the tests below: all three receipts resealed and

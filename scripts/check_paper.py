@@ -1070,7 +1070,7 @@ def block_end_years(entry: dict) -> list[int]:
 # The recorded rates are compounded equivalents exp(r) - 1 of the applied
 # log rate r, which is itself the declared half-shrinkage of the OLS slope.
 check(
-    "quoted real-growth rates are exp(r) - 1 of the half-shrunk log slope",
+    "recorded real-growth rates are exp(r) - 1 of the half-shrunk log slope",
     fit["shrinkage"] == 0.5
     and math.isclose(
         fit["applied_log_rate"], fit["log_slope"] * fit["shrinkage"], rel_tol=1e-12
