@@ -163,7 +163,7 @@ def main() -> None:
     args = parser.parse_args()
     output = args.output_root / "paper" / "tables"
     output.mkdir(parents=True, exist_ok=True)
-    inputs = load_inkind(REPO / "data" / "inkind", REPO / "data" / "current")
+    inputs = load_inkind(REPO / "forecasting" / "data" / "inkind", REPO / "data" / "current")
     figures = inkind_figures(inputs)
     errors = uncertainty_figures(inputs, published_standard_errors(REPO / "data"))
     (output / "inkind_growth.md").write_text(growth_tables(figures))

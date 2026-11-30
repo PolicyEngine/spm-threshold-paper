@@ -10,17 +10,20 @@ public data") no longer reports this material.
 Every file here except this README comes from commit
 `db25f11164f7031c1705fbf80d77c725bf8afa17` of
 `PolicyEngine/spm-threshold-paper`, but not every file copies its source
-whole. The tables and three of the scripts copy their sources unchanged,
-`references.bib` copies the 18 entries the draft cites, and the five scripts
-that write files each change two lines. `draft.qmd` assembles line ranges of
-the paper under a new title and `bibliography` path, and adds a header
-comment, two new headings and the labels in Appendix C. The next section lists
-each change. Nothing here is rendered, published or run in CI:
+whole. The tables, the in-kind receipts in `forecasting/data/inkind/` and three
+of the scripts copy their sources unchanged. `references.bib` copies the 18
+entries the draft cites. The five scripts that write files each change two
+lines, and `build_inkind_tables.py` changes a third. `draft.qmd` assembles line
+ranges of the paper under a new title and `bibliography` path, and adds a
+header comment, two new headings and the labels in Appendix C. The next section
+lists each change. Nothing here is rendered or published, and CI runs one
+script from this folder:
 
 - `_quarto.yml` renders only `paper/index.qmd`, and this folder has no
   `_quarto.yml` of its own.
-- CI runs `scripts/check_paper.py` and `unittest discover -s tests`, and
-  neither reaches `forecasting/`.
+- CI runs `scripts/check_paper.py`, which does not reach `forecasting/`, and
+  `unittest discover -s tests`, where `tests/test_forecasting_seed.py` runs
+  `build_inkind_tables.py` and checks the two in-kind tables.
 
 ## Files and their sources
 
@@ -48,11 +51,16 @@ Line numbers refer to the source file at `db25f11`.
 | `scripts/build_tables.py` | `scripts/build_tables.py`, whole file (218 lines) | Lines 17 and 20 |
 | `scripts/evaluate_nowcast_2025.py` | `scripts/evaluate_nowcast_2025.py`, whole file (222 lines) | Lines 25 and 28 |
 | `scripts/build_current_tables.py` | `scripts/build_current_tables.py`, whole file (321 lines) | Lines 13 and 181 |
-| `scripts/build_inkind_tables.py` | `scripts/build_inkind_tables.py`, whole file (177 lines), the version that still writes the CPI-U row and `inkind_accounting.md` | Lines 24 and 162 |
+| `scripts/build_inkind_tables.py` | `scripts/build_inkind_tables.py`, whole file (177 lines), the version that still writes the CPI-U row and `inkind_accounting.md` | Lines 24, 162 and 166 |
 | `scripts/import_rolling_forecast.py` | `scripts/import_rolling_forecast.py`, whole file (79 lines) | Lines 23 and 29 |
 | `scripts/rolling_inputs.py` | `scripts/rolling_inputs.py`, whole file (114 lines); imported by `build_current_tables.py` and `import_rolling_forecast.py` | None |
 | `scripts/inkind_inputs.py` | `scripts/inkind_inputs.py`, whole file (1,237 lines); imported by `build_inkind_tables.py` | None |
 | `scripts/verify_commitments.py` | `scripts/verify_commitments.py`, whole file (79 lines); `scripts/check_paper.py` calls it | None |
+| `data/inkind/ce_inkind_replication_2019_2025.json` | `data/inkind/ce_inkind_replication_2019_2025.json`, whole file | None |
+| `data/inkind/ce_inkind_bls_components_2019_2025.json` | `data/inkind/ce_inkind_bls_components_2019_2025.json`, whole file | None |
+| `data/inkind/ce_replicate_uncertainty_2019_2025.json` | `data/inkind/ce_replicate_uncertainty_2019_2025.json`, whole file | None |
+| `data/inkind/provenance.json` | `data/inkind/provenance.json`, whole file | None |
+| `data/inkind/SHA256SUMS` | `data/inkind/SHA256SUMS`, whole file | None |
 | `README.md` | New | |
 
 The scripts import only each other and the Python standard library.
@@ -96,7 +104,7 @@ Calculator commits in `PolicyEngine/spm-calculator`:
 | `d2746cfacce072f599ffb1788eb195777c6ca9ca` | The five-year benchmark and the 2025 nowcast (`data/nowcast_2025.json`, `data/replication_results.json`, `data/bls_cpi_series.json`, `data/threshold_series.json`) |
 | `0d7fa0d77b0a88064ab7b9fe70557309b5f7901f` | The spm-calculator 0.5.0 development commit, used by the 2019–2025 retrospective experiment (`data/current/ce_replication_2019_2025.json`) and `current_projection.md` |
 | `78bae15f76152c6076dd909a09f6b63dc2ec8c34` | The 1.0.0 release candidate behind the rolling projection artifact `data/current/rolling_forecast_2026_09_09.json`, with content digest `3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173` |
-| `83afa0c97c170026fe42b00ec703298a4447eaa8` | The in-kind receipts in `data/inkind/`, behind `inkind_accounting.md` and the CPI-U row of `inkind_growth.md` |
+| `83afa0c97c170026fe42b00ec703298a4447eaa8` | The in-kind receipts in `forecasting/data/inkind/`, behind `inkind_accounting.md` and the CPI-U row of `inkind_growth.md` |
 
 Evidence that stays where it is, untouched:
 
@@ -122,31 +130,42 @@ bytes at commit `20bfbe1abcb83b4f9f60fbe54789144321ff62b0` (tag
 - <https://github.com/PolicyEngine/spm-threshold-paper/blob/20bfbe1abcb83b4f9f60fbe54789144321ff62b0/data/PROVENANCE.md>
 - <https://github.com/PolicyEngine/spm-threshold-paper/blob/20bfbe1abcb83b4f9f60fbe54789144321ff62b0/docs/reproducing-experiments.md>
 
-## Inputs stay in the repository-root `data/`
+## Inputs stay in the repository-root `data/`, except the in-kind receipts
 
-Nothing in `data/` moved. The seed reads the repository-root `data/` because
-these hash manifests lock its files in place:
+Nothing in `data/` moved. The seed reads every input but the in-kind receipts
+from the repository-root `data/`, because these hash manifests lock its files
+in place:
 
 - `data/SHA256SUMS`, timestamped with OpenTimestamps and pinned by
   `verify_commitments.py`
 - `data/current/SHA256SUMS`
 - `data/current/ROLLING_SHA256SUMS`
-- `data/inkind/SHA256SUMS`
 
-Moving a file would break those checks, so the seed holds no copies of them.
+Moving a file would break those checks, so the seed holds no copies of those
+files.
+
+The replication paper can replace the receipts in the repository-root
+`data/inkind/`, and the seed's `inkind_inputs.py` accepts only the schemas it
+names. So `forecasting/data/inkind/` holds a copy of that folder's five files
+as they stood at `db25f11`, and `build_inkind_tables.py` reads the copy. The
+copied `SHA256SUMS` and `provenance.json` still list each file under its
+repository-root path, `data/inkind/<name>`. `load_inkind` looks each name up in
+the folder it reads, so it checks the copies. `shasum -c` on the copied
+manifest would check the repository-root files instead.
 
 | Generator | Reads | Writes under `--output-root` |
 |---|---|---|
 | `build_tables.py` | `data/threshold_series.json`, `nowcast_2025.json`, `replication_results.json`, `bls_cpi_series.json` | `paper/tables/`: correction, package_errors, replication, backtest, nowcast |
 | `evaluate_nowcast_2025.py` | `data/bls_2025_thresholds.json`, `nowcast_2025.json`, `bls_cpi_series.json`, `threshold_series.json`; `data/nowcast_2025.json` at tag `v1.0-original-nowcast` | `paper/tables/`: evaluation, evaluation_main, evaluation_levels, evaluation_levels_main, composite_validation; `data/evaluation_2025.json` |
 | `build_current_tables.py` | `data/current/spm-release.json`, `ce_replication_2019_2025.json`, and the rolling artifact with `rolling_provenance.json` and `ROLLING_SHA256SUMS` | `paper/tables/`: current_projection, rolling_projection, rolling_validation, and the replication paper's current_release, current_replication and current_sensitivity |
-| `build_inkind_tables.py` | `data/inkind/` (all files), `data/current/ce_replication_2019_2025.json`, `data/threshold_series.json`, `data/bls_2025_thresholds.json` | `paper/tables/`: inkind_accounting, inkind_growth, and the replication paper's inkind_amounts, inkind_series and inkind_levels |
+| `build_inkind_tables.py` | `forecasting/data/inkind/` (all files), `data/current/ce_replication_2019_2025.json`, `data/threshold_series.json`, `data/bls_2025_thresholds.json` | `paper/tables/`: inkind_accounting, inkind_growth, and the replication paper's inkind_amounts, inkind_series and inkind_levels |
 | `import_rolling_forecast.py` | `git show` of the artifact at calculator commit `78bae15` in a clone passed as `--calculator-repo` | `data/current/`: the rolling artifact, `rolling_provenance.json`, `ROLLING_SHA256SUMS` |
 
 ## Changes to the copied scripts
 
 Each of the five scripts that writes files differs from its `db25f11`
-original in two lines. Every other line is identical:
+original in the first two lines below, and `build_inkind_tables.py` also
+differs in the third. Every other line is identical:
 
 1. `REPO = Path(__file__).resolve().parents[2]` replaces `.parent.parent` or
    `.parents[1]`. From `forecasting/scripts/`, the old expression would
@@ -154,12 +173,16 @@ original in two lines. Every other line is identical:
 2. `--output-root` has `required=True` in place of `default=REPO`. A bare run
    now stops with an argument error, so it cannot overwrite `paper/tables/`,
    `data/evaluation_2025.json` or `data/current/`.
+3. In `build_inkind_tables.py`, `load_inkind` reads
+   `REPO / "forecasting" / "data" / "inkind"` in place of
+   `REPO / "data" / "inkind"`.
 
 `import_rolling_forecast.py` uses `REPO` only as the old default, so its first
 change only keeps the constant correct. The docstrings still show bare runs
 such as `uv run python scripts/build_tables.py`, and `build_tables.py` still
-calls itself the only writer of `paper/tables/*.md`. The copies keep those
-lines unchanged, so they describe the original layout.
+calls itself the only writer of `paper/tables/*.md`. `build_inkind_tables.py`
+and `inkind_inputs.py` still say that the receipts are in `data/inkind`. The
+copies keep those lines unchanged, so they describe the original layout.
 
 ## Regenerating and checking the tables
 
@@ -195,6 +218,13 @@ All 25 output files matched `db25f11` byte for byte:
 - the three imported `data/current/` files
 
 `verify_commitments` returned no failures.
+
+Those runs read the in-kind receipts from the repository-root `data/inkind/`,
+whose bytes the copies in `forecasting/data/inkind/` keep. On 2026-11-30,
+`build_inkind_tables.py` read the copies and wrote the same five tables.
+`tests/test_forecasting_seed.py` repeats that run without the repository-root
+`data/inkind/`. It checks `inkind_accounting.md` and `inkind_growth.md` against
+the files in `tables/` and against the hashes below.
 
 SHA-256 of each table copy, equal to `git show db25f11:paper/tables/<name>`:
 
@@ -244,4 +274,5 @@ forecast-record link. Nothing checks `draft.qmd` now. To restore those checks fo
   as the replication's composite CPI and its in-kind imputation.
 - `evaluate_nowcast_2025.py` needs the repository's tags, and
   `import_rolling_forecast.py` needs a separate spm-calculator clone. The
-  tables themselves need only `data/` and the tags.
+  tables themselves need only the repository-root `data/`,
+  `forecasting/data/inkind/` and the tags.
