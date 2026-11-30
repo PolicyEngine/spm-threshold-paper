@@ -8,8 +8,8 @@ push to master and every pull request. It fails when:
     generated tables, so a missing or extra table also fails;
 (b) any QMD ``{{< include tables/... >}}`` names a table outside that
     allowlist, or the paper leaves out an article table; the archived
-    tables and the forecasting tables are generated and byte-checked but
-    never included;
+    tables, the forecasting tables and the pending tables are generated
+    and byte-checked but never included;
 (c) ``data/SHA256SUMS`` does not list exactly the artifacts present in
     ``data/`` or any listed hash mismatches (an emptied manifest fails),
     or ``data/inkind`` fails ``inkind_inputs.load_inkind``: its own
@@ -63,7 +63,10 @@ push to master and every pull request. It fails when:
     more metadata files, a paper that names more, or an include other than
     a generated table fails too;
 (e) the README miscounts the in-kind receipts or omits a calculator
-    commit that their provenance records.
+    commit that their provenance records;
+(f) the paper cites a key that ``bibliography/references.bib`` lacks, or
+    holds a draft's marker for something missing: ``[NEEDS ...]``,
+    ``TODO``, ``PENDING`` or ``@@``.
 
 Scope, stated honestly: the guard covers artifact hashes, generated
 tables, and the figures registered below. Numbers quoted from
@@ -176,7 +179,11 @@ FORECAST_TABLES = {
     "rolling_validation.md",
     "inkind_accounting.md",
 }
-ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES - FORECAST_TABLES
+# Tables for a section the paper does not hold yet. The generators write them
+# and (a) byte-checks them like every expected table, but the paper may not
+# include them. The commit that includes a table takes it out of this set.
+PENDING_TABLES: set[str] = set()
+ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES - FORECAST_TABLES - PENDING_TABLES
 GENERATORS = (
     "build_tables.py",
     "evaluate_nowcast_2025.py",
@@ -375,6 +382,17 @@ COUNT_WORDS = (
     "eight",
     "nine",
     "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "twenty-one",
 )
 
 
@@ -530,29 +548,10 @@ check(
     and current_provenance["frozen_commitments_modified"] is False
     and current_ce["frozen_commitments_modified"] is False,
 )
-max_tenure_sensitivity = max(
-    abs(value)
-    for row in current_ce["results"].values()
-    for value in row["sensitivity_change_percent_from_exclusion"][
-        "include_5_6_as_renter_sensitivity"
-    ].values()
-)
-SENSITIVITY_SOURCE = section_source(
-    "## Replicated levels and sample sensitivities", "# Home internet and in-kind benefits {#sec-inkind}"
-)
-check(
-    "current tenure-sensitivity prose",
-    stated(
-        f"{max_tenure_sensitivity:.2f} percent",
-        SENSITIVITY_SOURCE,
-        f"{max_tenure_sensitivity:.2f} percent when we include tenure codes 5 and 6 as renters",
-    ),
-)
 if failures:
     print("PAPER INPUT CHECK FAILED (generators were not run):")
     for failure in failures:
         print(f"  - {failure}")
-    report_phrase_misses()
     sys.exit(1)
 
 # (a) Generate only in scratch; never repair or restore source files.
@@ -600,6 +599,10 @@ check(
     "forecasting tables are expected tables, apart from the archived ones",
     FORECAST_TABLES <= EXPECTED_TABLES and not FORECAST_TABLES & ARCHIVED_TABLES,
 )
+check(
+    "pending tables are expected tables, apart from the archived and forecasting ones",
+    PENDING_TABLES <= EXPECTED_TABLES and not PENDING_TABLES & (ARCHIVED_TABLES | FORECAST_TABLES),
+)
 includes = {name.removeprefix("tables/") for name in INCLUDES if TABLE_INCLUDE(name)}
 check(
     f"qmd includes outside allowlist: {includes - ARTICLE_TABLES}",
@@ -623,6 +626,28 @@ check(
 APPENDIX_B_TEXT = section("# Appendix B: reproducibility", "# References")
 REPRODUCIBILITY = section(
     "# Appendix B: reproducibility {.unnumbered}", "# References {.unnumbered}"
+)
+
+# The one tie that reads a raw slice. It runs after the generators, with the
+# other prose ties, so a reworded sentence or a renamed heading cannot hide
+# the checks after it.
+max_tenure_sensitivity = max(
+    abs(value)
+    for row in current_ce["results"].values()
+    for value in row["sensitivity_change_percent_from_exclusion"][
+        "include_5_6_as_renter_sensitivity"
+    ].values()
+)
+SENSITIVITY_SOURCE = section_source(
+    "## Replicated levels and sample sensitivities", "# Home internet and in-kind benefits {#sec-inkind}"
+)
+check(
+    "current tenure-sensitivity prose",
+    stated(
+        f"{max_tenure_sensitivity:.2f} percent",
+        SENSITIVITY_SOURCE,
+        f"{max_tenure_sensitivity:.2f} percent when we include tenure codes 5 and 6 as renters",
+    ),
 )
 
 nowcast = json.loads((DATA / "nowcast_2025.json").read_text())
@@ -941,6 +966,23 @@ check(
     and not any(re.search(r"abstract|metadata-files?", path.read_text()) for path in METADATA_SOURCES),
 )
 
+# Pandoc warns about a citation key the bibliography lacks and renders on, so
+# the guard fails on one. It reads a key as pandoc does, after an @ that no
+# letter, digit or backslash precedes, so an email address names none. Quarto
+# reads the four prefixes below as cross-references.
+BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
+BIB_KEYS = set(re.findall(r"^@(?!(?i:comment|preamble|string)\b)\w+\{([^\s,{}]+),", BIB_TEXT, re.MULTILINE))
+CITED_KEYS = {
+    key
+    for key in re.findall(r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)", QMD_RAW)
+    if not key.startswith(("sec-", "tbl-", "fig-", "eq-"))
+}
+check(f"paper cites keys the bibliography lacks: {sorted(CITED_KEYS - BIB_KEYS)}", CITED_KEYS <= BIB_KEYS)
+# A draft marks a missing source, figure or sentence with one of these. The
+# words count in capitals only, and not inside a longer word such as SPENDING.
+MARKERS = re.findall(r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@", QMD_RAW)
+check(f"paper holds unresolved markers: {sorted(set(MARKERS))}", not MARKERS)
+
 # The 2020–2025 retrospective comparison scores the four projection rules.
 retrospective = current_ce["projection_evaluation"]["summary_2020_2025"]
 check(
@@ -1201,7 +1243,6 @@ inkind_provenance = json.loads((DATA / "inkind" / "provenance.json").read_text()
 receipt_commits = {
     Path(path).name: record["calculator_commit"] for path, record in inkind_provenance["artifacts"].items()
 }
-BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
 
 
 # The page the bibliography links for each calculator commit.

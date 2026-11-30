@@ -1680,9 +1680,9 @@ SECTION_PROSE_MUTATIONS = (
 # slice on the side it runs into, so the guard names the heading and fails
 # that section's ties instead of searching anywhere else. Each heading that
 # bounds the slices for sections 3, 3.2, 4, 4.4, 4.5 and 4.6, the discussion
-# or Appendix B appears in at least one case. A case that empties the
-# sensitivity slice fails among the guard's input checks, so the guard exits
-# before the later ties run.
+# or Appendix B appears in at least one case. The repeated in-kind heading
+# empties the sensitivity slice and two later ones, and all three sections'
+# ties must fail, so a failure in the first cannot hide the others.
 SECTION_MARKER_CASES = (
     (
         "renamed sensitivity heading",
@@ -1710,6 +1710,8 @@ SECTION_MARKER_CASES = (
             "paper section heading not unique: "
             "'# Home internet and in-kind benefits {#sec-inkind}' occurs 2 times",
             "current tenure-sensitivity prose",
+            "in-kind prose: section 3 replication omits home internet",
+            "in-kind prose: in-kind lift range",
         ),
     ),
     (
@@ -1883,9 +1885,7 @@ def whitespace_papers():
     tie. The last papers take the missed sets, the k-th of them each tie's
     k-th missed set, so that for each nonempty set of a tie's spaces, some
     paper respaces that set and no other space of the tie. A paper that
-    repeats an earlier one drops out. The sensitivity section gets papers
-    of its own: its tie runs among the guard's input checks, and when an
-    input check fails, the guard exits before the later ties run."""
+    repeats an earlier one drops out."""
     ordinals = ("first", "second", "third")
     positions = {literal: tuple(range(1, literal.count(" ") + 1)) for _, literal, _ in RAW_LITERALS}
     rounds = [("every literal", [(where, literal, label, positions[literal]) for where, literal, label in RAW_LITERALS])]
@@ -1903,10 +1903,9 @@ def whitespace_papers():
     papers, seen = [], set()
 
     def add(name, rows):
-        for group in ([row for row in rows if row[0] == "sensitivity"], [row for row in rows if row[0] != "sensitivity"]):
-            if group and frozenset(group) not in seen:
-                seen.add(frozenset(group))
-                papers.append((name, group))
+        if rows and frozenset(rows) not in seen:
+            seen.add(frozenset(rows))
+            papers.append((name, rows))
 
     for name, rows in rounds:
         add(name, rows)
@@ -2204,6 +2203,45 @@ class PaperGuardTests(unittest.TestCase):
                 self.assertTrue(lines[0].startswith("qmd includes outside allowlist"), lines)
                 for name in names:
                     self.assertIn(f"'{name}'", lines[0])
+        self.install_article()
+
+    def test_pending_tables_are_checked_but_stay_out_of_the_article(self):
+        """A table in PENDING_TABLES passes without an include, still fails
+        when its bytes drift, and may not be included. Only an expected table
+        outside the archived and forecasting ones may be pending. Each case
+        edits the sets in this copy of the guard, since the committed
+        PENDING_TABLES may be empty."""
+        guard = self.repo / "scripts/check_paper.py"
+        source = guard.read_text()
+        article_tables = "ARTICLE_TABLES = EXPECTED_TABLES"
+        self.assertEqual(source.count(article_tables), 1)
+        label = "pending tables are expected tables, apart from the archived and forecasting ones"
+        for name in ("package_errors.md", FORECASTING_TABLES[0], "no_such_table.md"):
+            with self.subTest(may_not_be_pending=name):
+                guard.write_text(source.replace(article_tables, f"PENDING_TABLES.add({name!r})\n{article_tables}"))
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [label])
+        # Move an archived table, which the article leaves out, into the class.
+        name = "package_errors.md"
+        move = f"ARCHIVED_TABLES.remove({name!r})\nPENDING_TABLES.add({name!r})\n"
+        guard.write_text(source.replace(article_tables, move + article_tables))
+        with self.subTest(case="pending table the article leaves out"):
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with self.subTest(case="pending table drifts"):
+            table = self.repo / "paper/tables" / name
+            original = table.read_bytes()
+            table.write_bytes(original + b"unreviewed row\n")
+            result = self.run_guard()
+            table.write_bytes(original)
+            self.assertEqual(failure_lines(result.stdout), [f"generated output drifted: paper/tables/{name}"])
+        with self.subTest(case="pending table the article includes"):
+            path = self.repo / "paper/index.qmd"
+            path.write_text(path.read_text() + "\n{{< include tables/" + name + " >}}\n")
+            result = self.run_guard()
+            self.assertEqual(failure_lines(result.stdout), [f"qmd includes outside allowlist: {{{name!r}}}"])
+        guard.write_text(source)
         self.install_article()
 
     def refresh_rolling_manifest(self):
@@ -3249,14 +3287,19 @@ class PaperGuardTests(unittest.TestCase):
     def test_bibliography_cites_the_recorded_calculator_commits(self):
         bib = self.repo / "bibliography/references.bib"
         original = bib.read_text()
-        # All three receipts come from one calculator commit, so the cases
-        # edit one entry at a time; a swap of two commits would change nothing.
+        # ReceiptCommitTests names the receipts that share a commit. A swap of
+        # two equal commits changes nothing, so the cases edit one entry at a
+        # time.
         components, replication, uncertainty = (INKIND_COMMITS[name] for name in INKIND_NAMES[:3])
-        self.assertEqual({components, replication, uncertainty}, {components})
+        one_commit = replication == components
         stale_components = "8f632e31b4e48bbc735161d24665a8182dc0d9d6"
         stale_uncertainty = "a581c113dd4319fc0f6f9ebd6db5c3697f4a94fa"
         stale_replication = "4778dfab2d109515b6a14e63da63011dd7feb884"
-        note = f"Imputation and comparison with BLS components at commit {components}"
+        # The note's two forms: one commit for the imputation and the comparison,
+        # or one for each. The entry must hold the form the commits call for.
+        shared = f"Imputation and comparison with BLS components at commit {components}"
+        split = f"Imputation at commit {replication}; comparison with BLS components at commit {components}"
+        note, other_note = (shared, split) if one_commit else (split, shared)
         inkind = original.index("@misc{spmcalculator2026inkind")
         inkind = (inkind, original.index("\n}\n", inkind) + 3)
         se = original.index("@misc{spmcalculator2026se")
@@ -3283,6 +3326,7 @@ class PaperGuardTests(unittest.TestCase):
                     f"Imputation at commit {stale_replication}; comparison with BLS components at commit {components}",
                 ),
             ),
+            ("note in the other form", original.replace(note, other_note)),
             (
                 "in-kind link to a fork",
                 in_entry(
@@ -3293,7 +3337,10 @@ class PaperGuardTests(unittest.TestCase):
             ),
         )
         self.assertEqual(original.count(note), 1)
+        # The entry names the components commit in its note and its link, and
+        # the imputation's in its note alone when that one differs.
         self.assertEqual(original[inkind[0] : inkind[1]].count(components), 2)
+        self.assertEqual(original[inkind[0] : inkind[1]].count(replication), 2 if one_commit else 1)
         self.assertEqual(original[se[0] : se[1]].count(uncertainty), 2)
         self.assertEqual(original[wic[0] : wic[1]].count(replication), 2)
         for name, edited in cases:
@@ -3968,6 +4015,66 @@ class PaperGuardTests(unittest.TestCase):
         (self.repo / "paper/notes.qmd").unlink()
         self.install_article()
 
+    def test_cited_keys_must_be_in_the_bibliography(self):
+        """A citation of a key the bibliography lacks fails alone in each form
+        pandoc reads, and so does a cited entry whose key changes. An email
+        address, an escaped @ and a cross-reference name no key."""
+        label = "paper cites keys the bibliography lacks: {}"
+        for citation in (
+            "[@nosuchkey2026]",
+            "[@blsspmhome; @nosuchkey2026, p. 3]",
+            "[-@nosuchkey2026]",
+            "@nosuchkey2026",
+            "@{nosuchkey2026}",
+        ):
+            with self.subTest(citation=citation):
+                self.install_article()
+                self.edit_article((), DISCUSSION_HEADING, f"We cite a source {citation}.")
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [label.format(["nosuchkey2026"])])
+        self.install_article()
+        with self.subTest(case="entry renamed"):
+            bib = self.repo / "bibliography/references.bib"
+            original = bib.read_text()
+            self.assertEqual(original.count("@misc{blsspmhome,"), 1)
+            bib.write_text(original.replace("@misc{blsspmhome,", "@misc{blsspmpage,"))
+            result = self.run_guard()
+            bib.write_text(original)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(failure_lines(result.stdout), [label.format(["blsspmhome"])])
+        with self.subTest(case="no key"):
+            decoy = "Write to us@nosuchkey2026.org or \\@nosuchkey2026 about @sec-replication and @tbl-none."
+            self.edit_article((), DISCUSSION_HEADING, decoy)
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.install_article()
+
+    def test_unresolved_markers_fail(self):
+        """Each marker a draft leaves where a source, a figure or a sentence
+        is missing fails alone, and the failure names it. The same words in
+        lower case or inside a longer word don't."""
+        for text, marker in (
+            ("[NEEDS CITATION: BLS's methods page]", "[NEEDS CITATION: BLS's methods page"),
+            ("[NEEDS\nCITATION]", "[NEEDS"),
+            ("[NEEDS NUMBER]", "[NEEDS NUMBER"),
+            ("TODO: say why.", "TODO"),
+            ("_PENDING_", "PENDING"),
+            ("@@ percent", "@@"),
+        ):
+            with self.subTest(text=text):
+                self.install_article()
+                self.edit_article((), DISCUSSION_HEADING, f"We find that {text}")
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [f"paper holds unresolved markers: {[marker]}"])
+        self.install_article()
+        with self.subTest(case="no marker"):
+            self.edit_article((), DISCUSSION_HEADING, "SPENDING data pending, our todo list needs citations.")
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.install_article()
+
     def test_section_figures_drift_alone(self):
         """A figure changed in the section that states it fails its tie, even
         where the paper states the same numeral in another section."""
@@ -3993,12 +4100,12 @@ class PaperGuardTests(unittest.TestCase):
     def test_phrase_miss_report_names_the_missing_phrase(self):
         """When a pin's figure still occurs in its section but a phrase
         doesn't, the report names the phrase after the failures. The
-        tenure-sensitivity tie, the one tie that reads phrases, runs among
-        the input checks, so the report follows that path's failures. A
-        changed figure adds no phrase line."""
+        tenure-sensitivity tie, the one tie that reads phrases, runs after
+        the generators, with the other prose ties. A changed figure adds no
+        phrase line."""
         result = self.run_section_mutation("sensitivity", r"when(\s+)we(\s+)include", r"when\1we\2count")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("PAPER INPUT CHECK FAILED (generators were not run):", result.stdout)
+        self.assertIn("PAPER DRIFT CHECK FAILED:", result.stdout)
         self.assertEqual(failure_lines(result.stdout), ["current tenure-sensitivity prose"])
         lines = result.stdout.splitlines()
         last = max(index for index, line in enumerate(lines) if line.startswith("  - "))
@@ -4170,17 +4277,26 @@ class PaperGuardTests(unittest.TestCase):
 
 INCLUDE_TARGETS = r"\{\{<\s*include\s+(.*?)\s*>\}\}"
 METADATA_SCAN = r"metadata-files?"
+CITATION_SCAN = r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)"
+MARKER_SCAN = r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@"
+# The calls that may search the whole paper, each with its exact pattern.
+PAPER_SCANS = (
+    ("re.findall", INCLUDE_TARGETS),
+    ("re.search", METADATA_SCAN),
+    ("re.findall", CITATION_SCAN),
+    ("re.findall", MARKER_SCAN),
+)
 PAPER_NAMES = ("QMD", "QMD_RAW")
 
 
 def whole_paper_reads(source):
     """Each place in a guard's source that reads the paper outside a bounded
-    slice: a load of QMD or QMD_RAW other than a slicer's default text, the
-    guard's scan for include directives and its search for a metadata-files
-    key, each in its exact call; a slicer call that reads the paper without a
-    literal end heading;
-    and a path-like string, one without whitespace, that names a .qmd file
-    outside the assignments of QMD and QMD_RAW."""
+    slice: a load of QMD or QMD_RAW other than a slicer's default text and the
+    guard's scans for include directives, a metadata-files key, citation keys
+    and unresolved markers, each in the exact call that PAPER_SCANS lists; a
+    slicer call that reads the paper without a literal end heading; and a
+    path-like string, one without whitespace, that names a .qmd file outside
+    the assignments of QMD and QMD_RAW."""
     tree = ast.parse(source)
     allowed = set()
     for node in ast.walk(tree):
@@ -4200,8 +4316,7 @@ def whole_paper_reads(source):
             and len(node.args) == 2
             and not node.keywords
             and isinstance(node.args[0], ast.Constant)
-            and (ast.unparse(node.func), node.args[0].value)
-            in (("re.findall", INCLUDE_TARGETS), ("re.search", METADATA_SCAN))
+            and (ast.unparse(node.func), node.args[0].value) in PAPER_SCANS
         ):
             allowed.add(id(node.args[1]))
         elif isinstance(node, ast.Assign) and [ast.unparse(target) for target in node.targets] in (
@@ -4492,6 +4607,50 @@ RAW_TEXT_HELPER_DIGESTS = {
 }
 
 
+class ReceiptCommitTests(unittest.TestCase):
+    """Which receipts must come from one spm-calculator commit."""
+
+    def setUp(self):
+        self.pinned = {name: commit for name, (_, commit) in load_inkind_module().RECEIPT_PINS.items()}
+
+    def test_provenance_records_the_pinned_commits(self):
+        self.assertEqual(sorted(self.pinned), sorted(INKIND_NAMES[:3]))
+        self.assertEqual(INKIND_COMMITS, self.pinned)
+
+    def test_components_and_standard_errors_share_a_commit(self):
+        """The paper takes both receipts from one calculator commit, so
+        neither moves without the other."""
+        components, _, uncertainty = INKIND_NAMES[:3]
+        self.assertEqual(self.pinned[components], self.pinned[uncertainty])
+
+    def test_imputation_and_rent_sensitivities_share_a_commit(self):
+        """The rent sensitivities start from the imputation receipt, so that
+        receipt keeps the commit they ran at, whether or not the other two
+        receipts move."""
+        rent = json.loads((REPO / "data/rent_sensitivity/rent_model_sensitivity_2022.json").read_text())
+        self.assertEqual(rent["calculator_commit"], self.pinned[INKIND_NAMES[1]])
+
+
+class CountWordTests(unittest.TestCase):
+    def test_counts_to_twenty_one_have_words(self):
+        """count_word() spells zero to twenty-one, and a count outside that
+        range gives a literal no prose can contain."""
+        tree = ast.parse((REPO / "scripts/check_paper.py").read_text())
+        words = next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "COUNT_WORDS"
+        )
+        count_word = guard_function("count_word", COUNT_WORDS=words)
+        self.assertEqual(
+            " ".join(count_word(value) for value in range(22)),
+            "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+            "sixteen seventeen eighteen nineteen twenty twenty-one",
+        )
+        for value in (-1, 22):
+            self.assertEqual(count_word(value), f"<unspelled count {value}>")
+
+
 class SectionSourceTests(unittest.TestCase):
     def setUp(self):
         self.failures = []
@@ -4667,8 +4826,8 @@ class RawTextHelperTests(unittest.TestCase):
 class GuardSourceTests(unittest.TestCase):
     def test_no_tie_reads_the_whole_paper(self):
         """The guard reads the paper only through slices that a heading
-        bounds on each side, the abstract block, the include scan and the
-        metadata-files search."""
+        bounds on each side, the abstract block and the scans PAPER_SCANS
+        lists."""
         self.assertEqual(whole_paper_reads((REPO / "scripts/check_paper.py").read_text()), [])
 
     def test_source_check_sees_each_way_to_read_the_whole_paper(self):
@@ -4683,6 +4842,8 @@ class GuardSourceTests(unittest.TestCase):
             "def front_matter_source(key, text=QMD_RAW): ...\n"
             f"INCLUDES = [name.strip(\"\\\"'\") for name in re.findall({INCLUDE_TARGETS!r}, QMD_RAW)]\n"
             f"named = re.search({METADATA_SCAN!r}, QMD_RAW)\n"
+            f"cited = re.findall({CITATION_SCAN!r}, QMD_RAW)\n"
+            f"marked = re.findall({MARKER_SCAN!r}, QMD_RAW)\n"
             'ROLLING = section("# A", "# B")\n'
             'ROLLING_ACS = section("## C", None, ROLLING)\n'
             'SLICE = section_source("# A", end="# B")\n'
@@ -4716,6 +4877,11 @@ class GuardSourceTests(unittest.TestCase):
             'check("x", bool(re.findall(r"\\{\\{<\\s*include\\s+(.*?)\\s*>\\}\\}|1\\.17", QMD_RAW)))',
             'check("x", bool(re.search(r"\\{\\{<\\s*include\\s+(.*?)\\s*>\\}\\}", QMD_RAW)))',
             f"INCLUDES = re.findall({INCLUDE_TARGETS!r}, QMD_RAW, flags=re.S)",
+            f"cited = re.findall({CITATION_SCAN + '|1.17'!r}, QMD_RAW)",
+            f"cited = re.findall({CITATION_SCAN!r}, QMD_RAW, flags=re.A)",
+            f"cited = re.search({CITATION_SCAN!r}, QMD_RAW)",
+            f"marked = re.findall({MARKER_SCAN + '|1.17'!r}, QMD_RAW)",
+            f"marked = re.search({MARKER_SCAN!r}, QMD_RAW)",
             'includes = set(re.findall(r"\\{\\{<\\s*include\\s+tables/([^\\s>]+)\\s*>\\}\\}", QMD))',
         ):
             with self.subTest(read=read):
