@@ -1,6 +1,5 @@
 | Series | With mortgage | Without mortgage | Renter |
 |---|---|---|---|
-| CPI-U | 10.01% | 10.01% | 10.01% |
 | BLS FCSUti price index | 14.19% | 14.19% | 14.19% |
 | BLS thresholds | 21.61% | 20.63% | 22.15% |
 | Replication | 21.15% | 18.79% | 20.37% |

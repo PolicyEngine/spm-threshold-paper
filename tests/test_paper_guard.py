@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -32,176 +33,8 @@ def load_paper_text():
 PAPER_TEXT = load_paper_text()
 ROLLING_NAME = "rolling_forecast_2026_09_09.json"
 DISCUSSION_HEADING = "# Discussion {#sec-discussion}\n"
-ROLLING_CE_HEADING = "## Projecting expenditure records and rolling windows\n"
-ROLLING_ACS_HEADING = "## Projecting local relative housing costs\n"
-
-# Each case drifts one sealed rolling figure in its own subsection. The
-# third element is the same figure restated correctly somewhere else in the
-# paper, so a pin that searched the whole document would still pass.
-ROLLING_PROSE_MUTATIONS = (
-    (
-        "applied compounded rate",
-        (("real growth of 0.914 percent", "real growth of 0.924 percent"),),
-        DISCUSSION_HEADING,
-        "We report rates as compounded annual equivalents, $\\exp(r)-1$, not as "
-        "the log rate $r$ that enters the multiplier. The applied annual "
-        "real-growth rate is 0.914 percent, from an applied log rate of "
-        "0.910 percent.",
-        "rolling applied real-growth rate",
-    ),
-    (
-        "applied log rate",
-        ((" of 0.910\npercent", " of 0.911\npercent"),),
-        ROLLING_ACS_HEADING,
-        "The applied annual real-growth rate is 0.914 percent, from an applied "
-        "log rate of 0.910 percent.",
-        "rolling applied real-growth rate",
-    ),
-    (
-        "dropped log-rate clause",
-        ((", from an applied log rate of 0.910\npercent", ""),),
-        DISCUSSION_HEADING,
-        "The applied annual real-growth rate is 0.914 percent, from an applied "
-        "log rate of 0.910 percent.",
-        "rolling applied real-growth rate",
-    ),
-    (
-        "dropped compounding convention",
-        (("compounded annual equivalents", "annual equivalents"),),
-        DISCUSSION_HEADING,
-        "We report rates as compounded annual equivalents.",
-        "rolling applied real-growth rate",
-    ),
-    (
-        "swapped sensitivities",
-        (
-            ("0.817 percent", "PLACEHOLDER"),
-            ("−0.135 percent", "0.817 percent"),
-            ("PLACEHOLDER", "−0.135 percent"),
-        ),
-        DISCUSSION_HEADING,
-        "Using ten annual blocks gives 0.817 percent; excluding the two blocks "
-        "ending in 2021 and 2022 from the five-block fit leaves three blocks "
-        "and gives −0.135 percent.",
-        "rolling real-growth sensitivities",
-    ),
-    (
-        "ten-block sensitivity count",
-        (("Using ten annual", "Using nine annual"),),
-        DISCUSSION_HEADING,
-        "Using ten annual blocks gives 0.817 percent.",
-        "rolling real-growth sensitivities",
-    ),
-    (
-        "pandemic-excluded block count",
-        (("leaves three\nblocks", "leaves four\nblocks"),),
-        DISCUSSION_HEADING,
-        "The five-block fit leaves three blocks and gives −0.135 percent.",
-        "rolling real-growth sensitivities",
-    ),
-    (
-        "excluded block years",
-        (("in 2021 and 2022 from", "in 2020 and 2022 from"),),
-        DISCUSSION_HEADING,
-        "Excluding the two blocks ending in 2021 and 2022 from the five-block fit.",
-        "rolling real-growth sensitivities",
-    ),
-    (
-        "fitted block count",
-        (("five nonoverlapping", "six nonoverlapping"),),
-        DISCUSSION_HEADING,
-        "We construct five nonoverlapping annual collection blocks ending in "
-        "2021–2025.",
-        "rolling fit uses 5 blocks",
-    ),
-    (
-        "fitted block window",
-        (("ending in 2021–2025", "ending in 2020–2025"),),
-        DISCUSSION_HEADING,
-        "We construct five nonoverlapping annual collection blocks ending in "
-        "2021–2025.",
-        "rolling fit uses 5 blocks",
-    ),
-    (
-        "declared shrinkage",
-        (("the 0.5\nshrinkage", "the 0.6\nshrinkage"),),
-        DISCUSSION_HEADING,
-        "The applied slope is half that estimate; the 0.5 shrinkage was "
-        "declared in advance.",
-        "rolling applied slope is the declared 0.5",
-    ),
-    (
-        "swapped area menus",
-        (
-            ("342 published and seven modeled areas in\n2022", "PLACEHOLDER"),
-            (
-                "341 published and eight modeled areas from 2023",
-                "342 published and seven modeled areas in\n2022",
-            ),
-            ("PLACEHOLDER", "341 published and eight modeled areas from 2023"),
-        ),
-        DISCUSSION_HEADING,
-        "The menu contains 342 published and seven modeled areas in 2022, and "
-        "341 published and eight modeled areas from 2023.",
-        "rolling area menu prose",
-    ),
-    (
-        "published area menu",
-        (("342 published", "343 published"),),
-        DISCUSSION_HEADING,
-        "The menu contains 342 published and seven modeled areas in 2022.",
-        "rolling area menu prose",
-    ),
-    (
-        "modeled area menu",
-        (("and seven modeled", "and eight modeled"),),
-        ROLLING_CE_HEADING,
-        "The menu contains 342 published and seven modeled areas in 2022, and "
-        "341 published and eight modeled areas from 2023.",
-        "rolling area menu prose",
-    ),
-    (
-        "area menu year",
-        (("modeled areas from 2023", "modeled areas from 2024"),),
-        DISCUSSION_HEADING,
-        "The menu holds 341 published and eight modeled areas from 2023.",
-        "rolling area menu prose",
-    ),
-    (
-        "validation area count",
-        (("covers 341 areas", "covers 340 areas"),),
-        DISCUSSION_HEADING,
-        "The 2023-origin, 2024-target geographic comparison covers 341 areas "
-        "with published anchors.",
-        "rolling geographic validation covers 341",
-    ),
-    (
-        "validation horizon",
-        (("The 2023-origin, 2024-target", "The 2022-origin, 2024-target"),),
-        DISCUSSION_HEADING,
-        "The 2023-origin, 2024-target geographic comparison covers 341 areas.",
-        "rolling geographic validation covers 341",
-    ),
-    (
-        "stabilization year",
-        (("occurs in 2029", "occurs in 2030"),),
-        ROLLING_CE_HEADING,
-        "The relative indices stabilize under this assumption. In this "
-        "snapshot that occurs in 2029.",
-        "relative rent indices first constant in 2029",
-    ),
-    (
-        "thin-donor support count",
-        (("31 areas carry thin-donor", "13 areas carry thin-donor"),),
-        DISCUSSION_HEADING,
-        "Support narrows: 31 areas carry thin-donor warnings in projected years.",
-        "rolling thin-donor warnings cover 31",
-    ),
-)
-
-
+APPENDIX_B_HEADING = "# Appendix B: reproducibility {.unnumbered}\n"
 INKIND_HEADING = "# Home internet and in-kind benefits {#sec-inkind}\n"
-PROJECTION_HEADING = "# Projecting thresholds {#sec-projection}\n"
 INKIND_NAMES = (
     "ce_inkind_bls_components_2019_2025.json",
     "ce_inkind_replication_2019_2025.json",
@@ -215,6 +48,21 @@ INKIND_COMMITS = {
     Path(path).name: record["calculator_commit"]
     for path, record in json.loads((REPO / "data/inkind/provenance.json").read_text())["artifacts"].items()
 }
+# The ten tables of the forecasting experiments the paper no longer reports.
+# The test lists them here rather than reading the guard's FORECAST_TABLES, so
+# a guard edit that moves one back into ARTICLE_TABLES fails the test.
+FORECASTING_TABLES = (
+    "replication.md",
+    "backtest.md",
+    "nowcast.md",
+    "evaluation_main.md",
+    "evaluation_levels_main.md",
+    "composite_validation.md",
+    "current_projection.md",
+    "rolling_projection.md",
+    "rolling_validation.md",
+    "inkind_accounting.md",
+)
 
 
 def last_digit_changed(commit):
@@ -257,13 +105,6 @@ INKIND_PROSE_MUTATIONS = (
         'difference in rises by benefit',
     ),
     (
-        "BLS imputed renter points",
-        "section",
-        r"5\.71(\s+)percent,(\s+)0\.62",
-        r"5.71\1percent,\g<2>0.66",
-        "BLS 2024-2025 renter growth without its imputed terms",
-    ),
-    (
         'Garner–Munoz lower bound with home internet',
         'section',
         r"by(\s+)−2\.13(\s+)to(\s+)\+0\.90",
@@ -292,28 +133,7 @@ INKIND_PROSE_MUTATIONS = (
         r"−1.62\1to\g<2>−0.91\3points",
         'abstract stage-change range',
     ),
-    (
-        "abstract accounting share",
-        "abstract",
-        r"supply(\s+)4\.9(\s+)to(\s+)12\.9(\s+)percent",
-        r"supply\g<1>4.9\2to\g<3>12.8\4percent",
-        "abstract and discussion: the accounting's shares",
-    ),
     ("identity tolerance", "section", r"0\.00001", "0.000001", "BLS identity tolerance"),
-    (
-        "evaluation BLS renter growth",
-        "evaluation",
-        r"renter(\s+)growth(\s+)of(\s+)6\.33",
-        r"renter\1growth\2of\g<3>6.38",
-        "evaluation section's BLS growth rates for 2024-2025",
-    ),
-    (
-        "evaluation renter points",
-        "evaluation",
-        r"falls(\s+)by(\s+)0\.62(\s+)points",
-        r"falls\1by\g<2>0.72\3points",
-        "evaluation section cites BLS's imputed renter points",
-    ),
     (
         "appendix names the imputation's old commit",
         "appendix",
@@ -402,13 +222,6 @@ INKIND_PROSE_MUTATIONS = (
         "stage changes in tenure order, each within one standard error",
     ),
     (
-        "benefits' share with the index's lead on their terms",
-        "section",
-        r"falls(\s+)to(\s+)4\.3,(\s+)6\.8,",
-        r"falls\1to\g<2>6.8,\g<3>4.3,",
-        "accounting with the index's lead on the benefits' terms",
-    ),
-    (
         "rental assistance per renter 2019-2022 growth",
         "section",
         r"renter(\s+)rose(\s+)17(\s+)percent",
@@ -422,8 +235,8 @@ INKIND_PROSE_MUTATIONS = (
         r"we\1keep\2two\3receipts",
         "appendix counts the receipts",
     ),
-    # Labels, directions and the displayed formula: each figure stays put
-    # while the words that give it meaning change.
+    # Labels and directions: each figure stays put while the words that
+    # give it meaning change.
     (
         'swapped home internet tenure labels',
         'section',
@@ -460,41 +273,6 @@ INKIND_PROSE_MUTATIONS = (
         "BLS's index in place of the composite CPI: growth with home internet",
     ),
     (
-        "renter shortfall direction",
-        "section",
-        r"benefits(\s+)trails(\s+)BLS's(\s+)by(\s+)2\.58",
-        r"benefits\1exceeds\2BLS's\3by\g<4>2.58",
-        "renter shortfall with imputed terms removed",
-    ),
-    (
-        "swapped share tenures",
-        "section",
-        r"supply(\s+)4\.9,(\s+)7\.6,(\s+)and(\s+)12\.9",
-        r"supply\g<1>12.9,\g<2>7.6,\3and\g<4>4.9",
-        "three-part accounting of BLS's growth beyond CPI-U",
-    ),
-    (
-        "swapped BLS and replication shares",
-        "section",
-        r"percent(\s+)of(\s+)BLS's(\s+)growth(\s+)beyond(\s+)CPI-U,(\s+)and(\s+)we(\s+)estimate",
-        r"percent\1of\2our\3growth\4beyond\5CPI-U,\6and\7BLS\8estimates",
-        "three-part accounting of BLS's growth beyond CPI-U",
-    ),
-    (
-        "share formula operator",
-        "section",
-        r"I_\{2025\}-\\pi",
-        r"I_{2025}+\\pi",
-        "displayed share formula reproduces BLS's shares",
-    ),
-    (
-        "share formula year",
-        "section",
-        r"\(I_\{2025\}",
-        r"(I_{2022}",
-        "displayed share formula reproduces BLS's shares",
-    ),
-    (
         "summer Pandemic EBT year",
         "section",
         r"summer(\s+)Pandemic(\s+)EBT(\s+)in(\s+)its(\s+)2022",
@@ -522,13 +300,6 @@ INKIND_PROSE_MUTATIONS = (
         r"has\1a\2woman\3aged\g<4>18\5or",
         "method constants read from fingerprinted calculator code",
     ),
-    (
-        "discussion accounting parts swapped",
-        "discussion",
-        r"FCSUti(\s+)index(\s+)supplies(\s+)33(\s+)to(\s+)39(\s+)percent(.*?)supply(\s+)4\.9(\s+)to(\s+)12\.9",
-        r"FCSUti\1index\2supplies\g<3>4.9\4to\g<5>12.9\6percent\7supply\g<8>33\9to\g<10>39",
-        "abstract and discussion: the accounting's shares",
-    ),
     # Round 2: the verb or label beside each figure, and the method facts
     # the section quotes, each changed while every figure stays put.
     (
@@ -553,13 +324,6 @@ INKIND_PROSE_MUTATIONS = (
         'discussion home internet and in-kind lift ranges',
     ),
     (
-        'swapped stages in the 2024-2025 renter growth',
-        'section',
-        r"at(\s+)4\.85(\s+)percent(.*?)internet,(\s+)and(\s+)4\.82",
-        r"at\g<1>4.82\2percent\3internet,\4and\g<5>4.85",
-        'replication 2024-2025 renter growth in three stages',
-    ),
-    (
         "swapped benefits in the difference",
         "section",
         r"rental(\s+)assistance(\s+)supplies(.*?)and(\s+)school(\s+)lunch",
@@ -581,13 +345,6 @@ INKIND_PROSE_MUTATIONS = (
         'BLS and replication imputed totals',
     ),
     (
-        "swapped price series",
-        "section",
-        r"CPI-U(\s+)rose(\s+)10\.01(\s+)percent,(\s+)BLS's(\s+)FCSUti(\s+)price(\s+)index(\s+)14\.19",
-        r"BLS's FCSUti price index\1rose\g<2>10.01\3percent,\4CPI-U\g<8>14.19",
-        "price and BLS threshold growth",
-    ),
-    (
         "growth caption window",
         "section",
         r"national(\s+)threshold(\s+)growth(\s+)from(\s+)2022",
@@ -607,27 +364,6 @@ INKIND_PROSE_MUTATIONS = (
         r"When(\s+)we(\s+)also(\s+)add(\s+)the(\s+)imputed(\s+)benefits",
         r"When\1we\2also\3remove\4the\5imputed\6benefits",
         'Garner–Munoz range with benefits and home internet',
-    ),
-    (
-        "share formula deflator",
-        "section",
-        r"denotes(\s+)CPI-U's(\s+)growth",
-        r"denotes\1the FCSUti index's\2growth",
-        "displayed share formula reproduces BLS's shares",
-    ),
-    (
-        "BLS 2024-2025 renter split source",
-        "section",
-        r"and(\s+)rental(\s+)assistance(\s+)alone(\s+)accounts",
-        r"and\1school\2lunch\3alone\4accounts",
-        "BLS 2024-2025 renter growth without its imputed terms",
-    ),
-    (
-        "owner of the 2024-2025 rental assistance per renter",
-        "section",
-        r"BLS's(\s+)rental(\s+)assistance(\s+)per(\s+)renter(\s+)rose(\s+)from",
-        r"Our\1rental\2assistance\3per\4renter\5rose\6from",
-        "BLS 2024-2025 renter growth without its imputed terms",
     ),
     (
         "renters' utilities rule",
@@ -826,13 +562,6 @@ INKIND_PROSE_MUTATIONS = (
         "BLS and replication imputed totals",
     ),
     (
-        "tenure of the 2024-2025 split",
-        "section",
-        r"For(\s+)renters(\s+)from(\s+)2024(\s+)to(\s+)2025,",
-        r"For\1owners with mortgages\2from\g<3>2024\4to\g<5>2025,",
-        "BLS 2024-2025 renter growth without its imputed terms",
-    ),
-    (
         "survey holding Census lunch values",
         "section",
         r"which(\s+)every(\s+)public(\s+)CPS(\s+)ASEC(\s+)person(\s+)file",
@@ -910,55 +639,6 @@ INKIND_PROSE_MUTATIONS = (
         r"with(\s+)a(\s+)standard(\s+)error(\s+)of(\s+)\\\$452",
         r"with\1a\2standard\3error\4of\5\\$425",
         "rental assistance per renter: BLS's 2024 and 2025 rise",
-    ),
-    (
-        'accounting excess',
-        'section',
-        'outgrew(\\s+)CPI-U(\\s+)by(\\s+)11\\.61',
-        'outgrew\\1CPI-U\\2by\\g<3>11.16',
-        "three-part accounting of BLS's growth beyond CPI-U",
-    ),
-    (
-        'index beyond CPI-U',
-        'section',
-        'by(\\s+)4\\.18(\\s+)points',
-        'by\\g<1>4.81\\2points',
-        "three-part accounting of BLS's growth beyond CPI-U",
-    ),
-    (
-        'renter benefits part',
-        'section',
-        '4\\.04,(\\s+)1\\.57,',
-        '4.04,\\g<1>1.75,',
-        "three-part accounting of BLS's growth beyond CPI-U",
-    ),
-    (
-        're-ranking sign',
-        'section',
-        r"−0\.28,(\s+)−1\.70,",
-        r"−0.28,\1+1.70,",
-        're-ranking left out of the accounting',
-    ),
-    (
-        "CPI-U growth at BLS's vintage",
-        'section',
-        'growth(\\s+)at(\\s+)10\\.08',
-        'growth\\1at\\g<2>10.01',
-        "CPI-U vintage on BLS's 2025 page",
-    ),
-    (
-        'interpolated 2025 CPI-U in the price section',
-        'price',
-        'average(\\s+)of(\\s+)138\\.289',
-        'average\\1of\\g<2>138.298',
-        "CPI-U vintage on BLS's 2025 page",
-    ),
-    (
-        "Schild's inflation points",
-        'section',
-        'attributes(\\s+)7\\.21',
-        'attributes\\g<1>7.12',
-        "Schild's attribution of the 2021-2022 rise",
     ),
     (
         'school lunch rise standard error',
@@ -1064,78 +744,6 @@ INKIND_PROSE_MUTATIONS = (
         'For(\\s+)reference(\\s+)years(\\s+)2014–2017,',
         'For\\1reference\\2years\\g<3>2015–2017,',
         'Census school lunch values from their first reference year',
-    ),
-    (
-        'our 2024-2025 rental assistance per renter',
-        'section',
-        r"ours(\s+)rose(\s+)from(\s+)\\\$1,277",
-        r"ours\1rose\2from\3\\$1,272",
-        'BLS 2024-2025 renter growth without its imputed terms',
-    ),
-    (
-        'BLS renter growth without imputed terms',
-        'section',
-        'grows(\\s+)5\\.71',
-        'grows\\g<1>5.17',
-        'BLS 2024-2025 renter growth without its imputed terms',
-    ),
-    # Round 4: the split with the Other share kept separate, as BLS
-    # publishes it, beside ours, which gives each term its part of it.
-    (
-        "abstract share with the Other share kept separate",
-        "abstract",
-        r"supply(\s+)3\.5(\s+)to(\s+)11\.8",
-        r"supply\g<1>3.5\2to\g<3>11.9",
-        "abstract and discussion: the accounting's shares",
-    ),
-    (
-        "abstract accountings swapped",
-        "abstract",
-        r"supply(\s+)4\.9(\s+)to(\s+)12\.9(.*?)supply(\s+)3\.5(\s+)to(\s+)11\.8",
-        r"supply\g<1>3.5\2to\g<3>11.8\4supply\g<5>4.9\6to\g<7>12.9",
-        "abstract and discussion: the accounting's shares",
-    ),
-    (
-        "discussion share with the Other share kept separate",
-        "discussion",
-        r"and(\s+)3\.5(\s+)to(\s+)11\.8(\s+)percent",
-        r"and\g<1>3.6\2to\g<3>11.8\4percent",
-        "abstract and discussion: the accounting's shares",
-    ),
-    (
-        "benefits' rows with the Other share kept separate",
-        "section",
-        r"supply(\s+)3\.5,(\s+)5\.8,(\s+)and(\s+)11\.8",
-        r"supply\g<1>11.8,\g<2>5.8,\3and\g<4>3.5",
-        "accounting with the Other share kept separate",
-    ),
-    (
-        "out-of-pocket and Other with the Other share kept separate",
-        "section",
-        r"supply(\s+)60\.9,(\s+)55\.4,",
-        r"supply\g<1>60.9,\g<2>54.5,",
-        "accounting with the Other share kept separate",
-    ),
-    (
-        "Other share kept separate counted with the benefits",
-        "section",
-        r"count(\s+)the(\s+)Other(\s+)share(\s+)with(\s+)out-of-pocket(\s+)spending",
-        r"count\1the\2Other\3share\4with\5the\6benefits",
-        "accounting with the Other share kept separate",
-    ),
-    (
-        "benefits' rows with the index's lead on them",
-        "section",
-        r"3\.0,(\s+)5\.2,(\s+)and(\s+)10\.7",
-        r"3.0,\g<1>5.3,\2and\g<3>10.7",
-        "accounting with the index's lead on the benefits' terms",
-    ),
-    (
-        "terms and rows swapped with the index's lead on them",
-        "section",
-        r"with(\s+)their(\s+)terms,(\s+)and(.*?)with(\s+)their(\s+)rows",
-        r"with\1their\2rows,\3and\4with\5their\6terms",
-        "accounting with the index's lead on the benefits' terms",
     ),
     # The high end with the pooled broadband row, the reading before each
     # tenure's own broadband row: 2.13 where BLS's shares give 2.12.
@@ -1485,20 +1093,6 @@ INKIND_PROSE_MUTATIONS = (
     ),
     # Round 9: the bf4b9ab review's P3s.
     (
-        "shares the growth split starts from",
-        "section",
-        r"and(\s+)the(\s+)shares(\s+)from(\s+)which(\s+)we(\s+)reproduce(\s+)them",
-        r"and\1shares\2BLS\3reissued",
-        "growth split from BLS's July 2026 reissue",
-    ),
-    (
-        "thresholds the growth split starts from",
-        "section",
-        r"2022(\s+)thresholds(\s+)BLS(\s+)reissued(\s+)in(\s+)July(\s+)2026",
-        r"2022\1thresholds\2BLS\3published\4in\5September\g<6>2023",
-        "growth split from BLS's July 2026 reissue",
-    ),
-    (
         "by-state run's reference years",
         "section",
         r"apply(\s+)BLS's(\s+)rule(\s+)state(\s+)by(\s+)state(\s+)in(\s+)every(\s+)reference(\s+)year",
@@ -1532,13 +1126,6 @@ INKIND_PROSE_MUTATIONS = (
         r"fall(\s+)in(\s+)June(\s+)2020(\s+)or(\s+)later",
         r"fall\1in\2July\g<3>2020\4or\5later",
         "WIC EBT dates from the calculator's FNS table",
-    ),
-    (
-        "re-ranking stated as an estimate",
-        "section",
-        r"replication,(\s+)we(\s+)estimate(\s+)that(\s+)this(\s+)re-ranking",
-        r"replication,\1that\2re-ranking",
-        "re-ranking left out of the accounting",
     ),
     (
         "home internet's lift for owners without mortgages",
@@ -1588,13 +1175,6 @@ INKIND_PROSE_MUTATIONS = (
         r"internet(\s+)before(\s+)we(\s+)estimate",
         r"internet\1after\2we\3estimate",
         'home internet rules read from fingerprinted calculator code',
-    ),
-    (
-        "home internet moved into the benefits' terms",
-        'section',
-        r"count(\s+)home(\s+)internet(\s+)with(\s+)out-of-pocket(\s+)spending",
-        r"count\1home\2internet\3with\4the\5benefits",
-        'home internet counts with out-of-pocket spending in the accounting',
     ),
     (
         "a standard error for home internet's change",
@@ -1665,20 +1245,6 @@ INKIND_PROSE_MUTATIONS = (
         r"1\.78(\s+)to(\s+)2\.44(\s+)percent(\s+)of(\s+)ours",
         r"1.78\1to\g<2>2.45\3percent\4of\5ours",
         "home internet's share of our thresholds and BLS's",
-    ),
-    (
-        "evaluation's home internet change",
-        'evaluation',
-        r"by(\s+)−0\.27(\s+)points(\s+)and",
-        r"by\1−0.72\2points\3and",
-        "evaluation section cites BLS's imputed renter points and our changes",
-    ),
-    (
-        "evaluation's benefits change",
-        'evaluation',
-        r"by(\s+)\+0\.24(\s+)points",
-        r"by\1+0.42\2points",
-        "evaluation section cites BLS's imputed renter points and our changes",
     ),
     (
         "discussion's home internet growth change",
@@ -1849,13 +1415,6 @@ INKIND_PROSE_MUTATIONS = (
         "home internet in our band and BLS's",
     ),
     (
-        "evaluation's home internet change without its period",
-        'evaluation',
-        r"replication's(\s+)2024–2025(\s+)renter",
-        r"replication's\1renter",
-        "evaluation section cites BLS's imputed renter points and our changes",
-    ),
-    (
         "our home internet share stage drops home internet",
         'section',
         r"of(\s+)ours(\s+)with(\s+)home(\s+)internet(\s+)and(\s+)the(\s+)benefits",
@@ -1869,170 +1428,148 @@ INKIND_PROSE_MUTATIONS = (
 # years as listed, and no other number.
 ABSTRACT_UNREAD = "paper's abstract cannot be read:"
 ABSTRACT_INVENTORY = "abstract states exactly the numbers the guard lists, each as a bare number"
+# The in-kind ties that read the abstract, labeled as the guard reports them.
+ABSTRACT_INTERNET_TIE = "in-kind prose: abstract home internet lift range"
+ABSTRACT_LIFT_TIE = "in-kind prose: abstract in-kind lift range"
+ABSTRACT_STAGE_TIE = "in-kind prose: abstract stage-change range"
+ABSTRACT_ERROR_TIE = "in-kind prose: abstract and discussion: each change within one standard error"
+# The abstract's two statements of estimates, as it words them.
+ABSTRACT_INTERNET = (
+    "We add home internet spending from the CE's item-level records and estimate that it raises "
+    "replicated thresholds by 0.3 to 4.0 percent."
+)
+ABSTRACT_BENEFITS = (
+    "We then impute the five in-kind benefits BLS adds to spending. We estimate that they raise thresholds "
+    "by a further 0.5 to 3.5 percent and change 2022–2025 growth by −1.62 to −0.19 points per tenure with "
+    "the CE's spending summaries, each change within one standard error of zero."
+)
 
-# Each case drifts figures in the abstract alone: (name, pattern, replacement,
-# failing ties, decoy). The body or a generated table states every one of these
-# figures too. The decoy restates the original wording, and the tests place it
-# at each of ABSTRACT_DECOY_HOSTS, so a tie that settled for one correct copy,
-# or for the first or last rate it found, would pass the edited paper. The
-# slot reads a sign typed as any dash and a range joined by a dash, a slash,
-# "to" or "and" whole, so each fails beside a copy too, as does the
-# inventory of the abstract's figures. A copy inside the abstract restates
-# figures the abstract already states, so the inventory fails beside it
-# too, and it fails alone for ABSTRACT_RULE_RENAMES, which leave no
-# statement of the rule's wording. The wording-removal cases in
+# Each case drifts figures or words in the abstract alone: (name, pattern,
+# replacement, failing ties, decoy). The discussion states each of these
+# figures too. The decoy restates the original wording, and the tests place
+# it at each of ABSTRACT_DECOY_HOSTS, so a tie that read past the abstract
+# block would pass the edited paper. Each tie reads its statement whole, so
+# a sign typed as another dash, a range joined by a dash, a slash, "to" or
+# "and", a swap or a changed word fails it beside a copy outside the block,
+# and a changed number fails the inventory of the abstract's figures too. A
+# copy inside the abstract restates the original wording there, so each tie
+# passes and the inventory fails alone, since the abstract then states the
+# copy's numbers twice. The wording-removal cases in
 # test_abstract_ties_skip_wording_outside_the_block catch a tie that reads
 # past the block, and test_abstract_markup_fails_every_abstract_tie covers
 # emphasis and other markup.
 ABSTRACT_PROSE_MUTATIONS = (
     (
-        "2020-2025 CPI-U error",
-        r"2\.29(\s+)percent",
-        r"2.30\1percent",
-        ("abstract current projection cpi_u 2.29", "current projection prose cpi_u", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "home internet lift",
+        r"4\.0(\s+)percent",
+        r"4.1\1percent",
+        (ABSTRACT_INTERNET_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_INTERNET,
     ),
     (
-        "2020-2025 CPI-U sign",
-        r"2\.29(\s+)percent",
-        "−2.29\\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "home internet lift sign",
+        r"by(\s+)0\.3(\s+)to",
+        "by\\1−0.3\\2to",
+        (ABSTRACT_INTERNET_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_INTERNET,
     ),
     (
-        "2020-2025 CPI-U sign as an en dash",
-        r"2\.29(\s+)percent",
-        "\u20132.29\\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "home internet lift sign as an en dash",
+        r"by(\s+)0\.3(\s+)to",
+        "by\\1–0.3\\2to",
+        (ABSTRACT_INTERNET_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_INTERNET,
     ),
     (
-        "2020-2025 CPI-U as a spaced range",
-        r"2\.29(\s+)percent",
-        "2.20 \u2013 2.29\\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "home internet lift sign as two hyphens",
+        r"by(\s+)0\.3(\s+)to",
+        r"by\1--0.3\2to",
+        (ABSTRACT_INTERNET_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_INTERNET,
     ),
     (
-        "2020-2025 CPI-U as a range with to",
-        r"2\.29(\s+)percent",
-        r"2.20 to 2.29\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "home internet renamed",
+        r"add(\s+)home(\s+)internet(\s+)spending",
+        r"add\1broadband\2spending",
+        (ABSTRACT_INTERNET_TIE,),
+        ABSTRACT_INTERNET,
     ),
     (
-        "2020-2025 CPI-U as a range with and",
-        r"2\.29(\s+)percent",
-        r"2.20 and 2.29\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "benefits' lift",
+        r"0\.5(\s+)to(\s+)3\.5",
+        r"0.5\1to\g<2>3.6",
+        (ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2020-2025 CPI-U as a range with a slash",
-        r"2\.29(\s+)percent",
-        r"2.20/2.29\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "benefits' lift as a spaced range",
+        r"3\.5(\s+)percent",
+        "3.4 – 3.5\\1percent",
+        (ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2020-2025 CPI-U sign as two hyphens",
-        r"2\.29(\s+)percent",
-        r"--2.29\1percent",
-        ("abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "benefits' lift as a range with to",
+        r"3\.5(\s+)percent",
+        r"3.4 to 3.5\1percent",
+        (ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "blend rule renamed",
-        r"latter(\s+)two\.",
-        r"first\1two.",
-        ("abstract current projection blend 0.90",),
-        "We obtain 0.90 percent with an equal blend of the latter two.",
+        "benefits' lift as a range with and",
+        r"3\.5(\s+)percent",
+        r"3.4 and 3.5\1percent",
+        (ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "CPI-U rule renamed CPI-W",
-        r"All(\s+)Urban(\s+)Consumers(\s+)\(CPI-U\)",
-        r"Urban\1Wage\2Earners\3(CPI-W)",
-        ("abstract current projection cpi_u 2.29",),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
+        "benefits' lift as a range with a slash",
+        r"3\.5(\s+)percent",
+        r"3.4/3.5\1percent",
+        (ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2020-2025 composite error",
-        r"1\.65(\s+)percent",
-        r"1.66\1percent",
-        (
-            "abstract current projection fcsuti_cpi 1.65",
-            "current projection prose fcsuti_cpi",
-            ABSTRACT_INVENTORY,
-        ),
-        "We obtain 1.65 percent with a composite price index.",
+        "benefits' change to growth",
+        r"−0\.19(\s+)points",
+        r"−0.20\1points",
+        (ABSTRACT_STAGE_TIE, ABSTRACT_ERROR_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2020-2025 replication error",
-        r"0\.51(\s+)percent",
-        r"0.52\1percent",
-        (
-            "abstract current projection replication_ratio 0.51",
-            "current projection prose replication_ratio",
-            ABSTRACT_INVENTORY,
-        ),
-        "We obtain 0.51 percent with replicated consumption growth.",
+        "benefits' change to growth without its sign",
+        r"by(\s+)−1\.62",
+        r"by\g<1>1.62",
+        (ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2020-2025 blend error",
-        r"0\.90(\s+)percent",
-        r"0.91\1percent",
-        ("abstract current projection blend 0.90", "current projection prose blend", ABSTRACT_INVENTORY),
-        "We obtain 0.90 percent with an equal blend of the latter two.",
+        "benefits' change to growth signed with an en dash",
+        r"by(\s+)−1\.62",
+        "by\\g<1>–1.62",
+        (ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2025 blend error",
-        r"1\.17(\s+)percent",
-        r"1.18\1percent",
-        ("abstract evaluation amended MAE 1.17", ABSTRACT_INVENTORY),
-        "The blend yields a mean absolute error of 1.17 percent.",
+        "benefits' change to growth signed with a hyphen",
+        r"by(\s+)−1\.62",
+        r"by\g<1>-1.62",
+        (ABSTRACT_STAGE_TIE, ABSTRACT_INVENTORY),
+        ABSTRACT_BENEFITS,
     ),
     (
-        "2025 CPI-U error",
-        r"2\.58(\s+)percent",
-        r"2.59\1percent",
-        ("abstract evaluation CPI-U MAE 2.58", ABSTRACT_INVENTORY),
-        "We obtain 2.58 percent for CPI-U adjustment.",
+        "swapped lift ranges",
+        r"0\.3(\s+)to(\s+)4\.0(.*?)0\.5(\s+)to(\s+)3\.5",
+        r"0.5\1to\g<2>3.5\g<3>0.3\g<4>to\g<5>4.0",
+        (ABSTRACT_INTERNET_TIE, ABSTRACT_LIFT_TIE, ABSTRACT_STAGE_TIE),
+        f"{ABSTRACT_INTERNET} {ABSTRACT_BENEFITS}",
     ),
     (
-        "2025 replication error",
-        r"0\.75(\s+)percent",
-        r"0.74\1percent",
-        ("abstract evaluation replication MAE 0.75", ABSTRACT_INVENTORY),
-        "We obtain 0.75 percent for consumption growth alone.",
-    ),
-    (
-        "rule count",
-        r"compare(\s+)four(\s+)projection",
-        r"compare\1five\2projection",
-        ("abstract names the retrospective rules and their count",),
-        "We compare four projection rules.",
-    ),
-    (
-        "swapped 2020-2025 errors",
-        r"2\.29(.*?)1\.65",
-        r"1.65\g<1>2.29",
-        (
-            "abstract current projection cpi_u 2.29",
-            "abstract current projection fcsuti_cpi 1.65",
-        ),
-        "We obtain 2.29 percent with the Consumer Price Index for All Urban Consumers "
-        "(CPI-U) and 1.65 percent with a composite price index.",
-    ),
-    (
-        "swapped 2025 errors",
-        r"1\.17(.*?)0\.75",
-        r"0.75\g<1>1.17",
-        (
-            "abstract evaluation amended MAE 1.17",
-            "abstract evaluation replication MAE 0.75",
-        ),
-        "The blend yields a mean absolute error of 1.17 percent, and we obtain "
-        "0.75 percent for consumption growth alone.",
+        "swapped ends of the change to growth",
+        r"−1\.62(\s+)to(\s+)−0\.19",
+        r"−0.19\1to\g<2>−1.62",
+        (ABSTRACT_STAGE_TIE, ABSTRACT_ERROR_TIE),
+        ABSTRACT_BENEFITS,
     ),
 )
 
@@ -2041,27 +1578,6 @@ ABSTRACT_PROSE_MUTATIONS = (
 # in body text before the introduction, and as the abstract block's last or
 # first line.
 ABSTRACT_DECOY_HOSTS = ("discussion", "metadata", "preamble", "abstract", "abstract start")
-# Cases that rename a rule, so that the edited sentence states no rate in the
-# rule's wording. A copy of the original sentence inside the abstract then
-# states the rule's rate correctly, and only the inventory fails, since the
-# abstract now states that rate twice.
-ABSTRACT_RULE_RENAMES = ("CPI-U rule renamed CPI-W", "blend rule renamed")
-
-# Every tie this file's abstract mutations target.
-ABSTRACT_TIE_LABELS = (
-    "abstract names the retrospective rules and their count",
-    "abstract current projection cpi_u 2.29",
-    "abstract current projection fcsuti_cpi 1.65",
-    "abstract current projection replication_ratio 0.51",
-    "abstract current projection blend 0.90",
-    "abstract evaluation amended MAE 1.17",
-    "abstract evaluation replication MAE 0.75",
-    "abstract evaluation CPI-U MAE 2.58",
-    "current projection prose cpi_u",
-    "current projection prose fcsuti_cpi",
-    "current projection prose replication_ratio",
-    "current projection prose blend",
-)
 
 # Sentences as the body states them, for decoys to restate under the
 # discussion heading. Each carries every literal a whole-paper search would
@@ -2074,94 +1590,15 @@ SENSITIVITY_SENTENCE = (
     "We obtain a maximum threshold change of 1.74 percent when we include "
     "tenure codes 5 and 6 as renters."
 )
-BENCHMARK_CPI_U = (
-    "CPI-U adjustment has a mean absolute error of 2.23 percent and understates "
-    "threshold growth in four of five years, with a signed mean error of "
-    "−1.9 percent."
-)
-BENCHMARK_COMPOSITE = (
-    "Composite-price adjustment reduces the mean absolute error to 1.57 percent, "
-    "removing about thirty percent of the CPI-U error in this sample."
-)
-BENCHMARK_REPLICATION = (
-    "The replication ratio scores 0.41 percent, with a signed mean of +0.1 "
-    "percent and annual signed means ranging from +0.5 to −0.3 percent."
-)
-BENCHMARK_BLEND = (
-    "The equal blend scores 0.76 percent; its annual signed means range from "
-    "−0.1 to −1.4 percent."
-)
-NOWCAST_LINK = (
-    f"The [forecast record]({PINNED_BLOB}docs/forecast-record.md) links the "
-    "August 7 archived page, tags, and timestamp proof that document both "
-    "forecasts before BLS’s August 24 publication."
-)
-NOWCAST_NOTE = (
-    "The superseded blend had a mean absolute error of 0.98 percent, compared "
-    "with 1.17 percent for the committed blend."
-)
-NOWCAST_AMOUNTS = (
-    "We committed to an equal blend that projected \\$41,036.34 for owners with "
-    "mortgages, \\$34,135.99 for owners without mortgages, and \\$40,755.98 for "
-    "renters."
-)
-NOWCAST_GROWTH = (
-    "Replicated threshold growth ranged from 4.4 to 6.0 percent by tenure, "
-    "against 3.2 percent composite-price growth. Their blend projected 3.8 to "
-    "4.6 percent growth, compared with 2.6 percent realized CPI-U growth."
-)
-EVALUATION_LEVELS = (
-    "BLS published the 2025 thresholds on August 24, 2026: \\$41,323 for owners "
-    "with mortgages, \\$34,326 for owners without, and \\$41,701 for renters. "
-    "The linked workbook carries full-precision values and standard errors of "
-    "\\$327, \\$560, and \\$393. BLS reports growth of 4.40 to 6.33 percent by "
-    "tenure over the corrected 2024 base."
-)
-EVALUATION_BLEND = (
-    "The committed blend understates the three thresholds by 0.69, 0.55, and "
-    "2.27 percent, giving a mean absolute error of 1.17 percent. The signed mean "
-    "error also equals −1.17 percent. The owner differences fall within one "
-    "published BLS standard error; the renter difference reaches about 2.4 "
-    "standard errors."
-)
-EVALUATION_RULES = (
-    "CPI-U adjustment understates all three thresholds by 1.70 to 3.47 percent, "
-    "for a mean absolute error of 2.58 percent. The replication ratio alone "
-    "scores 0.75 percent and has errors on both sides of zero; composite-price "
-    "adjustment scores 2.02 percent."
-)
-EVALUATION_RENTERS = (
-    "BLS reports renter growth of 6.33 percent against 5.33 and 4.40 percent for "
-    "the two owner tenures. The blend projects renter growth of 3.92 percent, "
-    "and replication alone 4.62 percent."
-)
-COMPARATOR_GAPS = (
-    "The fixed-base composite differs from the BLS index by at most 0.7 "
-    "percentage point in each year from 2020 through 2025, with a mean absolute "
-    "gap of 0.4 point and no consistent sign."
-)
-COMPARATOR_CPI_U = (
-    "For 2025, the BLS threshold page reports CPI-U growth of 2.70 percent, "
-    "and the eleven-month annual average in the pinned CPI observations "
-    "implies 2.63 percent."
-)
-APPENDIX_A_RANGES = (
-    "The replication used for the 2025 nowcast has mean absolute deviations "
-    "across tenures of 1.5 to 2.1 percent per year against revised 2019–2024 "
-    "thresholds, and 1.0 to 1.6 percent against the preceding published series "
-    "with its corresponding anchor share. Published BLS sampling standard errors "
-    "span 0.7 to 2.1 percent of the revised threshold levels in those years."
-)
 APPENDIX_B_SOURCES = (
     f"Its [source-data provenance]({PINNED_BLOB}data/PROVENANCE.md) "
     "describes the experimental collections."
 )
 APPENDIX_B_RECORDS = (
-    f"The [data provenance]({PINNED_BLOB}data/PROVENANCE.md) and [forecast "
-    f"record]({PINNED_BLOB}docs/forecast-record.md) identify the inputs and "
-    "evidence of the earlier experiments, and "
+    f"The [data provenance]({PINNED_BLOB}data/PROVENANCE.md) identifies the "
+    "inputs of the earlier experiments, and "
     "[`data/inkind/provenance.json`](https://github.com/PolicyEngine/"
-    "spm-threshold-paper/blob/inkind-section-2026-11/data/inkind/provenance.json) "
+    "spm-threshold-paper/blob/inkind-receipts-83afa0c/data/inkind/provenance.json) "
     "those of the in-kind experiment."
 )
 APPENDIX_B_REPLAY = (
@@ -2169,9 +1606,6 @@ APPENDIX_B_REPLAY = (
     f"guide]({PINNED_BLOB}docs/reproducing-experiments.md) provides commands "
     "and source-file requirements for raw-data replication."
 )
-BLS_GROWTH_TIE = "BLS-stated 2025 growth 4.40-6.33 and per-tenure 5.33/4.40/6.33"
-INKIND_BLS_GROWTH_TIE = "in-kind prose: evaluation section's BLS growth rates for 2024-2025"
-GAP_TIE = "composite within 0.7pp of BLS FCSUti, mean gap 0.4"
 
 # Each case drifts figures in the one body section that states them: (name,
 # section, pattern, replacement, failing ties, decoy). The section names a
@@ -2186,14 +1620,6 @@ SECTION_PROSE_MUTATIONS = (
         r"1.75\1percent",
         ("current tenure-sensitivity prose",),
         SENSITIVITY_SENTENCE,
-    ),
-    (
-        "appendix forecast record link",
-        "appendix B",
-        r"blob/20bfbe1abcb83b4f9f60fbe54789144321ff62b0(/docs/forecast-record\.md)",
-        r"blob/main\1",
-        ("manuscript links fixed supporting document: docs/forecast-record.md",),
-        APPENDIX_B_RECORDS,
     ),
     (
         "appendix source-data provenance link",
@@ -2231,499 +1657,12 @@ SECTION_PROSE_MUTATIONS = (
         APPENDIX_B_REPLAY,
     ),
     (
-        "appendix forecast record loses its link",
-        "appendix B",
-        r"\[(forecast\s+record)\]\(\S+/docs/forecast-record\.md\)",
-        r"\1",
-        ("manuscript links fixed supporting document: docs/forecast-record.md",),
-        APPENDIX_B_RECORDS,
-    ),
-    (
         "appendix replay guide loses its link",
         "appendix B",
         r"\[(experiment replay\s+guide)\]\(\S+/docs/reproducing-experiments\.md\)",
         r"\1",
         ("manuscript links fixed supporting document: docs/reproducing-experiments.md",),
         APPENDIX_B_REPLAY,
-    ),
-    (
-        "nowcast forecast record link",
-        "nowcast",
-        r"blob/20bfbe1abcb83b4f9f60fbe54789144321ff62b0(/docs/forecast-record\.md)",
-        r"blob/main\1",
-        ("nowcast section links to the fixed forecast registration record",),
-        NOWCAST_LINK,
-    ),
-    (
-        "committed owner-with-mortgage amount",
-        "nowcast",
-        r"41,036\.34",
-        "41,036.43",
-        (
-            "nowcast literal 41,036.34",
-            "committed estimate states the amended triple in tenure order",
-        ),
-        NOWCAST_AMOUNTS,
-    ),
-    (
-        "committed owner-without-mortgage amount",
-        "nowcast",
-        r"34,135\.99",
-        "34,135.98",
-        (
-            "nowcast literal 34,135.99",
-            "committed estimate states the amended triple in tenure order",
-        ),
-        NOWCAST_AMOUNTS,
-    ),
-    (
-        "committed renter amount",
-        "nowcast",
-        r"40,755\.98",
-        "40,755.89",
-        (
-            "nowcast literal 40,755.98",
-            "committed estimate states the amended triple in tenure order",
-        ),
-        NOWCAST_AMOUNTS,
-    ),
-    (
-        "swapped committed owner amounts",
-        "nowcast",
-        r"41,036\.34(.*?)34,135\.99",
-        r"34,135.99\g<1>41,036.34",
-        ("committed estimate states the amended triple in tenure order",),
-        NOWCAST_AMOUNTS,
-    ),
-    (
-        "replicated growth range",
-        "nowcast",
-        r"4\.4(\s+)to(\s+)6\.0",
-        r"4.4\1to\g<2>6.1",
-        ("replication growth 4.4 to 6.0",),
-        NOWCAST_GROWTH,
-    ),
-    (
-        "composite-price growth",
-        "nowcast",
-        r"3\.2(\s+)percent",
-        r"3.3\1percent",
-        ("price growth 3.2",),
-        NOWCAST_GROWTH,
-    ),
-    (
-        "projected blend growth range",
-        "nowcast",
-        r"3\.8(\s+)to(\s+)4\.6",
-        r"3.8\1to\g<2>4.7",
-        ("blend growth 3.8 to 4.6",),
-        NOWCAST_GROWTH,
-    ),
-    (
-        "realized CPI-U growth",
-        "nowcast",
-        r"2\.6(\s+)percent(\s+)realized",
-        r"2.7\1percent\2realized",
-        ("realized CPI-U 2025 growth 2.6",),
-        NOWCAST_GROWTH,
-    ),
-    (
-        "swapped composite-price and realized CPI-U growth",
-        "nowcast",
-        r"3\.2(\s+)percent(\s+)composite-price(.*?)2\.6(\s+)percent",
-        r"2.6\1percent\2composite-price\g<3>3.2\4percent",
-        ("price growth 3.2", "realized CPI-U 2025 growth 2.6"),
-        NOWCAST_GROWTH,
-    ),
-    (
-        "superseded blend error",
-        "nowcast",
-        r"0\.98(\s+)percent",
-        r"0.99\1percent",
-        ("forecast record evaluation original MAE 0.98",),
-        NOWCAST_NOTE,
-    ),
-    (
-        "committed blend error in the nowcast note",
-        "nowcast",
-        r"1\.17(\s+)percent(\s+)for(\s+)the",
-        r"1.18\1percent\2for\3the",
-        ("nowcast evaluation amended MAE 1.17",),
-        NOWCAST_NOTE,
-    ),
-    (
-        "CPI-U benchmark error",
-        "benchmark",
-        r"2\.23(\s+)percent",
-        r"2.32\1percent",
-        ("backtest prose literal 2.23",),
-        BENCHMARK_CPI_U,
-    ),
-    (
-        "composite benchmark error",
-        "benchmark",
-        r"1\.57(\s+)percent",
-        r"1.58\1percent",
-        ("backtest prose literal 1.57",),
-        BENCHMARK_COMPOSITE,
-    ),
-    (
-        "replication benchmark error",
-        "benchmark",
-        r"0\.41(\s+)percent",
-        r"0.42\1percent",
-        ("backtest prose literal 0.41",),
-        BENCHMARK_REPLICATION,
-    ),
-    (
-        "blend benchmark error",
-        "benchmark",
-        r"0\.76(\s+)percent",
-        r"0.67\1percent",
-        ("backtest prose literal 0.76",),
-        BENCHMARK_BLEND,
-    ),
-    (
-        "swapped CPI-U and composite benchmark errors",
-        "benchmark",
-        r"2\.23(\s+)percent(.*?)1\.57(\s+)percent",
-        r"1.57\1percent\g<2>2.23\3percent",
-        ("backtest prose literal 2.23", "backtest prose literal 1.57"),
-        BENCHMARK_CPI_U + " " + BENCHMARK_COMPOSITE,
-    ),
-    (
-        "CPI-U signed benchmark error",
-        "benchmark",
-        r"−1\.9(\s+)percent",
-        r"−2.9\1percent",
-        ("signed CPI-U bias -1.9",),
-        BENCHMARK_CPI_U,
-    ),
-    (
-        "CPI-U signed benchmark error sign",
-        "benchmark",
-        r"−1\.9",
-        "+1.9",
-        ("signed CPI-U bias -1.9",),
-        BENCHMARK_CPI_U,
-    ),
-    (
-        "CPI-U understated years",
-        "benchmark",
-        r"in(\s+)four(\s+)of(\s+)five",
-        r"in\1three\2of\3five",
-        ("CPI-U understated four of five years",),
-        BENCHMARK_CPI_U,
-    ),
-    (
-        "share of CPI-U error the composite removes",
-        "benchmark",
-        r"about(\s+)thirty(\s+)percent",
-        r"about\1forty\2percent",
-        ("composite removes ~thirty percent of CPI-U error",),
-        BENCHMARK_COMPOSITE,
-    ),
-    (
-        "replication signed benchmark mean",
-        "benchmark",
-        r"\+0\.1(\s+)percent",
-        r"+0.2\1percent",
-        ("replication signed mean +0.1",),
-        BENCHMARK_REPLICATION,
-    ),
-    (
-        "replication annual signed range",
-        "benchmark",
-        r"\+0\.5(\s+)to(\s+)−0\.3",
-        r"+0.5\1to\2−0.4",
-        ("replication annual signed range +0.5 to −0.3",),
-        BENCHMARK_REPLICATION,
-    ),
-    (
-        "blend annual signed range",
-        "benchmark",
-        r"−0\.1(\s+)to(\s+)−1\.4",
-        r"−0.1\1to\2−1.5",
-        ("blend annual signed range −0.1 to −1.4",),
-        BENCHMARK_BLEND,
-    ),
-    (
-        "swapped annual signed ranges",
-        "benchmark",
-        r"\+0\.5(\s+)to(\s+)−0\.3(.*?)−0\.1(\s+)to(\s+)−1\.4",
-        r"−0.1\1to\2−1.4\g<3>+0.5\4to\5−0.3",
-        (
-            "replication annual signed range +0.5 to −0.3",
-            "blend annual signed range −0.1 to −1.4",
-        ),
-        BENCHMARK_REPLICATION + " " + BENCHMARK_BLEND,
-    ),
-    (
-        "benchmark standard-error floor",
-        "appendix A",
-        r"span(\s+)0\.7",
-        r"span\g<1>0.8",
-        ("SE range 0.7 to 2.1 percent",),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "benchmark standard-error ceiling",
-        "appendix A",
-        r"0\.7(\s+)to(\s+)2\.1",
-        r"0.7\1to\g<2>2.2",
-        ("SE range 0.7 to 2.1 percent",),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "replication fidelity against revised thresholds",
-        "appendix A",
-        r"1\.5(\s+)to(\s+)2\.1",
-        r"1.5\1to\g<2>2.2",
-        ("replication fidelity 1.5 to 2.1 vs corrected",),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "replication fidelity against the published series",
-        "appendix A",
-        r"1\.0(\s+)to(\s+)1\.6",
-        r"0.9\1to\g<2>1.6",
-        ("replication fidelity 1.0 to 1.6 vs published",),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "swapped replication fidelity ranges",
-        "appendix A",
-        r"1\.5(\s+)to(\s+)2\.1(.*?)1\.0(\s+)to(\s+)1\.6",
-        r"1.0\1to\g<2>1.6\g<3>1.5\4to\g<5>2.1",
-        (
-            "replication fidelity 1.5 to 2.1 vs corrected",
-            "replication fidelity 1.0 to 1.6 vs published",
-        ),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "committed blend evaluation error",
-        "evaluation",
-        r"error(\s+)of(\s+)1\.17",
-        r"error\1of\g<2>1.18",
-        ("evaluation amended MAE 1.17",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "CPI-U evaluation error",
-        "evaluation",
-        r"error(\s+)of(\s+)2\.58",
-        r"error\1of\g<2>2.59",
-        ("evaluation CPI-U MAE 2.58",),
-        EVALUATION_RULES,
-    ),
-    (
-        "replication evaluation error",
-        "evaluation",
-        r"scores(\s+)0\.75",
-        r"scores\g<1>0.74",
-        ("evaluation replication MAE 0.75",),
-        EVALUATION_RULES,
-    ),
-    (
-        "composite evaluation error",
-        "evaluation",
-        r"scores(\s+)2\.02",
-        r"scores\g<1>2.03",
-        ("evaluation composite MAE 2.02",),
-        EVALUATION_RULES,
-    ),
-    (
-        "swapped replication and composite evaluation errors",
-        "evaluation",
-        r"scores(\s+)0\.75(.*?)scores(\s+)2\.02",
-        r"scores\g<1>2.02\g<2>scores\g<3>0.75",
-        ("evaluation replication MAE 0.75", "evaluation composite MAE 2.02"),
-        EVALUATION_RULES,
-    ),
-    (
-        "owner-with-mortgage miss",
-        "evaluation",
-        r"by(\s+)0\.69,",
-        r"by\g<1>0.96,",
-        ("evaluation per-tenure misses 0.69, 0.55, 2.27 in order",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "owner-without-mortgage miss",
-        "evaluation",
-        r"0\.69,(\s+)0\.55",
-        r"0.69,\g<1>0.56",
-        ("evaluation per-tenure misses 0.69, 0.55, 2.27 in order",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "renter miss",
-        "evaluation",
-        r"and(\s+)2\.27",
-        r"and\g<1>2.28",
-        ("evaluation per-tenure misses 0.69, 0.55, 2.27 in order",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "swapped owner misses",
-        "evaluation",
-        r"0\.69,(\s+)0\.55",
-        r"0.55,\g<1>0.69",
-        ("evaluation per-tenure misses 0.69, 0.55, 2.27 in order",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "signed evaluation mean",
-        "evaluation",
-        r"−1\.17",
-        "−1.18",
-        ("evaluation signed mean −1.17",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "CPI-U understatement range",
-        "evaluation",
-        r"1\.70(\s+)to(\s+)3\.47",
-        r"1.70\1to\g<2>3.48",
-        ("CPI-U 2025 understated every tenure by 1.70 to 3.47 percent",),
-        EVALUATION_RULES,
-    ),
-    (
-        "BLS owner-with-mortgage threshold",
-        "evaluation",
-        r"41,323",
-        "41,332",
-        ("BLS 2025 literal 41,323", "BLS 2025 triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "BLS owner-without-mortgage threshold",
-        "evaluation",
-        r"34,326",
-        "34,362",
-        ("BLS 2025 literal 34,326", "BLS 2025 triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "BLS renter threshold",
-        "evaluation",
-        r"41,701",
-        "41,710",
-        ("BLS 2025 literal 41,701", "BLS 2025 triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "BLS growth range floor",
-        "evaluation",
-        r"growth(\s+)of(\s+)4\.40(\s+)to",
-        r"growth\1of\g<2>4.41\3to",
-        (BLS_GROWTH_TIE,),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "BLS growth range ceiling",
-        "evaluation",
-        r"4\.40(\s+)to(\s+)6\.33",
-        r"4.40\1to\g<2>6.34",
-        (BLS_GROWTH_TIE,),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "BLS renter growth",
-        "evaluation",
-        r"renter(\s+)growth(\s+)of(\s+)6\.33",
-        r"renter\1growth\2of\g<3>6.38",
-        (BLS_GROWTH_TIE, INKIND_BLS_GROWTH_TIE),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "BLS owner-with-mortgage growth",
-        "evaluation",
-        r"against(\s+)5\.33",
-        r"against\g<1>5.34",
-        (BLS_GROWTH_TIE, INKIND_BLS_GROWTH_TIE),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "BLS owner-without-mortgage growth",
-        "evaluation",
-        r"and(\s+)4\.40(\s+)percent",
-        r"and\g<1>4.41\2percent",
-        (BLS_GROWTH_TIE, INKIND_BLS_GROWTH_TIE),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "projected renter growth",
-        "evaluation",
-        r"growth(\s+)of(\s+)3\.92",
-        r"growth\1of\g<2>3.93",
-        ("nowcast renter growth 3.92",),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "replication renter growth",
-        "evaluation",
-        r"alone(\s+)4\.62",
-        r"alone\g<1>4.63",
-        ("replication renter growth 4.62",),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "swapped projected and replication renter growth",
-        "evaluation",
-        r"3\.92(\s+)percent,(\s+)and(\s+)replication(\s+)alone(\s+)4\.62",
-        r"4.62\1percent,\2and\3replication\4alone\g<5>3.92",
-        ("nowcast renter growth 3.92", "replication renter growth 4.62"),
-        EVALUATION_RENTERS,
-    ),
-    (
-        "renter miss in standard errors",
-        "evaluation",
-        r"about(\s+)2\.4(\s+)standard",
-        r"about\g<1>2.5\2standard",
-        ("owner misses within one SE; renter about 2.4 SE",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "owner misses in standard errors",
-        "evaluation",
-        r"within(\s+)one(\s+)published",
-        r"within\1two\2published",
-        ("owner misses within one SE; renter about 2.4 SE",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "renter miss split across two lines",
-        "evaluation",
-        r"2\.4 standard",
-        "2.4\nstandard",
-        ("owner misses within one SE; renter about 2.4 SE",),
-        EVALUATION_BLEND,
-    ),
-    (
-        "committed amounts split across two lines",
-        "nowcast",
-        r"for owners with mortgages,",
-        "for owners\nwith mortgages,",
-        ("committed estimate states the amended triple in tenure order",),
-        NOWCAST_AMOUNTS,
-    ),
-    (
-        "BLS levels split across two lines",
-        "evaluation",
-        r"owners with mortgages, (\\\$34,326)",
-        r"owners\nwith mortgages, \1",
-        ("BLS 2025 triple in tenure order",),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "evaluation misses pushed onto an indented line",
-        "evaluation",
-        r"and\n2\.27 percent",
-        "and\n" + " " * 21 + "2.27 percent",
-        ("evaluation per-tenure misses 0.69, 0.55, 2.27 in order",),
-        EVALUATION_BLEND,
     ),
     (
         "sensitivity maximum split across two lines",
@@ -2733,105 +1672,6 @@ SECTION_PROSE_MUTATIONS = (
         ("current tenure-sensitivity prose",),
         SENSITIVITY_SENTENCE,
     ),
-    (
-        "benchmark year count split across two lines",
-        "benchmark",
-        r"in four of five years",
-        "in four\nof five years",
-        ("CPI-U understated four of five years",),
-        BENCHMARK_CPI_U,
-    ),
-    (
-        "comparator mean gap split across two lines",
-        "price",
-        r"gap of 0\.4 point",
-        "gap of 0.4\npoint",
-        ("composite within 0.7pp of BLS FCSUti, mean gap 0.4",),
-        COMPARATOR_GAPS,
-    ),
-    (
-        "fidelity range split across two lines",
-        "appendix A",
-        r"of 1\.5 to 2\.1 percent",
-        "of 1.5 to\n2.1 percent",
-        ("replication fidelity 1.5 to 2.1 vs corrected",),
-        APPENDIX_A_RANGES,
-    ),
-    (
-        "owner-with-mortgage standard error",
-        "evaluation",
-        r"\\\$327",
-        r"\\$372",
-        ("2025 SE literal 327", "2025 SE triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "owner-without-mortgage standard error",
-        "evaluation",
-        r"\\\$560",
-        r"\\$506",
-        ("2025 SE literal 560", "2025 SE triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "renter standard error",
-        "evaluation",
-        r"\\\$393",
-        r"\\$339",
-        ("2025 SE literal 393", "2025 SE triple in tenure order"),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "swapped owner standard errors",
-        "evaluation",
-        r"\\\$327,(\s+)\\\$560",
-        r"\\$560,\1\\$327",
-        ("2025 SE triple in tenure order",),
-        EVALUATION_LEVELS,
-    ),
-    (
-        "largest comparator gap",
-        "price",
-        r"most(\s+)0\.7(\s+)percentage",
-        r"most\g<1>0.8\2percentage",
-        (GAP_TIE,),
-        COMPARATOR_GAPS,
-    ),
-    (
-        "mean comparator gap",
-        "price",
-        r"gap(\s+)of(\s+)0\.4(\s+)point",
-        r"gap\1of\g<2>0.5\3point",
-        (GAP_TIE,),
-        COMPARATOR_GAPS,
-    ),
-    (
-        "BLS-page CPI-U growth",
-        "price",
-        r"2\.70(\s+)percent",
-        r"2.71\1percent",
-        ("BLS page 2025 CPI-U growth 2.70 quoted",),
-        COMPARATOR_CPI_U,
-    ),
-    (
-        "eleven-month CPI-U growth",
-        "price",
-        r"2\.63(\s+)percent",
-        r"2.64\1percent",
-        ("eleven-month CPI-U growth 2.63 quoted",),
-        COMPARATOR_CPI_U,
-    ),
-    (
-        "swapped CPI-U growth figures",
-        "price",
-        r"2\.70(\s+)percent(.*?)2\.63(\s+)percent",
-        r"2.63\1percent\g<2>2.70\3percent",
-        (
-            "BLS page 2025 CPI-U growth 2.70 quoted",
-            "eleven-month CPI-U growth 2.63 quoted",
-        ),
-        COMPARATOR_CPI_U,
-    ),
 )
 
 # Each case renames or repeats a heading that bounds a section slice:
@@ -2839,9 +1679,10 @@ SECTION_PROSE_MUTATIONS = (
 # heading empties every slice it bounds, and a run-on heading empties the
 # slice on the side it runs into, so the guard names the heading and fails
 # that section's ties instead of searching anywhere else. Each heading that
-# bounds the slices for sections 3.2, 5.3, 6.1, 6.2 and 6.3, the rolling
-# section and its two subsections, or either appendix appears in at least
-# one case.
+# bounds the slices for sections 3, 3.2, 4, 4.4, 4.5 and 4.6, the discussion
+# or Appendix B appears in at least one case. The repeated in-kind heading
+# empties the sensitivity slice and two later ones, and all three sections'
+# ties must fail, so a failure in the first cannot hide the others.
 SECTION_MARKER_CASES = (
     (
         "renamed sensitivity heading",
@@ -2869,193 +1710,81 @@ SECTION_MARKER_CASES = (
             "paper section heading not unique: "
             "'# Home internet and in-kind benefits {#sec-inkind}' occurs 2 times",
             "current tenure-sensitivity prose",
+            "in-kind prose: section 3 replication omits home internet",
+            "in-kind prose: in-kind lift range",
         ),
     ),
     (
-        "renamed benchmark heading",
-        (("## Five-year benchmark for the 2025 nowcast\n", "## Five-year benchmark\n"),),
+        "renamed replication heading",
+        ((REPLICATION_HEADING, "# Replication from public data {#sec-replication}\n"),),
         (
             "paper section heading not unique: "
-            "'## Five-year benchmark for the 2025 nowcast' occurs 0 times",
-            "backtest prose literal 2.23",
-            "signed CPI-U bias -1.9",
+            "'# Replication from public consumption data {#sec-replication}' occurs 0 times",
+            "in-kind prose: section 3 replication omits home internet",
         ),
     ),
     (
-        "benchmark heading runs into the text after it",
+        "replication heading runs into the text after it",
         (
             (
-                "## Five-year benchmark for the 2025 nowcast\n",
-                "## Five-year benchmark for the 2025 nowcasts\n",
+                REPLICATION_HEADING,
+                "# Replication from public consumption data {#sec-replication}s\n",
             ),
         ),
         (
             "paper section heading runs into the text after it: "
-            "'## Five-year benchmark for the 2025 nowcast'",
-            "backtest prose literal 2.23",
+            "'# Replication from public consumption data {#sec-replication}'",
+            "in-kind prose: section 3 replication omits home internet",
         ),
     ),
     (
-        "renamed nowcast heading",
+        "renamed BLS amounts heading",
+        (("## BLS's imputed amounts {#sec-inkind-bls}\n", "## BLS's amounts {#sec-inkind-bls}\n"),),
         (
-            (
-                "# Pre-committed 2025 validation {#sec-nowcast}\n",
-                "# Pre-registered 2025 validation {#sec-nowcast}\n",
-            ),
-        ),
-        (
-            "paper section heading not unique: '# Pre-committed 2025 validation' occurs 0 times",
-            "nowcast section links to the fixed forecast registration record",
-            "nowcast literal 41,036.34",
-            "price growth 3.2",
-            "backtest prose literal 2.23",
+            "paper section heading not unique: \"## BLS's imputed amounts\" occurs 0 times",
+            "in-kind prose: each component's term carries its part of the Other share",
         ),
     ),
     (
-        "nowcast and evaluation headings swapped",
+        "renamed growth heading",
+        (("## Threshold growth, 2022–2025\n", "## Threshold growth\n"),),
         (
-            ("# Pre-committed 2025 validation {#sec-nowcast}\n", "NOWCAST HEADING\n"),
-            (
-                "## Evaluation against published thresholds {#sec-evaluation}\n",
-                "# Pre-committed 2025 validation {#sec-nowcast}\n",
-            ),
-            ("NOWCAST HEADING\n", "## Evaluation against published thresholds {#sec-evaluation}\n"),
-        ),
-        (
-            "paper sections out of order: "
-            "'# Pre-committed 2025 validation' before '## Evaluation against published thresholds'",
-            "nowcast literal 41,036.34",
+            "paper section heading not unique: '## Threshold growth, 2022–2025' occurs 0 times",
+            "in-kind prose: each component's term carries its part of the Other share",
+            "in-kind prose: stage changes in tenure order, each within one standard error",
         ),
     ),
     (
-        "repeated evaluation heading",
+        "repeated uncertainty heading",
         (
             (
                 DISCUSSION_HEADING,
-                "## Evaluation against published thresholds {#sec-evaluation}\n\n"
-                + DISCUSSION_HEADING,
+                "## Uncertainty and limitations {#sec-inkind-uncertainty}\n\n" + DISCUSSION_HEADING,
             ),
         ),
         (
             "paper section heading not unique: "
-            "'## Evaluation against published thresholds {#sec-evaluation}' occurs 2 times",
-            "paper section heading not unique: "
-            "'## Evaluation against published thresholds' occurs 2 times",
-            "evaluation amended MAE 1.17",
-            "2025 SE triple in tenure order",
-            "nowcast literal 41,036.34",
+            "'## Uncertainty and limitations {#sec-inkind-uncertainty}' occurs 2 times",
+            "in-kind prose: stage changes in tenure order, each within one standard error",
+            "in-kind prose: rent sensitivities",
         ),
     ),
     (
-        "repeated comparator heading",
-        ((DISCUSSION_HEADING, "## Validation of the price comparator\n\n" + DISCUSSION_HEADING),),
+        "in-kind text runs into the discussion heading",
+        ((DISCUSSION_HEADING, "See below." + DISCUSSION_HEADING),),
         (
-            "paper section heading not unique: "
-            "'## Validation of the price comparator' occurs 2 times",
-            GAP_TIE,
-            "BLS page 2025 CPI-U growth 2.70 quoted",
-            "evaluation amended MAE 1.17",
+            "paper section text runs into the heading after it: '# Discussion {#sec-discussion}'",
+            "in-kind prose: in-kind lift range",
+            "in-kind prose: rent sensitivities",
         ),
     ),
     (
-        "repeated forecasts heading",
+        "discussion heading runs into the text after it",
+        ((DISCUSSION_HEADING, "# Discussion {#sec-discussion}s\n"),),
         (
-            (
-                DISCUSSION_HEADING,
-                "# Conditional forecasts beyond available microdata {#sec-rolling}\n\n"
-                + DISCUSSION_HEADING,
-            ),
-        ),
-        (
-            "paper section heading not unique: "
-            "'# Conditional forecasts beyond available microdata {#sec-rolling}' occurs 2 times",
-            GAP_TIE,
-            "BLS page 2025 CPI-U growth 2.70 quoted",
-        ),
-    ),
-    (
-        "renamed appendix A heading",
-        (
-            (
-                "# Appendix A: replication benchmark {.unnumbered}\n",
-                "# Appendix A: benchmark {.unnumbered}\n",
-            ),
-        ),
-        (
-            "paper section heading not unique: "
-            "'# Appendix A: replication benchmark {.unnumbered}' occurs 0 times",
-            "SE range 0.7 to 2.1 percent",
-            "replication fidelity 1.5 to 2.1 vs corrected",
-        ),
-    ),
-    (
-        "renamed appendix B heading",
-        (
-            (
-                "# Appendix B: reproducibility {.unnumbered}\n",
-                "# Appendix B: replication {.unnumbered}\n",
-            ),
-        ),
-        (
-            "paper section heading not unique: "
-            "'# Appendix B: reproducibility {.unnumbered}' occurs 0 times",
-            "manuscript links fixed supporting document: docs/forecast-record.md",
-            "SE range 0.7 to 2.1 percent",
-        ),
-    ),
-    (
-        "repeated references heading",
-        ((DISCUSSION_HEADING, "# References {.unnumbered}\n\n" + DISCUSSION_HEADING),),
-        (
-            "paper section heading not unique: '# References {.unnumbered}' occurs 2 times",
-            "manuscript links fixed supporting document: docs/forecast-record.md",
-        ),
-    ),
-    (
-        "references heading joined to the text before it",
-        (("# References {.unnumbered}", "See below.# References {.unnumbered}"),),
-        (
-            "paper section text runs into the heading after it: '# References {.unnumbered}'",
-            "manuscript links fixed supporting document: docs/forecast-record.md",
-        ),
-    ),
-    (
-        "appendix B heading restated with a suffix",
-        ((DISCUSSION_HEADING, "# Appendix B: reproducibility (continued)\n\n" + DISCUSSION_HEADING),),
-        (
-            "paper section heading not unique: '# Appendix B: reproducibility' occurs 2 times",
-            "manuscript links fixed supporting document: docs/forecast-record.md",
-        ),
-    ),
-    (
-        "references heading restated with a suffix",
-        ((DISCUSSION_HEADING, "# References (continued)\n\n" + DISCUSSION_HEADING),),
-        (
-            "paper section heading not unique: '# References' occurs 2 times",
-            "manuscript links fixed supporting document: docs/forecast-record.md",
-        ),
-    ),
-    (
-        "renamed rolling expenditure heading",
-        (
-            (
-                "## Projecting expenditure records and rolling windows\n",
-                "## Projecting expenditure records\n",
-            ),
-        ),
-        (
-            "paper section heading not unique: "
-            "'## Projecting expenditure records and rolling windows' occurs 0 times",
-            "rolling real-growth sensitivities in stated order with their block counts",
-        ),
-    ),
-    (
-        "repeated rolling housing-cost heading",
-        ((DISCUSSION_HEADING, "## Projecting local relative housing costs\n\n" + DISCUSSION_HEADING),),
-        (
-            "paper section heading not unique: '## Projecting local relative housing costs' occurs 2 times",
-            "rolling real-growth sensitivities in stated order with their block counts",
-            "rolling geographic validation covers 341 anchored areas",
+            "paper section heading runs into the text after it: '# Discussion {#sec-discussion}'",
+            "in-kind prose: discussion home internet and in-kind lift ranges",
+            "in-kind prose: discussion growth changes from home internet and the benefits",
         ),
     ),
     (
@@ -3063,51 +1792,82 @@ SECTION_MARKER_CASES = (
         ((DISCUSSION_HEADING, DISCUSSION_HEADING + "\n" + DISCUSSION_HEADING),),
         (
             "paper section heading not unique: '# Discussion {#sec-discussion}' occurs 2 times",
-            "no text to slice for paper section '## Projecting expenditure records and rolling windows'",
-            "no text to slice for paper section '## Projecting local relative housing costs'",
-            "rolling real-growth sensitivities in stated order with their block counts",
+            "in-kind prose: in-kind lift range",
+            "in-kind prose: rent sensitivities",
             "in-kind prose: discussion home internet and in-kind lift ranges",
             "in-kind prose: discussion growth changes from home internet and the benefits",
+        ),
+    ),
+    (
+        "discussion text runs into the appendix B heading",
+        ((APPENDIX_B_HEADING, "See below." + APPENDIX_B_HEADING),),
+        (
+            "paper section text runs into the heading after it: "
+            "'# Appendix B: reproducibility {.unnumbered}'",
+            "in-kind prose: discussion home internet and in-kind lift ranges",
+            "in-kind prose: discussion growth changes from home internet and the benefits",
+        ),
+    ),
+    (
+        "renamed appendix B heading",
+        ((APPENDIX_B_HEADING, "# Appendix B: replication {.unnumbered}\n"),),
+        (
+            "paper section heading not unique: "
+            "'# Appendix B: reproducibility {.unnumbered}' occurs 0 times",
+            "manuscript links fixed supporting document: data/PROVENANCE.md",
+            "rolling reproducibility identity matches the sealed calculator commit and content",
+            "in-kind prose: discussion home internet and in-kind lift ranges",
+        ),
+    ),
+    (
+        "repeated references heading",
+        ((DISCUSSION_HEADING, "# References {.unnumbered}\n\n" + DISCUSSION_HEADING),),
+        (
+            "paper section heading not unique: '# References {.unnumbered}' occurs 2 times",
+            "manuscript links fixed supporting document: data/PROVENANCE.md",
+            "rolling reproducibility identity matches the sealed calculator commit and content",
+        ),
+    ),
+    (
+        "references heading joined to the text before it",
+        (("# References {.unnumbered}", "See below.# References {.unnumbered}"),),
+        (
+            "paper section text runs into the heading after it: '# References {.unnumbered}'",
+            "manuscript links fixed supporting document: data/PROVENANCE.md",
+        ),
+    ),
+    (
+        "appendix B heading restated with a suffix",
+        ((DISCUSSION_HEADING, "# Appendix B: reproducibility (continued)\n\n" + DISCUSSION_HEADING),),
+        (
+            "paper section heading not unique: '# Appendix B: reproducibility' occurs 2 times",
+            "manuscript links fixed supporting document: data/PROVENANCE.md",
+        ),
+    ),
+    (
+        "references heading restated with a suffix",
+        ((DISCUSSION_HEADING, "# References (continued)\n\n" + DISCUSSION_HEADING),),
+        (
+            "paper section heading not unique: '# References' occurs 2 times",
+            "manuscript links fixed supporting document: data/PROVENANCE.md",
         ),
     ),
 )
 
 # The in-kind ties that read the abstract, labeled as the guard reports them.
 INKIND_ABSTRACT_TIE_LABELS = (
-    "in-kind prose: abstract in-kind lift range",
-    "in-kind prose: abstract home internet lift range",
-    "in-kind prose: abstract and discussion: each change within one standard error",
-    "in-kind prose: abstract and discussion: the accounting's shares",
-    "in-kind prose: abstract stage-change range",
+    ABSTRACT_LIFT_TIE,
+    ABSTRACT_INTERNET_TIE,
+    ABSTRACT_ERROR_TIE,
+    ABSTRACT_STAGE_TIE,
 )
 
 
-# Each literal with a space in it that a tie searches one of the six section
-# slices' raw text for: the section the slice covers, the literal and the
-# tie's label.
+# Each literal with a space in it that a tie searches a section slice's
+# raw text for: the section the slice covers, the literal and the tie's
+# label. Only the tenure-sensitivity tie reads a raw slice.
 RAW_LITERALS = (
     ("sensitivity", "1.74 percent", "current tenure-sensitivity prose"),
-    ("benchmark", "error of −1.9 percent", "signed CPI-U bias -1.9"),
-    ("benchmark", "four of five", "CPI-U understated four of five years"),
-    ("benchmark", "thirty percent", "composite removes ~thirty percent of CPI-U error"),
-    ("benchmark", "+0.5 to −0.3", "replication annual signed range +0.5 to −0.3"),
-    ("benchmark", "−0.1 to −1.4", "blend annual signed range −0.1 to −1.4"),
-    ("nowcast", "owners with", "committed estimate states the amended triple in tenure order"),
-    ("nowcast", "owners without", "committed estimate states the amended triple in tenure order"),
-    ("nowcast", "4.4 to 6.0", "replication growth 4.4 to 6.0"),
-    ("nowcast", "3.2 percent", "price growth 3.2"),
-    ("nowcast", "3.8 to 4.6", "blend growth 3.8 to 4.6"),
-    ("nowcast", "2.6 percent", "realized CPI-U 2025 growth 2.6"),
-    ("evaluation", "1.70 to 3.47 percent", "CPI-U 2025 understated every tenure by 1.70 to 3.47 percent"),
-    ("evaluation", "owners with", "BLS 2025 triple in tenure order"),
-    ("evaluation", "owners without", "BLS 2025 triple in tenure order"),
-    ("evaluation", "4.40 to 6.33", "BLS-stated 2025 growth 4.40-6.33 and per-tenure 5.33/4.40/6.33"),
-    ("evaluation", "2.4 standard errors", "owner misses within one SE; renter about 2.4 SE"),
-    ("price", "0.7 percentage point", "composite within 0.7pp of BLS FCSUti, mean gap 0.4"),
-    ("price", "0.4 point", "composite within 0.7pp of BLS FCSUti, mean gap 0.4"),
-    ("price", "2.70 percent", "BLS page 2025 CPI-U growth 2.70 quoted"),
-    ("appendix A", "1.5 to 2.1", "replication fidelity 1.5 to 2.1 vs corrected"),
-    ("appendix A", "1.0 to 1.6", "replication fidelity 1.0 to 1.6 vs published"),
 )
 
 
@@ -3125,9 +1885,7 @@ def whitespace_papers():
     tie. The last papers take the missed sets, the k-th of them each tie's
     k-th missed set, so that for each nonempty set of a tie's spaces, some
     paper respaces that set and no other space of the tie. A paper that
-    repeats an earlier one drops out. The sensitivity section gets papers
-    of its own: its tie runs among the guard's input checks, and when an
-    input check fails, the guard exits before the later ties run."""
+    repeats an earlier one drops out."""
     ordinals = ("first", "second", "third")
     positions = {literal: tuple(range(1, literal.count(" ") + 1)) for _, literal, _ in RAW_LITERALS}
     rounds = [("every literal", [(where, literal, label, positions[literal]) for where, literal, label in RAW_LITERALS])]
@@ -3145,10 +1903,9 @@ def whitespace_papers():
     papers, seen = [], set()
 
     def add(name, rows):
-        for group in ([row for row in rows if row[0] == "sensitivity"], [row for row in rows if row[0] != "sensitivity"]):
-            if group and frozenset(group) not in seen:
-                seen.add(frozenset(group))
-                papers.append((name, group))
+        if rows and frozenset(rows) not in seen:
+            seen.add(frozenset(rows))
+            papers.append((name, rows))
 
     for name, rows in rounds:
         add(name, rows)
@@ -3275,6 +2032,22 @@ class BoundedLiteralTests(unittest.TestCase):
                 self.assertEqual(bool(re.search(bounded(literal), text)), expected)
 
 
+class LazySlices(Mapping):
+    """Named slices, each computed by its function when read."""
+
+    def __init__(self, functions):
+        self.functions = functions
+
+    def __getitem__(self, name):
+        return self.functions[name]()
+
+    def __iter__(self):
+        return iter(self.functions)
+
+    def __len__(self):
+        return len(self.functions)
+
+
 class PaperGuardTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="spm-paper-test-")
@@ -3308,17 +2081,9 @@ class PaperGuardTests(unittest.TestCase):
         self.install_article()
 
     def install_article(self):
-        # The article owner integrates these two includes concurrently. Supply
-        # only that declared integration in the private fixture; the actual
-        # checkout still requires an independent check_paper.py run. Restoring
-        # from the checkout also resets the fixture between mutation subtests.
-        article = self.repo / "paper/index.qmd"
-        prose = (REPO / "paper/index.qmd").read_text()
-        for name in ("rolling_projection.md", "rolling_validation.md"):
-            directive = "{{< include tables/" + name + " >}}"
-            if directive not in prose:
-                prose += "\n" + directive + "\n"
-        article.write_text(prose)
+        # Restoring the paper from the checkout resets the fixture between
+        # mutation subtests.
+        (self.repo / "paper/index.qmd").write_text((REPO / "paper/index.qmd").read_text())
 
     def tearDown(self):
         self.temp.cleanup()
@@ -3414,17 +2179,70 @@ class PaperGuardTests(unittest.TestCase):
         self.assertIn("retrospective checksum manifest history changed", result.stdout)
         self.assertIn("generators were not run", result.stdout)
 
-    def test_new_rolling_tables_must_both_be_included_in_article(self):
+    def test_forecasting_tables_must_stay_out_of_the_article(self):
+        """The guard still regenerates and checks the forecasting tables, but
+        the article reports none of them, so including any one fails. Each
+        subtest restores the paper first, and run_guard checks that the guard
+        changes no file, so each starts from a clean fixture. The last
+        includes all ten, which must fail as one line that names each."""
         path = self.repo / "paper/index.qmd"
-        prose = path.read_text()
-        for name in ("rolling_projection.md", "rolling_validation.md"):
-            prose = prose.replace("{{< include tables/" + name + " >}}", "")
-        path.write_text(prose)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("article tables never included", result.stdout)
-        self.assertIn("rolling_projection.md", result.stdout)
-        self.assertIn("rolling_validation.md", result.stdout)
+        cases = [(name,) for name in FORECASTING_TABLES] + [FORECASTING_TABLES]
+        for names in cases:
+            with self.subTest(tables=names):
+                self.install_article()
+                prose = path.read_text()
+                for name in names:
+                    directive = "{{< include tables/" + name + " >}}"
+                    self.assertNotIn(directive, prose)
+                    prose += "\n" + directive + "\n"
+                path.write_text(prose)
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                lines = failure_lines(result.stdout)
+                self.assertEqual(len(lines), 1, lines)
+                self.assertTrue(lines[0].startswith("qmd includes outside allowlist"), lines)
+                for name in names:
+                    self.assertIn(f"'{name}'", lines[0])
+        self.install_article()
+
+    def test_pending_tables_are_checked_but_stay_out_of_the_article(self):
+        """A table in PENDING_TABLES passes without an include, still fails
+        when its bytes drift, and may not be included. Only an expected table
+        outside the archived and forecasting ones may be pending. Each case
+        edits the sets in this copy of the guard, since the committed
+        PENDING_TABLES may be empty."""
+        guard = self.repo / "scripts/check_paper.py"
+        source = guard.read_text()
+        article_tables = "ARTICLE_TABLES = EXPECTED_TABLES"
+        self.assertEqual(source.count(article_tables), 1)
+        label = "pending tables are expected tables, apart from the archived and forecasting ones"
+        for name in ("package_errors.md", FORECASTING_TABLES[0], "no_such_table.md"):
+            with self.subTest(may_not_be_pending=name):
+                guard.write_text(source.replace(article_tables, f"PENDING_TABLES.add({name!r})\n{article_tables}"))
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [label])
+        # Move an archived table, which the article leaves out, into the class.
+        name = "package_errors.md"
+        move = f"ARCHIVED_TABLES.remove({name!r})\nPENDING_TABLES.add({name!r})\n"
+        guard.write_text(source.replace(article_tables, move + article_tables))
+        with self.subTest(case="pending table the article leaves out"):
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with self.subTest(case="pending table drifts"):
+            table = self.repo / "paper/tables" / name
+            original = table.read_bytes()
+            table.write_bytes(original + b"unreviewed row\n")
+            result = self.run_guard()
+            table.write_bytes(original)
+            self.assertEqual(failure_lines(result.stdout), [f"generated output drifted: paper/tables/{name}"])
+        with self.subTest(case="pending table the article includes"):
+            path = self.repo / "paper/index.qmd"
+            path.write_text(path.read_text() + "\n{{< include tables/" + name + " >}}\n")
+            result = self.run_guard()
+            self.assertEqual(failure_lines(result.stdout), [f"qmd includes outside allowlist: {{{name!r}}}"])
+        guard.write_text(source)
+        self.install_article()
 
     def refresh_rolling_manifest(self):
         manifest = self.repo / "data/current/ROLLING_SHA256SUMS"
@@ -3551,24 +2369,6 @@ class PaperGuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("forecast registration record exists", result.stdout)
 
-    def test_nowcast_registration_link_is_required_at_the_forecast(self):
-        path = self.repo / "paper/index.qmd"
-        qmd = path.read_text()
-        url = (
-            "https://github.com/PolicyEngine/spm-threshold-paper/blob/"
-            "20bfbe1abcb83b4f9f60fbe54789144321ff62b0/docs/forecast-record.md"
-        )
-        self.assertEqual(qmd.count(url), 2)
-        # The Appendix B link stays: it cannot substitute for evidence
-        # beside the pre-commitment claim in the nowcast section.
-        path.write_text(qmd.replace(url, "#sec-nowcast", 1))
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(
-            "nowcast section links to the fixed forecast registration record",
-            result.stdout,
-        )
-
     def test_pinned_supporting_documents_match_linked_commit(self):
         for name in (
             "docs/forecast-record.md",
@@ -3641,56 +2441,6 @@ class PaperGuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
             "generated output drifted: paper/tables/package_errors.md", result.stdout
-        )
-
-    def test_current_projection_headline_drift_is_detected(self):
-        path = self.repo / "paper/index.qmd"
-        path.write_text(path.read_text().replace("0.51", "9.51"))
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("current projection prose replication_ratio", result.stdout)
-
-    def test_projection_and_backtest_figures_quoted_elsewhere_still_pin(self):
-        """A drifted abstract blend or benchmark blend must fail its own pin
-        even where another section quotes the same number. Each case restates
-        the number under the discussion heading, so the case holds whether or
-        not the in-kind figures happen to share it."""
-        for quoted, old, new, label in (
-            (
-                "0.90 percent with an equal blend",
-                "0.90 percent with an equal blend",
-                "0.91 percent with an equal blend",
-                "abstract current projection blend 0.90",
-            ),
-            (
-                "0.76 percent",
-                "The equal blend scores 0.76 percent",
-                "The equal blend scores 0.77 percent",
-                "backtest prose literal 0.76",
-            ),
-        ):
-            with self.subTest(label=label):
-                self.assert_article_mutation_fails(
-                    label, ((old, new),), label, DISCUSSION_HEADING, f"Another estimate reaches {quoted}."
-                )
-        self.install_article()
-
-    def test_signed_cpi_u_bias_pins_its_sign(self):
-        path = self.repo / "paper/index.qmd"
-        text = path.read_text()
-        self.assertEqual(text.count("error of −1.9 percent"), 1)
-        path.write_text(text.replace("error of −1.9 percent", "error of +1.9 percent"))
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("signed CPI-U bias -1.9", result.stdout)
-
-    def test_evaluation_range_rounds_from_saved_errors(self):
-        path = self.repo / "paper/index.qmd"
-        path.write_text(path.read_text().replace("1.70 to 3.47", "1.70 to 3.48"))
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(
-            "CPI-U 2025 understated every tenure by 1.70 to 3.47 percent", result.stdout
         )
 
     def test_generator_failure_leaves_source_files_unchanged(self):
@@ -4012,6 +2762,146 @@ class PaperGuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("in-kind prose: Garner–Munoz runs keep the vacation-home fuel codes", result.stdout)
         self.assertNotIn("generators were not run", result.stdout)
+
+    def perturb_inkind_figures(self, edit):
+        """Append to the copy's inkind_inputs.py a wrapper that runs
+        ``edit``, simple statements one per line that change ``figures``, on
+        each result of inkind_figures. The guard and the table generators
+        both import it, so a perturbed figure that a table prints moves that
+        table too."""
+        path = self.repo / "scripts/inkind_inputs.py"
+        body = "".join(f"    {line.strip()}\n" for line in edit.strip().splitlines())
+        path.write_text(
+            path.read_text()
+            + "\n\n_unperturbed_inkind_figures = inkind_figures\n\n\n"
+            + "def inkind_figures(inputs):\n"
+            + "    figures = _unperturbed_inkind_figures(inputs)\n"
+            + body
+            + "    return figures\n"
+        )
+
+    def test_each_inkind_data_check_fails_alone(self):
+        """Each "in-kind data:" check fails on an edit that reaches it, and
+        nothing else fails but the table drift the edit implies. Two checks
+        read a receipt directly, so a resealed and repinned receipt edit
+        reaches them. One compares the record of BLS's 2025 CPI-U growth in
+        inkind_inputs.py with data/bls_2025_thresholds.json, which
+        data/SHA256SUMS and its timestamp seal, so the edit changes the
+        record. The other six test figures that inkind_figures derives from
+        BLS's band means and the receipts' thresholds. load_inkind ties those
+        to each other and to BLS's published thresholds within $0.00001, and
+        parts of the checks are identities, so no receipt edit that it
+        accepts reaches them; the edit changes the figures inkind_figures
+        returns instead."""
+
+        def drop_contributions_from_the_internet_limitation(components):
+            limitations = components["limitations"]
+            matches = [i for i, text in enumerate(limitations) if text.startswith("We count home internet")]
+            self.assertEqual(len(matches), 1, limitations)
+            edited = limitations[matches[0]].replace(
+                "no in-kind total, share or contribution includes it", "no in-kind total or share includes it"
+            )
+            self.assertNotEqual(edited, limitations[matches[0]])
+            limitations[matches[0]] = edited
+
+        def move_the_2022_renter_threshold(components):
+            # Well within load_inkind's tolerances, but no longer the
+            # corrected threshold BLS reissued in July 2026.
+            components["bls"]["years"]["2022"]["published_thresholds"]["renter"] += 1e-6
+
+        def misrecord_bls_page_growth():
+            path = self.repo / "scripts/inkind_inputs.py"
+            record = "BLS_2025_CPI_U_GROWTH = (2.699, 2.631)"
+            text = path.read_text()
+            self.assertEqual(text.count(record), 1, "BLS page growth not recorded once")
+            # Still within 1e-5 of BLS's two index values, but not the page's
+            # 2.699 percent that data/bls_2025_thresholds.json records.
+            path.write_text(text.replace(record, "BLS_2025_CPI_U_GROWTH = (2.6991, 2.631)"))
+
+        cases = (
+            (
+                "three-part accounting of BLS's growth beyond CPI-U",
+                lambda: self.perturb_inkind_figures('figures["accounting"]["renter"]["out_of_pocket"] += 1e-6'),
+                (),
+            ),
+            (
+                "home internet counts with out-of-pocket spending in the accounting",
+                lambda: self.reseal_and_repin_components(drop_contributions_from_the_internet_limitation),
+                (),
+            ),
+            (
+                # The index's lead takes all of the benefits' growth beyond
+                # CPI-U; the shares still sum to 100.
+                "accounting with the index's lead on the benefits' terms",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    shares = figures["accounting"]["renter"]["index_on_benefits_shares"]
+                    shares["prices"] += shares["benefits"]
+                    shares["benefits"] = 0.0
+                    """
+                ),
+                (),
+            ),
+            (
+                "accounting with the Other share kept separate",
+                lambda: self.perturb_inkind_figures(
+                    'figures["accounting_other_separate"]["renter"]["excess"] += 1e-6'
+                ),
+                (),
+            ),
+            (
+                # The renters' index share with the Other share kept separate
+                # rounds to 34 rather than 33; inkind_accounting.md prints it.
+                "both accountings round the index's share alike",
+                lambda: self.perturb_inkind_figures(
+                    'figures["accounting_other_separate"]["renter"]["shares"]["prices"] += 0.2'
+                ),
+                ("generated output drifted: paper/tables/inkind_accounting.md",),
+            ),
+            (
+                "growth split from BLS's July 2026 reissue",
+                lambda: self.reseal_and_repin_components(move_the_2022_renter_threshold),
+                (),
+            ),
+            ("CPI-U vintage on BLS's 2025 page", misrecord_bls_page_growth, ()),
+            (
+                # Removing the imputed terms no longer narrows the renters'
+                # shortfall.
+                "renter shortfall with imputed terms removed",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    growth = figures["runs"]["package"]["growth"]["renter"]
+                    growth["less_bls_without_imputed_terms"] = growth["less_bls"]
+                    """
+                ),
+                (),
+            ),
+            (
+                # Rental assistance takes all of the imputed points.
+                "BLS 2024-2025 renter growth without its imputed terms",
+                lambda: self.perturb_inkind_figures(
+                    """
+                    recent = figures["bls_2024_2025"]["renter"]
+                    recent["rental_assistance_points"] = recent["imputed_points"]
+                    """
+                ),
+                (),
+            ),
+        )
+        for label, edit, drift in cases:
+            with self.subTest(check=label):
+                self.restore_inkind()
+                edit()
+                result = self.run_guard()
+                self.assertNotIn("Traceback", result.stderr, result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("generators were not run", result.stdout)
+                self.assertEqual(
+                    sorted(failure_lines(result.stdout)),
+                    sorted([f"in-kind data: {label}", *drift]),
+                    result.stdout,
+                )
+        self.restore_inkind()
 
     def test_resealed_and_repinned_receipts_reach_the_drift_checks(self):
         """Control for the tests below: all three receipts resealed and
@@ -4397,14 +3287,19 @@ class PaperGuardTests(unittest.TestCase):
     def test_bibliography_cites_the_recorded_calculator_commits(self):
         bib = self.repo / "bibliography/references.bib"
         original = bib.read_text()
-        # All three receipts come from one calculator commit, so the cases
-        # edit one entry at a time; a swap of two commits would change nothing.
+        # ReceiptCommitTests names the receipts that share a commit. A swap of
+        # two equal commits changes nothing, so the cases edit one entry at a
+        # time.
         components, replication, uncertainty = (INKIND_COMMITS[name] for name in INKIND_NAMES[:3])
-        self.assertEqual({components, replication, uncertainty}, {components})
+        one_commit = replication == components
         stale_components = "8f632e31b4e48bbc735161d24665a8182dc0d9d6"
         stale_uncertainty = "a581c113dd4319fc0f6f9ebd6db5c3697f4a94fa"
         stale_replication = "4778dfab2d109515b6a14e63da63011dd7feb884"
-        note = f"Imputation and comparison with BLS components at commit {components}"
+        # The note's two forms: one commit for the imputation and the comparison,
+        # or one for each. The entry must hold the form the commits call for.
+        shared = f"Imputation and comparison with BLS components at commit {components}"
+        split = f"Imputation at commit {replication}; comparison with BLS components at commit {components}"
+        note, other_note = (shared, split) if one_commit else (split, shared)
         inkind = original.index("@misc{spmcalculator2026inkind")
         inkind = (inkind, original.index("\n}\n", inkind) + 3)
         se = original.index("@misc{spmcalculator2026se")
@@ -4431,6 +3326,7 @@ class PaperGuardTests(unittest.TestCase):
                     f"Imputation at commit {stale_replication}; comparison with BLS components at commit {components}",
                 ),
             ),
+            ("note in the other form", original.replace(note, other_note)),
             (
                 "in-kind link to a fork",
                 in_entry(
@@ -4441,7 +3337,10 @@ class PaperGuardTests(unittest.TestCase):
             ),
         )
         self.assertEqual(original.count(note), 1)
+        # The entry names the components commit in its note and its link, and
+        # the imputation's in its note alone when that one differs.
         self.assertEqual(original[inkind[0] : inkind[1]].count(components), 2)
+        self.assertEqual(original[inkind[0] : inkind[1]].count(replication), 2 if one_commit else 1)
         self.assertEqual(original[se[0] : se[1]].count(uncertainty), 2)
         self.assertEqual(original[wic[0] : wic[1]].count(replication), 2)
         for name, edited in cases:
@@ -4529,39 +3428,24 @@ class PaperGuardTests(unittest.TestCase):
 
     @staticmethod
     def article_bounds(text):
-        """Each named slice's start and end offsets in the paper."""
-        return {
-            "section": (text.index(INKIND_HEADING), text.index(PROJECTION_HEADING)),
-            "replication": (text.index(REPLICATION_HEADING), text.index(INKIND_HEADING)),
-            "abstract": PAPER_TEXT.block_scalar_span(text, "abstract") or (0, 0),
-            "evaluation": (
-                text.index("## Evaluation against published thresholds"),
-                text.index("## Validation of the price comparator"),
-            ),
-            "discussion": (text.index(DISCUSSION_HEADING), text.index("# Appendix A: replication benchmark")),
-            "appendix": (text.index("# Appendix B: reproducibility"), len(text)),
-            "appendix B": (text.index("# Appendix B: reproducibility"), text.index("# References")),
-            "price": (
-                text.index("## Validation of the price comparator"),
-                text.index("# Conditional forecasts beyond available microdata"),
-            ),
-            "sensitivity": (
-                text.index("## Replicated levels and sample sensitivities"),
-                text.index(INKIND_HEADING),
-            ),
-            "benchmark": (
-                text.index("## Five-year benchmark for the 2025 nowcast"),
-                text.index("# Pre-committed 2025 validation"),
-            ),
-            "nowcast": (
-                text.index("# Pre-committed 2025 validation"),
-                text.index("## Evaluation against published thresholds"),
-            ),
-            "appendix A": (
-                text.index("# Appendix A: replication benchmark"),
-                text.index("# Appendix B: reproducibility"),
-            ),
-        }
+        """Each named slice's start and end offsets in the paper. A slice
+        looks for its headings only when a caller reads it, so an edit that
+        renames or drops one heading leaves the slices other headings bound
+        readable."""
+        return LazySlices(
+            {
+                "section": lambda: (text.index(INKIND_HEADING), text.index(DISCUSSION_HEADING)),
+                "replication": lambda: (text.index(REPLICATION_HEADING), text.index(INKIND_HEADING)),
+                "abstract": lambda: PAPER_TEXT.block_scalar_span(text, "abstract") or (0, 0),
+                "discussion": lambda: (text.index(DISCUSSION_HEADING), text.index(APPENDIX_B_HEADING)),
+                "appendix": lambda: (text.index("# Appendix B: reproducibility"), len(text)),
+                "appendix B": lambda: (text.index("# Appendix B: reproducibility"), text.index("# References")),
+                "sensitivity": lambda: (
+                    text.index("## Replicated levels and sample sensitivities"),
+                    text.index(INKIND_HEADING),
+                ),
+            }
+        )
 
     def test_inkind_prose_figures_drift_from_the_receipts(self):
         for name, where, pattern, replacement, label in INKIND_PROSE_MUTATIONS:
@@ -4579,9 +3463,6 @@ class PaperGuardTests(unittest.TestCase):
              "difference in rises by benefit",
              "Of the \\$260 difference between the two rises, rental assistance supplies \\$174 and school "
              "lunch \\$92, and the other three benefits narrow it by \\$6."),
-            ("renter split", (("5.71 percent, 0.62", "5.71 percent, 0.66"),),
-             "BLS 2024-2025 renter growth without its imputed terms",
-             "With its imputed benefits' terms removed from both years, it grows 5.71 percent, 0.62 points less."),
         )
         for name, edits, label, decoy in cases:
             with self.subTest(name=name):
@@ -4666,7 +3547,7 @@ class PaperGuardTests(unittest.TestCase):
         self.assertIn(reason, unread[0])
         self.assertEqual(
             sorted(line for line in lines if line not in unread),
-            sorted((*ABSTRACT_TIE_LABELS, *INKIND_ABSTRACT_TIE_LABELS, ABSTRACT_INVENTORY)),
+            sorted((*INKIND_ABSTRACT_TIE_LABELS, ABSTRACT_INVENTORY)),
         )
 
     def run_abstract_mutation(self, pattern, replacement, decoy=None, host="discussion"):
@@ -4677,8 +3558,9 @@ class PaperGuardTests(unittest.TestCase):
         return self.run_guard()
 
     def test_abstract_figures_drift_alone(self):
-        """The body restates 1.17, 2.58 and 0.75, so only a tie that reads the
-        abstract can catch a change made there alone."""
+        """The discussion restates both lift ranges and the benefits' change
+        to growth, so only a tie that reads the abstract can catch a change
+        made there alone."""
         for name, pattern, replacement, labels, _ in ABSTRACT_PROSE_MUTATIONS:
             with self.subTest(name=name):
                 result = self.run_abstract_mutation(pattern, replacement)
@@ -4691,24 +3573,17 @@ class PaperGuardTests(unittest.TestCase):
         """With the original wording restated in the discussion, in another
         metadata field, in body text before the introduction or inside the
         abstract itself, only the abstract's own checks fail. A copy inside
-        the abstract restates numbers the abstract already states, so the
-        number check fails beside it too. A renamed rule's tie passes beside
-        such a copy, which states the rule's rate, and the number check
-        fails alone."""
+        the abstract restates the original wording there, so each tie, which
+        looks for that wording, passes beside it, and the number check fails
+        alone, since the abstract then states the copy's numbers twice."""
         for host in ABSTRACT_DECOY_HOSTS:
             for name, pattern, replacement, labels, decoy in ABSTRACT_PROSE_MUTATIONS:
                 with self.subTest(host=host, name=name):
                     result = self.run_abstract_mutation(pattern, replacement, decoy, host)
                     expected = set(labels)
                     if host.startswith("abstract"):
-                        # A copy inside the abstract keeps the original figure
-                        # there, so the ties that only look for it pass, and
-                        # the ties that require every stated rate to match fail.
-                        expected = {label for label in expected if not label.startswith("current projection prose")}
-                        if re.search(r"\d", decoy):
-                            expected.add(ABSTRACT_INVENTORY)
-                            if name in ABSTRACT_RULE_RENAMES:
-                                expected = {ABSTRACT_INVENTORY}
+                        self.assertRegex(decoy, r"\d")
+                        expected = {ABSTRACT_INVENTORY}
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(sorted(failure_lines(result.stdout)), sorted(expected))
         self.install_article()
@@ -4717,16 +3592,16 @@ class PaperGuardTests(unittest.TestCase):
         """The number check alone catches a number that no tie reads: a
         decimal written without its leading zero, with a decimal comma or
         split by a space, a tied figure restated in other wording, a whole
-        number at a range's first end or in a contrast, the abstract's first
-        lift range reversed or rounded beside a correct copy, a new year, a
-        thousands separator, and a year with an apostrophe, a question mark,
-        or straight or curly quotes, double or single, or followed by any
-        other mark the abstract's prose allows. A range whose first end
-        carries the rule's unit fails that rule's tie too, and so does the
-        first lift range extended by a whole number, since the home internet
-        tie reads "percent" after it. A year in parentheses before a semicolon
-        or a colon passes, since the check strips ( ) , . ; : from each
-        number's ends."""
+        number in a contrast, the abstract's first lift range reversed or
+        rounded beside a correct copy, a new year and a thousands separator.
+        It also fails, beside the tie that reads them, a whole number at a
+        range's first end, the first lift range extended by a whole number,
+        and the abstract's years with an apostrophe, a question mark, or
+        straight or curly quotes, double or single, or followed by any other
+        mark the abstract's prose allows. A range whose first end carries the
+        unit fails the home internet tie alone, and so do the years in
+        parentheses before a semicolon or a colon fail the stage-change tie
+        alone, since the check strips ( ) , . ; : from each number's ends."""
         self.install_article()
         block = PAPER_TEXT.block_words((self.repo / "paper/index.qmd").read_text(), "abstract")
         # Copy the abstract's lift sentence from the first word after the
@@ -4735,109 +3610,133 @@ class PaperGuardTests(unittest.TestCase):
         # period inside that lead starts the copy after it.
         lift = re.search(r"[^.\s][^.]*?thresholds by (\d+\.\d+) to (\d+\.\d+) percent", block)
         high = lift[2]
-        renters = r"renters\."
-        lift_copy = f"renters. {lift[0]}."
-        # Write the last 2025 once with each mark the abstract's prose allows
-        # glued to its end, leaving out whitespace and the ( ) , . ; : the
+        microdata = r"microdata\."
+        lift_copy = f"microdata. {lift[0]}."
+        # The abstract names its years once, inside the stage-change tie's
+        # statement, so each edit to them fails that tie too.
+        years = "2022–2025"
+        span = rf"change(\s+){years}(\s+)growth"
+        # Write the years once with each mark the abstract's prose allows
+        # glued to their end, leaving out whitespace and the ( ) , . ; : the
         # check strips. A strip set that takes one more mark then changes
         # the note.
         kept_marks = sorted(PAPER_TEXT.PROSE_MARKS - set("(),.;:") - {m for m in PAPER_TEXT.PROSE_MARKS if m.isspace()})
-        marked_years = [f"2025{mark}" for mark in kept_marks]
+        marked_years = [f"{years}{mark}" for mark in kept_marks]
         cases = (
-            ("decimal without a leading zero", ((renters, "renters, at .85 percent."),), [ABSTRACT_INVENTORY]),
-            ("decimal comma", ((renters, "renters, at 2,31 percent."),), [ABSTRACT_INVENTORY]),
+            ("decimal without a leading zero", ((microdata, "microdata, at .85 percent."),), [ABSTRACT_INVENTORY]),
+            ("decimal comma", ((microdata, "microdata, at 2,31 percent."),), [ABSTRACT_INVENTORY]),
             (
                 "tied figure in other wording",
-                ((renters, "renters. The blend's error of 0.75 percent leads."),),
+                ((microdata, "microdata. The benefits' lift reaches 3.5 percent."),),
                 [ABSTRACT_INVENTORY],
             ),
             (
                 "lift range reversed beside a correct copy",
                 (
                     (r"by(\s+)(\d+\.\d+)(\s+)to(\s+)(\d+\.\d+)(\s+)percent", r"by\1\5\3to\4\2\6percent"),
-                    (renters, lift_copy),
+                    (microdata, lift_copy),
                 ),
                 [ABSTRACT_INVENTORY],
             ),
             (
                 "range with the unit after its first end",
-                ((r"2\.29(\s+)percent(\s+)with", r"0.90 percent to 2.29\1percent\2with"),),
-                ["abstract current projection cpi_u 2.29", ABSTRACT_INVENTORY],
+                ((r"by(\s+)0\.3(\s+)to", r"by\g<1>0.3 percent\2to"),),
+                [ABSTRACT_INTERNET_TIE],
             ),
-            ("decimal split by a space", ((renters, "renters, at 2. 31 percent."),), [ABSTRACT_INVENTORY]),
+            ("decimal split by a space", ((microdata, "microdata, at 2. 31 percent."),), [ABSTRACT_INVENTORY]),
             (
                 "whole number at a range's first end",
-                ((r"2\.29(\s+)percent(\s+)with", r"2 percent up to 2.29\1percent\2with"),),
-                [ABSTRACT_INVENTORY],
+                ((r"by(\s+)0\.3(\s+)to", r"by\g<1>0 to 0.3\2to"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_INTERNET_TIE],
             ),
             (
                 "whole number in a contrast",
-                ((r"2\.29(\s+)percent(\s+)with", r"2 percent, not 2.29\1percent\2with"),),
+                ((r"4\.0(\s+)percent\.", r"4.0\1percent, not 4 percent."),),
                 [ABSTRACT_INVENTORY],
             ),
             (
                 "lift range rounded beside a correct copy",
                 (
                     (r"by(\s+)\d+\.\d+(\s+)to(\s+)\d+\.\d+(\s+)percent", r"by\g<1>1\g<2>to\g<3>4\g<4>percent"),
-                    (renters, lift_copy),
+                    (microdata, lift_copy),
                 ),
                 [ABSTRACT_INVENTORY],
             ),
             (
                 "lift range extended by a whole number",
-                ((rf"to(\s+){re.escape(high)}(\s+)percent", f"to\\g<1>{high}\u20134\\g<2>percent"),),
-                [ABSTRACT_INVENTORY, "in-kind prose: abstract home internet lift range"],
+                ((rf"to(\s+){re.escape(high)}(\s+)percent", f"to\\g<1>{high}–4\\g<2>percent"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_INTERNET_TIE],
             ),
-            ("year added", ((renters, "renters in 2024."),), [ABSTRACT_INVENTORY]),
-            ("thousands separator", ((renters, "renters, across 10,000 records."),), [ABSTRACT_INVENTORY]),
+            ("year added", ((microdata, "microdata in 2024."),), [ABSTRACT_INVENTORY]),
+            ("thousands separator", ((microdata, "microdata, across 10,000 records."),), [ABSTRACT_INVENTORY]),
             (
-                "year with an apostrophe",
-                ((r"for(\s+)2025(\s+)only", r"for\g<1>2025's\g<2>thresholds only"),),
-                [ABSTRACT_INVENTORY],
-            ),
-            (
-                "year with a question mark",
-                ((r"for(\s+)2025(\s+)only\.", r"for\g<1>one\g<2>year only: why 2025?"),),
-                [ABSTRACT_INVENTORY],
-            ),
-            ("year in double quotes", ((r"for(\s+)2025(\s+)only", r'for\g<1>"2025"\g<2>only'),), [ABSTRACT_INVENTORY]),
-            ("year in single quotes", ((r"for(\s+)2025(\s+)only", r"for\g<1>'2025'\g<2>only"),), [ABSTRACT_INVENTORY]),
-            (
-                "year in curly double quotes",
-                ((r"for(\s+)2025(\s+)only", "for\\g<1>\u201c2025\u201d\\g<2>only"),),
-                [ABSTRACT_INVENTORY],
+                "years with an apostrophe",
+                ((span, f"change\\g<1>{years}'s\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
             ),
             (
-                "year in curly single quotes",
-                ((r"for(\s+)2025(\s+)only", "for\\g<1>\u20182025\u2019\\g<2>only"),),
-                [ABSTRACT_INVENTORY],
+                "years with a question mark",
+                ((span, f"change\\g<1>{years}?\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
             ),
             (
-                "year followed by each mark the check keeps",
-                ((r"for(\s+)2025(\s+)only\.", rf"for\g<1>one\g<2>year only: {' '.join(marked_years)}."),),
-                [ABSTRACT_INVENTORY],
+                "years in double quotes",
+                ((span, f'change\\g<1>"{years}"\\g<2>growth'),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years in single quotes",
+                ((span, f"change\\g<1>'{years}'\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years in curly double quotes",
+                ((span, f"change\\g<1>“{years}”\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years in curly single quotes",
+                ((span, f"change\\g<1>‘{years}’\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years followed by each mark the check keeps",
+                ((span, f"change\\g<1>{' '.join(marked_years)}\\g<2>growth"),),
+                [ABSTRACT_INVENTORY, ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years in parentheses before a semicolon",
+                ((span, f"change\\g<1>({years});\\g<2>growth"),),
+                [ABSTRACT_STAGE_TIE],
+            ),
+            (
+                "years in parentheses before a colon",
+                ((span, f"change\\g<1>({years}):\\g<2>growth"),),
+                [ABSTRACT_STAGE_TIE],
             ),
         )
         # The line the guard prints under its failures, which counts each
         # number as often as the abstract states it.
         notes = {
-            "tied figure in other wording": "    the abstract states ['0.75'] beyond the lists and lacks []",
+            "tied figure in other wording": "    the abstract states ['3.5'] beyond the lists and lacks []",
+            "whole number at a range's first end": "    the abstract states ['0'] beyond the lists and lacks []",
+            "whole number in a contrast": "    the abstract states ['4'] beyond the lists and lacks []",
             "lift range extended by a whole number": (
-                f"    the abstract states ['{high}\u20134'] beyond the lists and lacks ['{high}']"
+                f"    the abstract states ['{high}–4'] beyond the lists and lacks ['{high}']"
             ),
             "year added": "    the abstract states ['2024'] beyond the lists and lacks []",
-            "year with an apostrophe": """    the abstract states ["2025's"] beyond the lists and lacks ['2025']""",
-            "year with a question mark": "    the abstract states ['2025?'] beyond the lists and lacks ['2025']",
-            "year in double quotes": """    the abstract states ['"2025"'] beyond the lists and lacks ['2025']""",
-            "year in single quotes": """    the abstract states ["'2025'"] beyond the lists and lacks ['2025']""",
-            "year in curly double quotes": (
-                "    the abstract states ['\u201c2025\u201d'] beyond the lists and lacks ['2025']"
+            "years with an apostrophe": f"""    the abstract states ["{years}'s"] beyond the lists and lacks ['{years}']""",
+            "years with a question mark": f"    the abstract states ['{years}?'] beyond the lists and lacks ['{years}']",
+            "years in double quotes": f"""    the abstract states ['"{years}"'] beyond the lists and lacks ['{years}']""",
+            "years in single quotes": f"""    the abstract states ["'{years}'"] beyond the lists and lacks ['{years}']""",
+            "years in curly double quotes": (
+                f"    the abstract states ['“{years}”'] beyond the lists and lacks ['{years}']"
             ),
-            "year in curly single quotes": (
-                "    the abstract states ['\u20182025\u2019'] beyond the lists and lacks ['2025']"
+            "years in curly single quotes": (
+                f"    the abstract states ['‘{years}’'] beyond the lists and lacks ['{years}']"
             ),
-            "year followed by each mark the check keeps": (
-                f"    the abstract states {sorted(marked_years)} beyond the lists and lacks ['2025']"
+            "years followed by each mark the check keeps": (
+                f"    the abstract states {sorted(marked_years)} beyond the lists and lacks ['{years}']"
             ),
         }
         for name, edits, labels in cases:
@@ -4850,38 +3749,15 @@ class PaperGuardTests(unittest.TestCase):
                 self.assertEqual(sorted(failure_lines(result.stdout)), sorted(labels))
                 if name in notes:
                     self.assertIn(notes[name], result.stdout.splitlines())
-        for name, replacement in (
-            ("year in parentheses before a semicolon", r"for\g<1>one\g<2>year (2025); later years wait."),
-            ("year in parentheses before a colon", r"for\g<1>one\g<2>year (2025): the nowcast's."),
-        ):
-            with self.subTest(case=name):
-                self.install_article()
-                self.mutate_article("abstract", r"for(\s+)2025(\s+)only\.", replacement)
-                result = self.run_guard()
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.install_article()
-
-    def test_abstract_tie_fails_on_a_word_in_its_slot(self):
-        """A tie requires every statement of its wording to hold a number its
-        slot reads, so a figure spelled out in that wording fails the tie
-        beside a correct copy, while the number check, which reads numerals
-        alone, passes."""
-        self.install_article()
-        self.mutate_article(
-            "abstract",
-            r"renters\.",
-            "renters. Rents rose two percent with the Consumer Price Index for All Urban Consumers (CPI-U).",
-        )
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(failure_lines(result.stdout), ["abstract current projection cpi_u 2.29"])
+                if ABSTRACT_INVENTORY not in labels:
+                    self.assertNotIn("    the abstract states", result.stdout)
         self.install_article()
 
     def test_abstract_ties_ignore_the_introduction_heading(self):
         """The abstract block ends with the front matter, so renaming, demoting,
         repeating or moving the introduction heading leaves the ties reading
         the same text, and a drifted figure still fails alone."""
-        decoy = "The blend yields a mean absolute error of 1.17 percent."
+        decoy = ABSTRACT_INTERNET
         cases = (
             ("renamed introduction", (("# Introduction\n", "# Background\n"),)),
             ("demoted introduction", (("# Introduction\n", "## Introduction\n"),)),
@@ -4903,11 +3779,11 @@ class PaperGuardTests(unittest.TestCase):
                 self.edit_article(edits)
                 unchanged = self.run_guard()
                 self.assertEqual(unchanged.returncode, 0, unchanged.stdout)
-                self.mutate_article("abstract", r"1\.17(\s+)percent", r"1.18\1percent")
+                self.mutate_article("abstract", r"4\.0(\s+)percent", r"4.1\1percent")
                 drifted = self.run_guard()
                 self.assertEqual(
                     sorted(failure_lines(drifted.stdout)),
-                    sorted([ABSTRACT_INVENTORY, "abstract evaluation amended MAE 1.17"]),
+                    sorted([ABSTRACT_INVENTORY, ABSTRACT_INTERNET_TIE]),
                 )
         self.install_article()
 
@@ -4917,11 +3793,11 @@ class PaperGuardTests(unittest.TestCase):
         less than the block, or from a field before the abstract's key."""
         cases = (
             (
-                "CPI-U rule renamed",
-                r"with(\s+)the(\s+)Consumer(\s+)Price(\s+)Index",
-                r"with\1the\2CPI-U\3price\4index",
-                "2.29 percent with the Consumer Price Index for All Urban Consumers (CPI-U)",
-                ["abstract current projection cpi_u 2.29"],
+                "home internet lift reworded",
+                r"it(\s+)raises(\s+)replicated",
+                r"it\1lifts\2replicated",
+                ABSTRACT_INTERNET,
+                [ABSTRACT_INTERNET_TIE],
             ),
             (
                 "stage-change range reworded",
@@ -5054,7 +3930,7 @@ class PaperGuardTests(unittest.TestCase):
         each fails every tie that reads the abstract, even when it restates
         the abstract's own wording, and the guard names the first character
         outside plain prose or the line that opens the other block."""
-        decoy = ABSTRACT_PROSE_MUTATIONS[0][4]
+        decoy = ABSTRACT_INTERNET
         for name, line, reason in (
             ("emphasis", f"*{decoy}*", "holds '*'"),
             ("underscore emphasis", f"_{decoy}_", "holds '_'"),
@@ -5064,7 +3940,7 @@ class PaperGuardTests(unittest.TestCase):
             ("raw content", "`\\newpage`{=latex}", "holds '`'"),
             ("TeX command", f"\\phantom{{{decoy}}}", "holds '\\\\'"),
             ("TeX conditional", f"\\iffalse\n{decoy}\n\\fi", "holds '\\\\'"),
-            ("HTML entity", "&minus;2.29 percent", "holds '&'"),
+            ("HTML entity", "&minus;1.62 points", "holds '&'"),
             ("div", f"::: hidden\n{decoy}\n:::", "holds ':::'"),
             ("list", f"\n- {decoy}", "opens a paragraph with '-'"),
             ("heading underline", "---", "holds only hyphens or plus signs"),
@@ -5139,6 +4015,66 @@ class PaperGuardTests(unittest.TestCase):
         (self.repo / "paper/notes.qmd").unlink()
         self.install_article()
 
+    def test_cited_keys_must_be_in_the_bibliography(self):
+        """A citation of a key the bibliography lacks fails alone in each form
+        pandoc reads, and so does a cited entry whose key changes. An email
+        address, an escaped @ and a cross-reference name no key."""
+        label = "paper cites keys the bibliography lacks: {}"
+        for citation in (
+            "[@nosuchkey2026]",
+            "[@blsspmhome; @nosuchkey2026, p. 3]",
+            "[-@nosuchkey2026]",
+            "@nosuchkey2026",
+            "@{nosuchkey2026}",
+        ):
+            with self.subTest(citation=citation):
+                self.install_article()
+                self.edit_article((), DISCUSSION_HEADING, f"We cite a source {citation}.")
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [label.format(["nosuchkey2026"])])
+        self.install_article()
+        with self.subTest(case="entry renamed"):
+            bib = self.repo / "bibliography/references.bib"
+            original = bib.read_text()
+            self.assertEqual(original.count("@misc{blsspmhome,"), 1)
+            bib.write_text(original.replace("@misc{blsspmhome,", "@misc{blsspmpage,"))
+            result = self.run_guard()
+            bib.write_text(original)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(failure_lines(result.stdout), [label.format(["blsspmhome"])])
+        with self.subTest(case="no key"):
+            decoy = "Write to us@nosuchkey2026.org or \\@nosuchkey2026 about @sec-replication and @tbl-none."
+            self.edit_article((), DISCUSSION_HEADING, decoy)
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.install_article()
+
+    def test_unresolved_markers_fail(self):
+        """Each marker a draft leaves where a source, a figure or a sentence
+        is missing fails alone, and the failure names it. The same words in
+        lower case or inside a longer word don't."""
+        for text, marker in (
+            ("[NEEDS CITATION: BLS's methods page]", "[NEEDS CITATION: BLS's methods page"),
+            ("[NEEDS\nCITATION]", "[NEEDS"),
+            ("[NEEDS NUMBER]", "[NEEDS NUMBER"),
+            ("TODO: say why.", "TODO"),
+            ("_PENDING_", "PENDING"),
+            ("@@ percent", "@@"),
+        ):
+            with self.subTest(text=text):
+                self.install_article()
+                self.edit_article((), DISCUSSION_HEADING, f"We find that {text}")
+                result = self.run_guard()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(failure_lines(result.stdout), [f"paper holds unresolved markers: {[marker]}"])
+        self.install_article()
+        with self.subTest(case="no marker"):
+            self.edit_article((), DISCUSSION_HEADING, "SPENDING data pending, our todo list needs citations.")
+            result = self.run_guard()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.install_article()
+
     def test_section_figures_drift_alone(self):
         """A figure changed in the section that states it fails its tie, even
         where the paper states the same numeral in another section."""
@@ -5163,42 +4099,27 @@ class PaperGuardTests(unittest.TestCase):
 
     def test_phrase_miss_report_names_the_missing_phrase(self):
         """When a pin's figure still occurs in its section but a phrase
-        doesn't, the report names the phrase after the failures and after
-        any note that #13's abstract number check prints. A changed figure
-        adds no phrase line."""
-        result = self.run_section_mutation("evaluation", r"renter(\s+)difference", r"renter\1gap")
+        doesn't, the report names the phrase after the failures. The
+        tenure-sensitivity tie, the one tie that reads phrases, runs after
+        the generators, with the other prose ties. A changed figure adds no
+        phrase line."""
+        result = self.run_section_mutation("sensitivity", r"when(\s+)we(\s+)include", r"when\1we\2count")
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(failure_lines(result.stdout), ["owner misses within one SE; renter about 2.4 SE"])
-        self.assertIn("Phrases missing from sections that hold the pin's figure:", result.stdout)
-        self.assertIn(
-            "'2.4 standard errors' occurs in the section; "
-            "'renter difference reaches about 2.4 standard errors' doesn't",
-            result.stdout,
-        )
-        result = self.run_section_mutation("evaluation", r"about(\s+)2\.4(\s+)standard", r"about\g<1>2.5\2standard")
-        self.assertEqual(failure_lines(result.stdout), ["owner misses within one SE; renter about 2.4 SE"])
-        self.assertNotIn("Phrases missing", result.stdout)
-        # This paper also fails #13's abstract number check, so the guard
-        # prints that check's note, then the phrase §6.2 misses.
-        self.install_article()
-        self.mutate_article("abstract", r"renters\.", "renters in 2024.", once=True)
-        self.mutate_article("evaluation", r"giving(\s+)a(\s+)mean(\s+)absolute(\s+)error", r"giving\1an\2error", once=True)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(
-            sorted(failure_lines(result.stdout)),
-            ["abstract states exactly the numbers the guard lists, each as a bare number", "evaluation amended MAE 1.17"],
-        )
+        self.assertIn("PAPER DRIFT CHECK FAILED:", result.stdout)
+        self.assertEqual(failure_lines(result.stdout), ["current tenure-sensitivity prose"])
         lines = result.stdout.splitlines()
         last = max(index for index, line in enumerate(lines) if line.startswith("  - "))
         self.assertEqual(
             lines[last + 1 :],
             [
-                "    the abstract states ['2024'] beyond the lists and lacks []",
                 "Phrases missing from sections that hold the pin's figure:",
-                "    '1.17' occurs in the section; 'giving a mean absolute error of 1.17 percent' doesn't",
+                "    '1.74 percent' occurs in the section; "
+                "'1.74 percent when we include tenure codes 5 and 6 as renters' doesn't",
             ],
         )
+        result = self.run_section_mutation("sensitivity", r"1\.74(\s+)percent", r"1.75\1percent")
+        self.assertEqual(failure_lines(result.stdout), ["current tenure-sensitivity prose"])
+        self.assertNotIn("Phrases missing", result.stdout)
         self.install_article()
 
     def test_section_slices_fail_closed_without_unique_markers(self):
@@ -5324,11 +4245,6 @@ class PaperGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.install_article()
 
-    def test_rolling_prose_figures_drift_from_the_sealed_forecast(self):
-        for label, edits, _, _, expected in ROLLING_PROSE_MUTATIONS:
-            with self.subTest(figure=label):
-                self.assert_article_mutation_fails(label, edits, expected)
-
     def test_reproducibility_identity_matches_the_sealed_forecast(self):
         provenance = json.loads(
             (self.repo / "data/current/rolling_provenance.json").read_text()
@@ -5358,139 +4274,29 @@ class PaperGuardTests(unittest.TestCase):
                     f"The recorded {key} is `{identity}`.",
                 )
 
-    def test_rolling_pins_reject_a_figure_borrowed_from_another_section(self):
-        """The same numeral stated correctly elsewhere must not rescue a
-        drifted figure: 31 already appears in a tbl-colwidths attribute and
-        seven in "seven target years", so an unscoped pin would pass."""
-        for label, edits, host, decoy, expected in ROLLING_PROSE_MUTATIONS:
-            with self.subTest(figure=label):
-                self.assert_article_mutation_fails(label, edits, expected, host, decoy)
-
-    def test_rolling_section_headings_must_be_present_and_unique(self):
-        cases = (
-            (
-                "removed anchor",
-                "# Conditional forecasts beyond available microdata {#sec-rolling}",
-                "# Conditional forecasts beyond available microdata",
-            ),
-            (
-                "duplicated subsection",
-                "## Projecting local relative housing costs",
-                "## Projecting local relative housing costs\n\n"
-                "## Projecting local relative housing costs",
-            ),
-        )
-        for label, old, new in cases:
-            with self.subTest(heading=label):
-                self.assert_article_mutation_fails(
-                    label, [(old, new)], "paper section heading not unique"
-                )
-
-    def reseal_rolling_artifact(self, artifact):
-        """Reseal a mutated forecast end to end — content digest, assumption
-        digest, provenance, manifest and the calculator byte pins — so the pin
-        under test is the only thing left that can fail."""
-
-        def canonical(value):
-            return hashlib.sha256(
-                json.dumps(
-                    value,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                    ensure_ascii=False,
-                    allow_nan=False,
-                ).encode()
-            ).hexdigest()
-
-        path = self.repo / "data/current" / ROLLING_NAME
-        inputs = self.repo / "scripts/rolling_inputs.py"
-        source = inputs.read_text()
-        for old in (
-            json.loads(path.read_text())["content_sha256"],
-            hashlib.sha256(path.read_bytes()).hexdigest(),
-        ):
-            self.assertIn(old, source)
-        artifact["assumption_sha256"] = canonical(artifact["assumptions"])
-        artifact["content_sha256"] = canonical(
-            {k: v for k, v in artifact.items() if k != "content_sha256"}
-        )
-        path.write_text(json.dumps(artifact))
-        provenance_path = self.repo / "data/current/rolling_provenance.json"
-        provenance = json.loads(provenance_path.read_text())
-        source = source.replace(
-            provenance["content_sha256"], artifact["content_sha256"]
-        )
-        source = source.replace(
-            provenance["artifact_sha256"], hashlib.sha256(path.read_bytes()).hexdigest()
-        )
-        provenance["content_sha256"] = artifact["content_sha256"]
-        provenance["assumption_sha256"] = artifact["assumption_sha256"]
-        provenance["artifact_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        provenance_path.write_text(json.dumps(provenance))
-        inputs.write_text(source)
-        self.refresh_rolling_manifest()
-
-    def test_rolling_rate_pins_follow_the_artifact_not_a_fixed_literal(self):
-        """Reseal the forecast at a different real-growth rate and leave the
-        prose untouched: a hardcoded 0.914 would still pass."""
-        path = self.repo / "data/current" / ROLLING_NAME
-        artifact = json.loads(path.read_text())
-        applied_log_rate = math.log(1.00924)
-        fit = artifact["assumptions"]["real_growth_fit"]
-        fit["applied_log_rate"] = applied_log_rate
-        fit["log_slope"] = fit["annual_log_slope"] = applied_log_rate * 2
-        fit["shrunk_annual_rate"] = fit["annual_rate"] = math.exp(applied_log_rate) - 1
-        fit["unshrunk_annual_rate"] = math.exp(applied_log_rate * 2) - 1
-        artifact["scenarios"]["ce_trend"]["real_growth_rate"] = fit[
-            "shrunk_annual_rate"
-        ]
-        self.reseal_rolling_artifact(artifact)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("rolling applied real-growth rate 0.924", result.stdout)
-
-    def test_rolling_geography_pins_follow_the_artifact_not_a_fixed_literal(self):
-        """Reseal one area out of the published menu: the menu, validation and
-        thin-support pins must all move with the forecast, not with the prose."""
-        path = self.repo / "data/current" / ROLLING_NAME
-        artifact = json.loads(path.read_text())
-        for scenario in artifact["scenarios"].values():
-            for record in scenario["years"].values():
-                anchored = next(
-                    key
-                    for key, area in record["geography_by_area"].items()
-                    if area["anchor_status"] == "published_anchor"
-                )
-                record["geography_by_area"][anchored]["anchor_status"] = (
-                    "modeled_unanchored"
-                )
-                for diagnostic in record["median_diagnostics"].values():
-                    diagnostic["thin_support"] = False
-        artifact["validation"]["acs"]["area_count"] -= 1
-        self.reseal_rolling_artifact(artifact)
-        result = self.run_guard()
-        self.assertNotEqual(result.returncode, 0)
-        for expected in (
-            "rolling area menu prose",
-            "rolling geographic validation covers 340",
-            "rolling thin-donor warnings cover 0",
-        ):
-            self.assertIn(expected, result.stdout)
-
 
 INCLUDE_TARGETS = r"\{\{<\s*include\s+(.*?)\s*>\}\}"
 METADATA_SCAN = r"metadata-files?"
+CITATION_SCAN = r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)"
+MARKER_SCAN = r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@"
+# The calls that may search the whole paper, each with its exact pattern.
+PAPER_SCANS = (
+    ("re.findall", INCLUDE_TARGETS),
+    ("re.search", METADATA_SCAN),
+    ("re.findall", CITATION_SCAN),
+    ("re.findall", MARKER_SCAN),
+)
 PAPER_NAMES = ("QMD", "QMD_RAW")
 
 
 def whole_paper_reads(source):
     """Each place in a guard's source that reads the paper outside a bounded
-    slice: a load of QMD or QMD_RAW other than a slicer's default text, the
-    guard's scan for include directives and its search for a metadata-files
-    key, each in its exact call; a slicer call that reads the paper without a
-    literal end heading;
-    and a path-like string, one without whitespace, that names a .qmd file
-    outside the assignments of QMD and QMD_RAW."""
+    slice: a load of QMD or QMD_RAW other than a slicer's default text and the
+    guard's scans for include directives, a metadata-files key, citation keys
+    and unresolved markers, each in the exact call that PAPER_SCANS lists; a
+    slicer call that reads the paper without a literal end heading; and a
+    path-like string, one without whitespace, that names a .qmd file outside
+    the assignments of QMD and QMD_RAW."""
     tree = ast.parse(source)
     allowed = set()
     for node in ast.walk(tree):
@@ -5510,8 +4316,7 @@ def whole_paper_reads(source):
             and len(node.args) == 2
             and not node.keywords
             and isinstance(node.args[0], ast.Constant)
-            and (ast.unparse(node.func), node.args[0].value)
-            in (("re.findall", INCLUDE_TARGETS), ("re.search", METADATA_SCAN))
+            and (ast.unparse(node.func), node.args[0].value) in PAPER_SCANS
         ):
             allowed.add(id(node.args[1]))
         elif isinstance(node, ast.Assign) and [ast.unparse(target) for target in node.targets] in (
@@ -5802,6 +4607,50 @@ RAW_TEXT_HELPER_DIGESTS = {
 }
 
 
+class ReceiptCommitTests(unittest.TestCase):
+    """Which receipts must come from one spm-calculator commit."""
+
+    def setUp(self):
+        self.pinned = {name: commit for name, (_, commit) in load_inkind_module().RECEIPT_PINS.items()}
+
+    def test_provenance_records_the_pinned_commits(self):
+        self.assertEqual(sorted(self.pinned), sorted(INKIND_NAMES[:3]))
+        self.assertEqual(INKIND_COMMITS, self.pinned)
+
+    def test_components_and_standard_errors_share_a_commit(self):
+        """The paper takes both receipts from one calculator commit, so
+        neither moves without the other."""
+        components, _, uncertainty = INKIND_NAMES[:3]
+        self.assertEqual(self.pinned[components], self.pinned[uncertainty])
+
+    def test_imputation_and_rent_sensitivities_share_a_commit(self):
+        """The rent sensitivities start from the imputation receipt, so that
+        receipt keeps the commit they ran at, whether or not the other two
+        receipts move."""
+        rent = json.loads((REPO / "data/rent_sensitivity/rent_model_sensitivity_2022.json").read_text())
+        self.assertEqual(rent["calculator_commit"], self.pinned[INKIND_NAMES[1]])
+
+
+class CountWordTests(unittest.TestCase):
+    def test_counts_to_twenty_one_have_words(self):
+        """count_word() spells zero to twenty-one, and a count outside that
+        range gives a literal no prose can contain."""
+        tree = ast.parse((REPO / "scripts/check_paper.py").read_text())
+        words = next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "COUNT_WORDS"
+        )
+        count_word = guard_function("count_word", COUNT_WORDS=words)
+        self.assertEqual(
+            " ".join(count_word(value) for value in range(22)),
+            "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+            "sixteen seventeen eighteen nineteen twenty twenty-one",
+        )
+        for value in (-1, 22):
+            self.assertEqual(count_word(value), f"<unspelled count {value}>")
+
+
 class SectionSourceTests(unittest.TestCase):
     def setUp(self):
         self.failures = []
@@ -5977,8 +4826,8 @@ class RawTextHelperTests(unittest.TestCase):
 class GuardSourceTests(unittest.TestCase):
     def test_no_tie_reads_the_whole_paper(self):
         """The guard reads the paper only through slices that a heading
-        bounds on each side, the abstract block, the include scan and the
-        metadata-files search."""
+        bounds on each side, the abstract block and the scans PAPER_SCANS
+        lists."""
         self.assertEqual(whole_paper_reads((REPO / "scripts/check_paper.py").read_text()), [])
 
     def test_source_check_sees_each_way_to_read_the_whole_paper(self):
@@ -5993,6 +4842,8 @@ class GuardSourceTests(unittest.TestCase):
             "def front_matter_source(key, text=QMD_RAW): ...\n"
             f"INCLUDES = [name.strip(\"\\\"'\") for name in re.findall({INCLUDE_TARGETS!r}, QMD_RAW)]\n"
             f"named = re.search({METADATA_SCAN!r}, QMD_RAW)\n"
+            f"cited = re.findall({CITATION_SCAN!r}, QMD_RAW)\n"
+            f"marked = re.findall({MARKER_SCAN!r}, QMD_RAW)\n"
             'ROLLING = section("# A", "# B")\n'
             'ROLLING_ACS = section("## C", None, ROLLING)\n'
             'SLICE = section_source("# A", end="# B")\n'
@@ -6026,6 +4877,11 @@ class GuardSourceTests(unittest.TestCase):
             'check("x", bool(re.findall(r"\\{\\{<\\s*include\\s+(.*?)\\s*>\\}\\}|1\\.17", QMD_RAW)))',
             'check("x", bool(re.search(r"\\{\\{<\\s*include\\s+(.*?)\\s*>\\}\\}", QMD_RAW)))',
             f"INCLUDES = re.findall({INCLUDE_TARGETS!r}, QMD_RAW, flags=re.S)",
+            f"cited = re.findall({CITATION_SCAN + '|1.17'!r}, QMD_RAW)",
+            f"cited = re.findall({CITATION_SCAN!r}, QMD_RAW, flags=re.A)",
+            f"cited = re.search({CITATION_SCAN!r}, QMD_RAW)",
+            f"marked = re.findall({MARKER_SCAN + '|1.17'!r}, QMD_RAW)",
+            f"marked = re.search({MARKER_SCAN!r}, QMD_RAW)",
             'includes = set(re.findall(r"\\{\\{<\\s*include\\s+tables/([^\\s>]+)\\s*>\\}\\}", QMD))',
         ):
             with self.subTest(read=read):
@@ -6109,7 +4965,7 @@ class GuardSourceTests(unittest.TestCase):
         tie's helper. The whitespace test catches other routes when their
         mapping lets a tie pass a paper that test builds."""
         source = (REPO / "scripts/check_paper.py").read_text()
-        self.assertEqual(len(raw_slices(ast.parse(source))[0]), 7)
+        self.assertEqual(len(raw_slices(ast.parse(source))[0]), 1)
         self.assertEqual(raw_text_detours(source), [])
 
     def test_detour_check_sees_each_way_to_change_raw_text(self):

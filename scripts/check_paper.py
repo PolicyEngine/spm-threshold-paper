@@ -7,7 +7,9 @@ push to master and every pull request. It fails when:
     from the artifacts in ``data/`` — with an explicit allowlist of
     generated tables, so a missing or extra table also fails;
 (b) any QMD ``{{< include tables/... >}}`` names a table outside that
-    allowlist;
+    allowlist, or the paper leaves out an article table; the archived
+    tables, the forecasting tables and the pending tables are generated
+    and byte-checked but never included;
 (c) ``data/SHA256SUMS`` does not list exactly the artifacts present in
     ``data/`` or any listed hash mismatches (an emptied manifest fails),
     or ``data/inkind`` fails ``inkind_inputs.load_inkind``: its own
@@ -23,36 +25,32 @@ push to master and every pull request. It fails when:
     triples in the sentences that state them, so a swap between
     tenures fails. The guard pins every registered figure inside the
     section that states it: a slice between two heading strings that
-    must each occur exactly once in the text it slices (the paper, or
-    the rolling section for its two subsections), code and tables
-    included. A raw slice must also begin with whitespace and, when an
-    end heading bounds it, end with whitespace. The same numeral
-    elsewhere in the paper cannot satisfy the pin, and a renamed,
-    repeated, reordered or run-on heading fails every figure in that
-    section instead of widening the search. Where the abstract and
-    sections 6.1 and 6.2 repeat an error rate, each copy has its own
-    pin. Most pins also hold the figure beside the words that say what
-    it measures, so a swap between neighbors fails. The guard reads
-    those phrases from whitespace-normalized text, so rewrapping a line
-    cannot split them, and when a pin's figure occurs in its section but
-    a phrase doesn't, the report names the phrase. Pins built with
-    ``stated()`` match their figure in the section's source text as
-    written, so a line break inside a multi-word figure fails. Appendix
-    B must link each supporting document, and section 6.1 the forecast
-    record, with a plain inline link at the pinned commit, and every
-    other URL there that names this repository and the document must
-    point at that commit's blob too, in any Markdown form and with the
-    repository's name in any letter case. The guard reads each error
-    rate the abstract quotes from the front matter's ``abstract: |``
-    block alone, as Quarto and pandoc read it, beside the rule it scores.
-    Every statement of that rule's wording must hold a rate the guard
-    reads, and every such rate must equal the registered value. Every
-    token in the abstract that holds a digit must be one of its tied
-    figures, stated once and as a bare number, or a year in
-    ABSTRACT_YEARS, so a drifted figure, a flipped sign, a range with a
-    numeral at either end or an added number fails even beside a correct
-    copy, and a swap between rules fails. The guard fails every abstract
-    tie, and says why, when it cannot read the block. It cannot when the
+    must each occur exactly once in the paper, code and tables included.
+    A raw slice must also begin with whitespace and, when an end heading
+    bounds it, end with whitespace. The same numeral elsewhere in the
+    paper cannot satisfy the pin, and a renamed, repeated, reordered or
+    run-on heading fails every figure in that section instead of
+    widening the search. Where the abstract and the discussion repeat a
+    figure, each copy has its own pin. Most pins also hold the figure
+    beside the words that say what it measures, so a swap between
+    neighbors fails. The guard reads those phrases from
+    whitespace-normalized text, so rewrapping a line cannot split them,
+    and when a pin's figure occurs in its section but a phrase doesn't,
+    the report names the phrase. Pins built with ``stated()`` match
+    their figure in the section's source text as written, so a line
+    break inside a multi-word figure fails. Appendix B must link each
+    supporting document it cites with a plain inline link at the pinned
+    commit, and every other URL there that names this repository and the
+    document must point at that commit's blob too, in any Markdown form
+    and with the repository's name in any letter case. The guard reads
+    each figure the abstract quotes from the front matter's
+    ``abstract: |`` block alone, as Quarto and pandoc read it, in the
+    sentence that states it. Every token in the abstract that holds a
+    digit must be one of its tied figures, stated once and as a bare
+    number, or a year in ABSTRACT_YEARS, so a drifted figure, a flipped
+    sign, a range with a numeral at either end or an added number fails
+    even beside a correct copy. The guard fails every abstract tie, and
+    says why, when it cannot read the block. It cannot when the
     front matter steps outside the plain YAML the parser reads, sets the
     abstract other than in one top-level block, holds an HTML comment or
     code fence, holds a line that ends, past any trailing spaces or tabs,
@@ -65,7 +63,10 @@ push to master and every pull request. It fails when:
     more metadata files, a paper that names more, or an include other than
     a generated table fails too;
 (e) the README miscounts the in-kind receipts or omits a calculator
-    commit that their provenance records.
+    commit that their provenance records;
+(f) the paper cites a key that ``bibliography/references.bib`` lacks, or
+    holds a draft's marker for something missing: ``[NEEDS ...]``,
+    ``TODO``, ``PENDING`` or ``@@``.
 
 Scope, stated honestly: the guard covers artifact hashes, generated
 tables, and the figures registered below. Numbers quoted from
@@ -78,7 +79,6 @@ passing under several of these attacks.
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import math
@@ -98,7 +98,6 @@ from rolling_inputs import (
 )
 from verify_commitments import verify_commitments
 from inkind_inputs import (
-    BLS_2025_CPI_U_INTERPOLATED,
     BLS_IDENTITY_TOLERANCE_DOLLARS,
     COMPONENTS,
     INKIND_FILES,
@@ -106,7 +105,6 @@ from inkind_inputs import (
     REPLICATION,
     STAGES,
     UNCERTAINTY,
-    OFFICIAL_2025_CPI_U,
     YEARS,
     check_cpi_vintage,
     check_receipt_pins,
@@ -115,7 +113,7 @@ from inkind_inputs import (
     published_standard_errors,
     uncertainty_figures,
 )
-from paper_text import block_problem, block_scalar_span, block_words, stated_values
+from paper_text import block_problem, block_scalar_span, block_words
 
 REPO = Path(__file__).resolve().parent.parent
 DATA = REPO / "data"
@@ -163,7 +161,29 @@ ARCHIVED_TABLES = {
     "evaluation.md",
     "evaluation_levels.md",
 }
-ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES
+# Tables of the forecasting experiments the paper no longer reports: the
+# benchmark replication, the five-year backtest, the 2025 nowcast and its
+# evaluation, the price comparator, the retrospective projections, the rolling
+# forecast and the in-kind accounting of growth beyond CPI-U. The generators
+# still write them and (a) byte-checks them like every expected table, but the
+# paper may not include them.
+FORECAST_TABLES = {
+    "replication.md",
+    "backtest.md",
+    "nowcast.md",
+    "evaluation_main.md",
+    "evaluation_levels_main.md",
+    "composite_validation.md",
+    "current_projection.md",
+    "rolling_projection.md",
+    "rolling_validation.md",
+    "inkind_accounting.md",
+}
+# Tables for a section the paper does not hold yet. The generators write them
+# and (a) byte-checks them like every expected table, but the paper may not
+# include them. The commit that includes a table takes it out of this set.
+PENDING_TABLES: set[str] = set()
+ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES - FORECAST_TABLES - PENDING_TABLES
 GENERATORS = (
     "build_tables.py",
     "evaluate_nowcast_2025.py",
@@ -362,6 +382,17 @@ COUNT_WORDS = (
     "eight",
     "nine",
     "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "twenty-one",
 )
 
 
@@ -517,29 +548,10 @@ check(
     and current_provenance["frozen_commitments_modified"] is False
     and current_ce["frozen_commitments_modified"] is False,
 )
-max_tenure_sensitivity = max(
-    abs(value)
-    for row in current_ce["results"].values()
-    for value in row["sensitivity_change_percent_from_exclusion"][
-        "include_5_6_as_renter_sensitivity"
-    ].values()
-)
-SENSITIVITY_SOURCE = section_source(
-    "## Replicated levels and sample sensitivities", "# Home internet and in-kind benefits {#sec-inkind}"
-)
-check(
-    "current tenure-sensitivity prose",
-    stated(
-        f"{max_tenure_sensitivity:.2f} percent",
-        SENSITIVITY_SOURCE,
-        f"{max_tenure_sensitivity:.2f} percent when we include tenure codes 5 and 6 as renters",
-    ),
-)
 if failures:
     print("PAPER INPUT CHECK FAILED (generators were not run):")
     for failure in failures:
         print(f"  - {failure}")
-    report_phrase_misses()
     sys.exit(1)
 
 # (a) Generate only in scratch; never repair or restore source files.
@@ -582,7 +594,15 @@ with tempfile.TemporaryDirectory(prefix="spm-paper-check-") as tmp:
             and original.read_bytes() == regenerated.read_bytes(),
         )
 
-# (b) Every QMD include names an expected table.
+# (b) Every QMD include names an article table, and the paper includes each one.
+check(
+    "forecasting tables are expected tables, apart from the archived ones",
+    FORECAST_TABLES <= EXPECTED_TABLES and not FORECAST_TABLES & ARCHIVED_TABLES,
+)
+check(
+    "pending tables are expected tables, apart from the archived and forecasting ones",
+    PENDING_TABLES <= EXPECTED_TABLES and not PENDING_TABLES & (ARCHIVED_TABLES | FORECAST_TABLES),
+)
 includes = {name.removeprefix("tables/") for name in INCLUDES if TABLE_INCLUDE(name)}
 check(
     f"qmd includes outside allowlist: {includes - ARTICLE_TABLES}",
@@ -599,30 +619,36 @@ check(
 # and a renamed or repeated heading fails every figure in that section. The
 # *_SOURCE slices keep line breaks for stated(); slices built with section()
 # normalize whitespace.
-NOWCAST_SOURCE = section_source(
-    "# Pre-committed 2025 validation", "## Evaluation against published thresholds"
-)
-BENCHMARK_SOURCE = section_source(
-    "## Five-year benchmark for the 2025 nowcast", "# Pre-committed 2025 validation"
-)
-EVALUATION_SOURCE = section_source(
-    "## Evaluation against published thresholds {#sec-evaluation}",
-    "## Validation of the price comparator",
-)
-EVALUATION_TEXT = normalized(EVALUATION_SOURCE)
-COMPARATOR_SOURCE = section_source(
-    "## Validation of the price comparator",
-    "# Conditional forecasts beyond available microdata {#sec-rolling}",
-)
-APPENDIX_A_SOURCE = section_source(
-    "# Appendix A: replication benchmark {.unnumbered}",
-    "# Appendix B: reproducibility {.unnumbered}",
-)
 # Appendix B has two slices, this one between the bare headings and
 # REPRODUCIBILITY between their {.unnumbered} forms, so the guard checks that
 # each form of each heading occurs once. A stray bare heading fails this slice,
 # and a stray {.unnumbered} heading, which contains the bare one, fails both.
 APPENDIX_B_TEXT = section("# Appendix B: reproducibility", "# References")
+REPRODUCIBILITY = section(
+    "# Appendix B: reproducibility {.unnumbered}", "# References {.unnumbered}"
+)
+
+# The one tie that reads a raw slice. It runs after the generators, with the
+# other prose ties, so a reworded sentence or a renamed heading cannot hide
+# the checks after it.
+max_tenure_sensitivity = max(
+    abs(value)
+    for row in current_ce["results"].values()
+    for value in row["sensitivity_change_percent_from_exclusion"][
+        "include_5_6_as_renter_sensitivity"
+    ].values()
+)
+SENSITIVITY_SOURCE = section_source(
+    "## Replicated levels and sample sensitivities", "# Home internet and in-kind benefits {#sec-inkind}"
+)
+check(
+    "current tenure-sensitivity prose",
+    stated(
+        f"{max_tenure_sensitivity:.2f} percent",
+        SENSITIVITY_SOURCE,
+        f"{max_tenure_sensitivity:.2f} percent when we include tenure codes 5 and 6 as renters",
+    ),
+)
 
 nowcast = json.loads((DATA / "nowcast_2025.json").read_text())
 AMENDED = {t: f"{nowcast['values'][t]:,.2f}" for t in TENURES}
@@ -632,11 +658,11 @@ SUPPORTING_COMMIT = "20bfbe1abcb83b4f9f60fbe54789144321ff62b0"
 SUPPORTING_URL_BASE = (
     f"https://github.com/PolicyEngine/spm-threshold-paper/blob/{SUPPORTING_COMMIT}/"
 )
-for supporting_path in (
-    "docs/forecast-record.md",
-    "data/PROVENANCE.md",
-    "docs/reproducing-experiments.md",
-):
+# The supporting documents Appendix B links. The forecast record documents the
+# forecasting experiments, which the paper no longer reports, so the paper
+# need not link it; its bytes stay pinned with the others.
+LINKED_SUPPORTING_PATHS = ("data/PROVENANCE.md", "docs/reproducing-experiments.md")
+for supporting_path in ("docs/forecast-record.md", *LINKED_SUPPORTING_PATHS):
     pinned = subprocess.run(
         ["git", "show", f"{SUPPORTING_COMMIT}:{supporting_path}"],
         cwd=REPO,
@@ -649,35 +675,13 @@ for supporting_path in (
         and local_path.is_file()
         and pinned.stdout == local_path.read_bytes(),
     )
-    # Appendix B links every supporting document, some more than once, and
-    # each link must carry the pinned commit. The nowcast section links the
-    # forecast record again beside the pre-commitment claim.
+# Appendix B links each of these documents, some more than once, and each
+# link must carry the pinned commit.
+for supporting_path in LINKED_SUPPORTING_PATHS:
     check(
         f"manuscript links fixed supporting document: {supporting_path}",
         pinned_links(supporting_path, APPENDIX_B_TEXT),
     )
-check(
-    "nowcast section links to the fixed forecast registration record",
-    pinned_links("docs/forecast-record.md", NOWCAST_SOURCE),
-)
-for t, literal in AMENDED.items():
-    check(f"nowcast literal {literal}", stated(literal, NOWCAST_SOURCE))
-# The committed estimate remains in the manuscript, in tenure order.
-check(
-    "committed estimate states the amended triple in tenure order",
-    has_ordered(
-        [
-            AMENDED["owner_with_mortgage"],
-            "owners with",
-            AMENDED["owner_without_mortgage"],
-            "owners without",
-            AMENDED["renter"],
-            "renters",
-        ],
-        window=120,
-        text=NOWCAST_SOURCE,
-    ),
-)
 ORIGINAL = {
     "owner_with_mortgage": 41099.57,
     "owner_without_mortgage": 34250.70,
@@ -743,16 +747,13 @@ check(
 backtest = (TABLES / "backtest.md").read_text()
 for literal in ("2.23%", "1.57%", "0.41%", "**0.76%**"):
     check(f"backtest table literal {literal}", literal in backtest)
-# The benchmark section states each rule's error beside the rule, so a swap
-# between rules fails.
-for literal, phrase in (
-    ("2.23", "CPI-U adjustment has a mean absolute error of 2.23 percent"),
-    ("1.57", "reduces the mean absolute error to 1.57 percent"),
-    ("0.41", "replication ratio scores 0.41 percent"),
-    ("0.76", "equal blend scores 0.76 percent"),
-):
-    check(f"backtest prose literal {literal}", stated(literal, BENCHMARK_SOURCE, phrase))
 
+# The forecasting experiments' results, re-derived from their artifacts. The
+# paper no longer reports the five-year benchmark, the benchmark replication,
+# the 2025 nowcast and its evaluation, the price comparator or the rolling
+# forecast, but their artifacts and tables stay in the repository and the
+# forecast record cites them, so the guard still checks the results the paper
+# once stated against the data.
 # Recompute all four backtest rules (mirrors build_tables.py).
 cpi = json.loads((DATA / "bls_cpi_series.json").read_text())
 replication = json.loads((DATA / "replication_results.json").read_text())
@@ -850,48 +851,25 @@ def mae(rule: str) -> float:
 
 
 signed_mean = sum(signed_by_rule["cpi_u"]) / len(signed_by_rule["cpi_u"])
-check(
-    "signed CPI-U bias -1.9",
-    stated(
-        f"error of {100 * signed_mean:+.1f} percent".replace("-", "−"),
-        BENCHMARK_SOURCE,
-        f"signed mean error of {100 * signed_mean:+.1f} percent".replace("-", "−"),
-    )
-    and abs(signed_mean - (-0.019)) < 0.002,
-)
+check("signed CPI-U bias -1.9", abs(signed_mean - (-0.019)) < 0.002)
 cpiu_low_years = sum(1 for m in annual_signed["cpi_u"] if m < 0)
-check(
-    "CPI-U understated four of five years",
-    stated(
-        "four of five", BENCHMARK_SOURCE, "understates threshold growth in four of five years"
-    )
-    and cpiu_low_years == 4,
-)
+check("CPI-U understated four of five years", cpiu_low_years == 4)
 check(
     "composite removes ~thirty percent of CPI-U error",
-    stated("thirty percent", BENCHMARK_SOURCE, "removing about thirty percent of the CPI-U error")
-    and abs((1 - mae("fcsuti_cpi") / mae("cpi_u")) - 0.30) < 0.02,
+    abs((1 - mae("fcsuti_cpi") / mae("cpi_u")) - 0.30) < 0.02,
 )
 rep_signed = sum(signed_by_rule["replication_ratio"]) / len(
     signed_by_rule["replication_ratio"]
 )
-check(
-    "replication signed mean +0.1",
-    stated("+0.1", BENCHMARK_SOURCE, "signed mean of +0.1 percent")
-    and abs(rep_signed - 0.001) < 0.001,
-)
+check("replication signed mean +0.1", abs(rep_signed - 0.001) < 0.001)
 check(
     "replication annual signed range +0.5 to −0.3",
-    stated(
-        "+0.5 to −0.3", BENCHMARK_SOURCE, "annual signed means ranging from +0.5 to −0.3 percent"
-    )
-    and abs(max(annual_signed["replication_ratio"]) - 0.005) < 0.001
+    abs(max(annual_signed["replication_ratio"]) - 0.005) < 0.001
     and abs(min(annual_signed["replication_ratio"]) - (-0.003)) < 0.001,
 )
 check(
     "blend annual signed range −0.1 to −1.4",
-    stated("−0.1 to −1.4", BENCHMARK_SOURCE, "annual signed means range from −0.1 to −1.4 percent")
-    and abs(max(annual_signed["blend"]) - (-0.001)) < 0.001
+    abs(max(annual_signed["blend"]) - (-0.001)) < 0.001
     and abs(min(annual_signed["blend"]) - (-0.014)) < 0.001,
 )
 
@@ -903,13 +881,10 @@ se_ratio = [
 ]
 check(
     "SE range 0.7 to 2.1 percent",
-    stated("0.7", APPENDIX_A_SOURCE, "standard errors span 0.7 to 2.1 percent")
-    and stated("2.1", APPENDIX_A_SOURCE)
-    and abs(min(se_ratio) - 0.007) < 0.001
-    and abs(max(se_ratio) - 0.021) < 0.001,
+    abs(min(se_ratio) - 0.007) < 0.001 and abs(max(se_ratio) - 0.021) < 0.001,
 )
 
-# Replication level fidelity ranges.
+# The benchmark replication's level fidelity ranges.
 mad_corrected, mad_published = [], []
 for year in range(2019, 2025):
     for anchor, key, out in (
@@ -927,17 +902,11 @@ for year in range(2019, 2025):
         out.append(sum(abs(v) for v in row[key].values()) / 3)
 check(
     "replication fidelity 1.5 to 2.1 vs corrected",
-    stated("1.5 to 2.1", APPENDIX_A_SOURCE, "1.5 to 2.1 percent per year against revised")
-    and abs(min(mad_corrected) - 0.015) < 0.001
-    and abs(max(mad_corrected) - 0.021) < 0.001,
+    abs(min(mad_corrected) - 0.015) < 0.001 and abs(max(mad_corrected) - 0.021) < 0.001,
 )
 check(
     "replication fidelity 1.0 to 1.6 vs published",
-    stated(
-        "1.0 to 1.6", APPENDIX_A_SOURCE, "1.0 to 1.6 percent against the preceding published series"
-    )
-    and abs(min(mad_published) - 0.010) < 0.001
-    and abs(max(mad_published) - 0.016) < 0.001,
+    abs(min(mad_published) - 0.010) < 0.001 and abs(max(mad_published) - 0.016) < 0.001,
 )
 
 # Nowcast growth ranges.
@@ -946,36 +915,16 @@ blend_growth = [nowcast["components"][t]["blend_ratio"] - 1 for t in TENURES]
 price_growth = nowcast["components"]["renter"]["price_ratio"] - 1
 check(
     "replication growth 4.4 to 6.0",
-    stated("4.4 to 6.0", NOWCAST_SOURCE, "threshold growth ranged from 4.4 to 6.0 percent")
-    and abs(min(rep_growth) - 0.044) < 0.001
-    and abs(max(rep_growth) - 0.060) < 0.001,
+    abs(min(rep_growth) - 0.044) < 0.001 and abs(max(rep_growth) - 0.060) < 0.001,
 )
-check(
-    "price growth 3.2",
-    stated("3.2 percent", NOWCAST_SOURCE, "against 3.2 percent composite-price growth")
-    and abs(price_growth - 0.032) < 0.001,
-)
+check("price growth 3.2", abs(price_growth - 0.032) < 0.001)
 check(
     "blend growth 3.8 to 4.6",
-    stated("3.8 to 4.6", NOWCAST_SOURCE, "blend projected 3.8 to 4.6 percent growth")
-    and abs(min(blend_growth) - 0.038) < 0.001
-    and abs(max(blend_growth) - 0.046) < 0.001,
+    abs(min(blend_growth) - 0.038) < 0.001 and abs(max(blend_growth) - 0.046) < 0.001,
 )
 realized_2025 = cpi["CUUR0000SA0"]["2025"] / cpi["CUUR0000SA0"]["2024"] - 1
-check(
-    "realized CPI-U 2025 growth 2.6",
-    stated("2.6 percent", NOWCAST_SOURCE, "2.6 percent realized CPI-U growth")
-    and abs(realized_2025 - 0.026) < 0.002,
-)
-check(
-    "eleven-month CPI-U growth 2.63 quoted",
-    stated(
-        "2.63",
-        COMPARATOR_SOURCE,
-        "eleven-month annual average in the pinned CPI observations implies 2.63 percent",
-    )
-    and abs(realized_2025 - 0.0263) < 0.0005,
-)
+check("realized CPI-U 2025 growth 2.6", abs(realized_2025 - 0.026) < 0.002)
+check("eleven-month CPI-U growth 2.63", abs(realized_2025 - 0.0263) < 0.0005)
 
 # Figures in the abstract also appear in the body or its tables, so their
 # abstract ties read only the front matter's `abstract: |` block, as Quarto
@@ -988,19 +937,6 @@ ABSTRACT = front_matter_block("abstract")
 # at the end of this file requires the abstract to state each one exactly
 # once, and no other number but the years in ABSTRACT_YEARS.
 ABSTRACT_FIGURES = []
-
-
-def abstract_states(template: str, literal: str) -> bool:
-    """Whether the abstract states ``literal`` in ``template``'s slot at least
-    once and nothing else there. Every statement of the template's wording
-    must hold a whole number the slot reads, so a rate glued to other text
-    fails rather than leaving the tie to a correct copy elsewhere in the
-    abstract. So does a swap between rules, a flipped sign or a range that
-    ``stated_values`` reads whole."""
-    values = stated_values(template, ABSTRACT)
-    tokens = [token.removeprefix("(") for token in stated_values(template, ABSTRACT, r"\S+")]
-    return set(values) == {literal} and values == tokens
-
 
 # Quarto merges the project's _quarto file, with its profile and .local
 # variants, paper/_metadata, and any metadata-files they or the paper name
@@ -1030,32 +966,29 @@ check(
     and not any(re.search(r"abstract|metadata-files?", path.read_text()) for path in METADATA_SOURCES),
 )
 
-# Current retrospective results in the abstract are a separate experiment.
-ABSTRACT_RETROSPECTIVE_RULES = {
-    "cpi_u": "with the Consumer Price Index for All Urban Consumers (CPI-U)",
-    "fcsuti_cpi": "with a composite price index",
-    "replication_ratio": "with replicated consumption growth",
-    "blend": "with an equal blend of the latter two",
+# Pandoc warns about a citation key the bibliography lacks and renders on, so
+# the guard fails on one. It reads a key as pandoc does, after an @ that no
+# letter, digit or backslash precedes, so an email address names none. Quarto
+# reads the four prefixes below as cross-references.
+BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
+BIB_KEYS = set(re.findall(r"^@(?!(?i:comment|preamble|string)\b)\w+\{([^\s,{}]+),", BIB_TEXT, re.MULTILINE))
+CITED_KEYS = {
+    key
+    for key in re.findall(r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)", QMD_RAW)
+    if not key.startswith(("sec-", "tbl-", "fig-", "eq-"))
 }
+check(f"paper cites keys the bibliography lacks: {sorted(CITED_KEYS - BIB_KEYS)}", CITED_KEYS <= BIB_KEYS)
+# A draft marks a missing source, figure or sentence with one of these. The
+# words count in capitals only, and not inside a longer word such as SPENDING.
+MARKERS = re.findall(r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@", QMD_RAW)
+check(f"paper holds unresolved markers: {sorted(set(MARKERS))}", not MARKERS)
+
+# The 2020–2025 retrospective comparison scores the four projection rules.
 retrospective = current_ce["projection_evaluation"]["summary_2020_2025"]
 check(
-    "abstract names the retrospective rules and their count",
-    set(retrospective) == set(ABSTRACT_RETROSPECTIVE_RULES)
-    and set(stated_values("compare {} projection rules", ABSTRACT, r"\S+"))
-    == {count_word(len(retrospective))},
+    "retrospective comparison scores the four projection rules",
+    set(retrospective) == {"cpi_u", "fcsuti_cpi", "replication_ratio", "blend"},
 )
-# The four rates appear in prose only in the abstract, so their prose checks
-# read the abstract block's raw text and come up empty whenever the abstract
-# ties' slice does, as when the block holds an HTML comment.
-ABSTRACT_SOURCE = front_matter_source("abstract") if ABSTRACT else ""
-for rule, value in retrospective.items():
-    check(f"current projection prose {rule}", has_number(f"{value:.2f}", text=ABSTRACT_SOURCE))
-    rule_phrase = ABSTRACT_RETROSPECTIVE_RULES.get(rule, "<unnamed rule>")
-    ABSTRACT_FIGURES.append(f"{value:.2f}")
-    check(
-        f"abstract current projection {rule} {value:.2f}",
-        abstract_states(f"{{}} percent {rule_phrase}", f"{value:.2f}"),
-    )
 
 # (e) The September evaluation, re-derived from data/evaluation_2025.json.
 ev = json.loads((DATA / "evaluation_2025.json").read_text())
@@ -1065,93 +998,32 @@ original = R["Original nowcast (pre-repair blend)"]
 repl = R["CE replication growth ratio alone"]
 comp = R["FCSUti-composite CPI aging alone"]
 cpiu = R["All-Items CPI-U aging (status quo)"]
-# The evaluation section states all four errors, each beside its rule, and the
-# abstract quotes three of them.
-for label, value, literal, evaluation_phrase, abstract_phrase in [
-    (
-        "evaluation amended MAE 1.17",
-        amended["mae"],
-        "1.17",
-        "giving a mean absolute error of {} percent",
-        "blend yields a mean absolute error of {} percent",
-    ),
-    (
-        "evaluation replication MAE 0.75",
-        repl["mae"],
-        "0.75",
-        "ratio alone scores {} percent",
-        "{} percent for consumption growth alone",
-    ),
-    (
-        "evaluation composite MAE 2.02",
-        comp["mae"],
-        "2.02",
-        "composite-price adjustment scores {} percent",
-        None,
-    ),
-    (
-        "evaluation CPI-U MAE 2.58",
-        cpiu["mae"],
-        "2.58",
-        "for a mean absolute error of {} percent",
-        "{} percent for CPI-U adjustment",
-    ),
-]:
-    rounds_to_literal = f"{value:.2%}".rstrip("%") == literal
-    check(
-        label,
-        stated(literal, EVALUATION_SOURCE, evaluation_phrase.format(literal))
-        and rounds_to_literal,
-    )
-    if abstract_phrase is not None:
-        ABSTRACT_FIGURES.append(literal)
-        check(
-            f"abstract {label}",
-            rounds_to_literal
-            and abstract_states(abstract_phrase, literal),
-        )
-# The nowcast section's note compares the superseded blend's error with the
+for label, value, literal in (
+    ("evaluation amended MAE 1.17", amended["mae"], "1.17"),
+    ("evaluation replication MAE 0.75", repl["mae"], "0.75"),
+    ("evaluation composite MAE 2.02", comp["mae"], "2.02"),
+    ("evaluation CPI-U MAE 2.58", cpiu["mae"], "2.58"),
+):
+    check(label, f"{value:.2%}".rstrip("%") == literal)
+# The forecast record compares the superseded blend's error with the
 # committed blend's.
 check(
-    "nowcast evaluation amended MAE 1.17",
-    f"{amended['mae']:.2%}".rstrip("%") == "1.17"
-    and stated("1.17", NOWCAST_SOURCE, "compared with 1.17 percent for the committed blend"),
-)
-check(
     "forecast record evaluation original MAE 0.98",
-    has_number("0.98", text=record_text)
-    and stated(
-        "0.98", NOWCAST_SOURCE, "superseded blend had a mean absolute error of 0.98 percent"
-    )
-    and f"{original['mae']:.2%}".rstrip("%") == "0.98",
+    has_number("0.98", text=record_text) and f"{original['mae']:.2%}".rstrip("%") == "0.98",
 )
 check(
     "evaluation per-tenure misses 0.69, 0.55, 2.27 in order",
-    has_ordered(["0.69", "0.55", "2.27"], window=20, text=EVALUATION_SOURCE)
-    and has_number(
-        "blend understates the three thresholds by 0.69, 0.55, and 2.27 percent",
-        text=EVALUATION_TEXT,
-    )
-    and abs(amended["errors"]["owner_with_mortgage"] - (-0.0069)) < 0.0001
+    abs(amended["errors"]["owner_with_mortgage"] - (-0.0069)) < 0.0001
     and abs(amended["errors"]["owner_without_mortgage"] - (-0.0055)) < 0.0001
     and abs(amended["errors"]["renter"] - (-0.0227)) < 0.0001,
 )
 ev_signed = sum(amended["errors"].values()) / 3
-check(
-    "evaluation signed mean −1.17",
-    stated("−1.17", EVALUATION_SOURCE, "signed mean error also equals −1.17 percent")
-    and abs(ev_signed - (-0.0117)) < 0.00005,
-)
+check("evaluation signed mean −1.17", abs(ev_signed - (-0.0117)) < 0.00005)
 cpiu_errs = [abs(v) for v in cpiu["errors"].values()]
 cpiu_error_range = f"{min(cpiu_errs):.2%} to {max(cpiu_errs):.2%}".replace("%", "")
 check(
     f"CPI-U 2025 understated every tenure by {cpiu_error_range} percent",
-    stated(
-        f"{cpiu_error_range} percent",
-        EVALUATION_SOURCE,
-        f"CPI-U adjustment understates all three thresholds by {cpiu_error_range} percent",
-    )
-    and all(v < 0 for v in cpiu["errors"].values()),
+    all(v < 0 for v in cpiu["errors"].values()),
 )
 check(
     "replication only rule with errors both sides of zero",
@@ -1168,56 +1040,27 @@ for literal, value in [
     ("34,326", actual["values"]["owner_without_mortgage"]),
     ("41,701", actual["values"]["renter"]),
 ]:
-    check(
-        f"BLS 2025 literal {literal}",
-        stated(literal, EVALUATION_SOURCE) and f"{round(value):,}" == literal,
-    )
-check(
-    "BLS 2025 triple in tenure order",
-    has_ordered(
-        ["41,323", "owners with", "34,326", "owners without", "41,701", "renters"],
-        window=80,
-        text=EVALUATION_SOURCE,
-    ),
-)
+    check(f"BLS 2025 literal {literal}", f"{round(value):,}" == literal)
 g = actual["bls_stated_growth_pct_2025_over_2024"]
 check(
     "BLS-stated 2025 growth 4.40-6.33 and per-tenure 5.33/4.40/6.33",
-    stated("4.40 to 6.33", EVALUATION_SOURCE, "growth of 4.40 to 6.33 percent by tenure")
-    and stated(
-        "6.33", EVALUATION_SOURCE, "renter growth of 6.33 percent against 5.33 and 4.40 percent"
-    )
-    and stated("5.33", EVALUATION_SOURCE)
-    and stated("4.40", EVALUATION_SOURCE)
-    and abs(min(g.values()) - 4.402) < 0.001
+    abs(min(g.values()) - 4.402) < 0.001
     and abs(max(g.values()) - 6.325) < 0.001
     and abs(g["owner_with_mortgage"] - 5.332) < 0.001,
 )
 now_growth_renter = (
     nowcast["values"]["renter"] / ev["corrected_2024_base"]["renter"] - 1
 ) * 100
-check(
-    "nowcast renter growth 3.92",
-    stated("3.92", EVALUATION_SOURCE, "blend projects renter growth of 3.92 percent")
-    and abs(now_growth_renter - 3.92) < 0.005,
-)
+check("nowcast renter growth 3.92", abs(now_growth_renter - 3.92) < 0.005)
 check(
     "replication renter growth 4.62",
-    stated("4.62", EVALUATION_SOURCE, "replication alone 4.62 percent")
-    and abs((nowcast["components"]["renter"]["replication_ratio"] - 1) * 100 - 4.62)
-    < 0.005,
+    abs((nowcast["components"]["renter"]["replication_ratio"] - 1) * 100 - 4.62) < 0.005,
 )
 se25 = actual["standard_errors"]
 miss_se = {t: (amended["values"][t] - actual["values"][t]) / se25[t] for t in TENURES}
 check(
     "owner misses within one SE; renter about 2.4 SE",
-    stated(
-        "2.4 standard errors",
-        EVALUATION_SOURCE,
-        "owner differences fall within one published BLS standard error",
-        "renter difference reaches about 2.4 standard errors",
-    )
-    and abs(miss_se["owner_with_mortgage"]) < 1
+    abs(miss_se["owner_with_mortgage"]) < 1
     and abs(miss_se["owner_without_mortgage"]) < 1
     and abs(abs(miss_se["renter"]) - 2.4) < 0.05,
 )
@@ -1226,53 +1069,29 @@ for literal, key in (
     ("560", "owner_without_mortgage"),
     ("393", "renter"),
 ):
-    check(
-        f"2025 SE literal {literal}",
-        stated(literal, EVALUATION_SOURCE) and f"{round(se25[key])}" == literal,
-    )
-check(
-    "2025 SE triple in tenure order",
-    has_number("standard errors of \\$327, \\$560, and \\$393", text=EVALUATION_TEXT),
-)
+    check(f"2025 SE literal {literal}", f"{round(se25[key])}" == literal)
 gaps = ev["composite_vs_bls_fcsuti_gap_pp"]
 check(
     "composite within 0.7pp of BLS FCSUti, mean gap 0.4",
-    stated("0.7 percentage point", COMPARATOR_SOURCE, "at most 0.7 percentage point")
-    and max(abs(v) for v in gaps.values()) < 0.7
-    and stated("0.4 point", COMPARATOR_SOURCE, "mean absolute gap of 0.4 point")
+    max(abs(v) for v in gaps.values()) < 0.7
     and abs(sum(abs(v) for v in gaps.values()) / len(gaps) - 0.4) < 0.05,
 )
 bls_cpiu_2025 = actual["bls_chart4_annual_average_inflation_pct"]["2025"]["cpi_u"]
-check(
-    "BLS page 2025 CPI-U growth 2.70 quoted",
-    stated("2.70 percent", COMPARATOR_SOURCE, "reports CPI-U growth of 2.70 percent")
-    and abs(bls_cpiu_2025 - 2.70) < 0.005,
-)
+check("BLS page 2025 CPI-U growth 2.70", abs(bls_cpiu_2025 - 2.70) < 0.005)
 
-# (f) The conditional-forecast section, pinned inside its own two
-# subsections so an occurrence of the same numeral anywhere else in the
-# paper — a table column width, "seven target years", a hex digest — can
-# never satisfy one of these figures.
-ROLLING = section(
-    "# Conditional forecasts beyond available microdata {#sec-rolling}",
-    "# Discussion {#sec-discussion}",
-)
-ROLLING_CE = section(
-    "## Projecting expenditure records and rolling windows",
-    "## Projecting local relative housing costs",
-    ROLLING,
-)
-ROLLING_ACS = section("## Projecting local relative housing costs", None, ROLLING)
-
-REPRODUCIBILITY = section(
-    "# Appendix B: reproducibility {.unnumbered}", "# References {.unnumbered}"
-)
+# (f) The rolling forecast. Appendix B reads the published 2025 bases and
+# housing shares in tbl-current-release from the sealed artifact and names its
+# calculator commit and content digest beside that claim. The paper no longer
+# reports the conditional forecasts, but the artifact stays in data/current,
+# so the guard still checks its fit, scenarios and geography.
 check(
     "rolling reproducibility identity matches the sealed calculator commit and content",
     has_ordered(
         [
-            "projection uses the separate 1.0.0 release candidate at commit",
+            "We read the published 2025 bases and housing shares in @tbl-current-release from a projection "
+            "artifact of the calculator's 1.0.0 release candidate at commit",
             f"`{CALCULATOR_COMMIT}`",
+            "which records them as published values",
             "candidate's content digest is",
             CONTENT_SHA256,
         ],
@@ -1286,19 +1105,14 @@ TEN_BLOCK = SENSITIVITIES["latest_ten_blocks"]
 PANDEMIC_EXCLUDED = SENSITIVITIES["pandemic_excluded"]
 
 
-def rate_literal(entry: dict, field: str = "shrunk_annual_rate") -> str:
-    """Percent to three decimals, carrying the paper's typographic minus."""
-    return f"{entry[field] * 100:.3f}".replace("-", "−")
-
-
 def block_end_years(entry: dict) -> list[int]:
     return [block["end_year"] for block in entry["annual_blocks"]]
 
 
-# The quoted rates are compounded equivalents exp(r) - 1 of the applied
+# The recorded rates are compounded equivalents exp(r) - 1 of the applied
 # log rate r, which is itself the declared half-shrinkage of the OLS slope.
 check(
-    "quoted real-growth rates are exp(r) - 1 of the half-shrunk log slope",
+    "recorded real-growth rates are exp(r) - 1 of the half-shrunk log slope",
     fit["shrinkage"] == 0.5
     and math.isclose(
         fit["applied_log_rate"], fit["log_slope"] * fit["shrinkage"], rel_tol=1e-12
@@ -1322,59 +1136,14 @@ check(
     )
     and rolling_forecast["scenarios"]["zero_real"]["real_growth_rate"] == 0,
 )
-applied_rate = rate_literal(fit)
-applied_log_rate = rate_literal(fit, "applied_log_rate")
-check(
-    f"rolling applied real-growth rate {applied_rate} stated as the compounded"
-    f" equivalent of the applied log rate {applied_log_rate}",
-    has_ordered(
-        [
-            "compounded annual equivalents",
-            f"{applied_rate} percent",
-            "applied log rate",
-            f"{applied_log_rate} percent",
-        ],
-        window=140,
-        text=ROLLING_CE,
-    ),
-)
 fit_years = block_end_years(fit)
 fit_window = f"{fit_years[0]}–{fit_years[-1]}" if len(fit_years) > 1 else "(no blocks)"
 check(
     f"rolling fit uses {len(fit_years)} blocks ending {fit_window}",
-    len(fit_years) > 1
-    and fit_years == sorted(fit_years)
-    and has_ordered(
-        [f"{count_word(len(fit_years))} nonoverlapping", fit_window],
-        window=60,
-        text=ROLLING_CE,
-    ),
-)
-check(
-    f"rolling applied slope is the declared {fit['shrinkage']} shrinkage",
-    has_ordered(
-        ["half that estimate", str(fit["shrinkage"]), "shrinkage"],
-        window=20,
-        text=ROLLING_CE,
-    ),
+    len(fit_years) > 1 and fit_years == sorted(fit_years),
 )
 excluded_years = sorted(set(fit_years) - set(block_end_years(PANDEMIC_EXCLUDED)))
-check(
-    "rolling real-growth sensitivities in stated order with their block counts",
-    len(excluded_years) == 2
-    and has_ordered(
-        [
-            f"{applied_rate} percent",
-            f"{count_word(len(block_end_years(TEN_BLOCK)))} annual",
-            f"{rate_literal(TEN_BLOCK)} percent",
-            f"{excluded_years[0]} and {excluded_years[1]}",
-            f"{count_word(len(block_end_years(PANDEMIC_EXCLUDED)))} blocks",
-            f"{rate_literal(PANDEMIC_EXCLUDED)} percent",
-        ],
-        window=140,
-        text=ROLLING_CE,
-    ),
-)
+check("rolling pandemic-excluded sensitivity drops two fitted blocks", len(excluded_years) == 2)
 
 # Geography: the published/modeled area menu, the retrospective validation
 # area count, the stabilization year and the thin-donor support count.
@@ -1399,43 +1168,13 @@ check(
     and menu[opening_year] != menu[settled_year]
     and all(menu[year] == menu[settled_year] for year in menu_years[1:]),
 )
-check(
-    f"rolling area menu prose states {menu[opening_year]} in {opening_year}"
-    f" and {menu[settled_year]} from {settled_year}",
-    has_ordered(
-        [
-            str(menu[opening_year][0]),
-            "published",
-            count_word(menu[opening_year][1]),
-            "modeled",
-            str(opening_year),
-            str(menu[settled_year][0]),
-            "published",
-            count_word(menu[settled_year][1]),
-            "modeled",
-            str(settled_year),
-        ],
-        window=40,
-        text=ROLLING_ACS,
-    ),
-)
 
 acs_validation = rolling_forecast["validation"]["acs"]
 check(
     f"rolling geographic validation covers {acs_validation['area_count']} anchored areas",
     acs_validation["status"] == "complete"
     and acs_validation["unvalidated"] is False
-    and acs_validation["area_count"] == menu[settled_year][0]
-    and has_ordered(
-        [
-            f"{acs_validation['origin_spm_year']}-origin",
-            f"{acs_validation['target_spm_year']}-target",
-            str(acs_validation["area_count"]),
-            "areas",
-        ],
-        window=60,
-        text=ROLLING_ACS,
-    ),
+    and acs_validation["area_count"] == menu[settled_year][0],
 )
 
 projected_years = rolling_forecast["scenarios"][rolling_forecast["default_scenario"]][
@@ -1462,12 +1201,7 @@ check(
     and first_constant_index_year > horizon[0]
     and first_constant_index_year == stabilization["first_constant_index_year"]
     and projected_years[str(first_constant_index_year - 1)]["rent_indices"]
-    != projected_years[str(first_constant_index_year)]["rent_indices"]
-    and has_ordered(
-        ["relative indices", "stabilize", str(first_constant_index_year)],
-        window=80,
-        text=ROLLING_ACS,
-    ),
+    != projected_years[str(first_constant_index_year)]["rent_indices"],
 )
 
 thin_counts = {
@@ -1482,30 +1216,17 @@ check(
     f"thin-donor support is one constant count across projected windows: {sorted(thin_counts)}",
     len(thin_counts) == 1,
 )
-thin_areas = min(thin_counts, default=-1)
-check(
-    f"rolling thin-donor warnings cover {thin_areas} areas in projected years",
-    thin_areas >= 0
-    and has_ordered(
-        [str(thin_areas), "areas", "thin-donor", "projected"],
-        window=30,
-        text=ROLLING_ACS,
-    ),
-)
 
-# In-kind benefits: every figure the section, abstract, evaluation and
-# discussion quote re-derives from data/inkind through inkind_figures, and
-# each is pinned inside the section that states it. EVALUATION_TEXT and
-# APPENDIX_B_TEXT come from (d).
-INKIND_TEXT = section(
-    "# Home internet and in-kind benefits {#sec-inkind}", "# Projecting thresholds {#sec-projection}"
-)
-DISCUSSION_TEXT = section("# Discussion {#sec-discussion}", "# Appendix A: replication benchmark")
+# In-kind benefits: every figure the section, abstract and discussion quote
+# re-derives from data/inkind through inkind_figures, and each is pinned
+# inside the section that states it. APPENDIX_B_TEXT comes from (d).
+INKIND_TEXT = section("# Home internet and in-kind benefits {#sec-inkind}", "# Discussion {#sec-discussion}")
+DISCUSSION_TEXT = section("# Discussion {#sec-discussion}", "# Appendix B: reproducibility {.unnumbered}")
 REPLICATION_TEXT = section(
     "# Replication from public consumption data {#sec-replication}", "# Home internet and in-kind benefits {#sec-inkind}"
 )
 UNCERTAINTY_TEXT = section(
-    "## Uncertainty and limitations {#sec-inkind-uncertainty}", "# Projecting thresholds {#sec-projection}"
+    "## Uncertainty and limitations {#sec-inkind-uncertainty}", "# Discussion {#sec-discussion}"
 )
 GROWTH_FIRST, GROWTH_LAST = inkind_se["growth_window"]
 GROWTH_TEXT = section(
@@ -1515,7 +1236,6 @@ README_TEXT = " ".join((REPO / "README.md").read_text().split())
 INKIND_GROWTH_ROWS = [
     line.split("|")[1].strip() for line in (TABLES / "inkind_growth.md").read_text().splitlines()[2:]
 ]
-PRICE_VALIDATION_TEXT = normalized(COMPARATOR_SOURCE)
 inkind_method = json.loads((DATA / "inkind" / "ce_inkind_replication_2019_2025.json").read_text())[
     "in_kind_methodology"
 ]
@@ -1523,7 +1243,6 @@ inkind_provenance = json.loads((DATA / "inkind" / "provenance.json").read_text()
 receipt_commits = {
     Path(path).name: record["calculator_commit"] for path, record in inkind_provenance["artifacts"].items()
 }
-BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
 
 
 # The page the bibliography links for each calculator commit.
@@ -1593,7 +1312,6 @@ stage_changes = [package_run["growth"][t]["stage_change"] for t in TENURES]
 deflator = list(inkind["deflator_points"].values())
 garner_munoz_index_gaps = [garner_munoz_index_run["growth"][t]["less_bls"] for t in TENURES]
 bls_shares = [inkind["bls"][t]["imputed_share_beyond_cpi_u"] for t in TENURES]
-our_shares = [package_run["growth"][t]["imputed_share_beyond_cpi_u"] for t in TENURES]
 renter = package_run["growth"]["renter"]
 package_se = inkind_se["runs"]["package"]
 level_ratios = package_se["level_ratio_range"]["without_in_kind"]
@@ -1605,8 +1323,6 @@ implicate_shares = [
     run["stage_change"][t]["implicate_variance_share"] for run in inkind_se["runs"].values() for t in TENURES
 ]
 recent = inkind["bls_2024_2025"]["renter"]
-rent_2024, rent_2025 = inkind["bls_rental_assistance_per_renter_2024_2025"]
-our_rent_2024, our_rent_2025 = inkind["rental_assistance_per_renter_2024_2025"]
 bls_rent = inkind["amounts"]["bls"]["rental_assistance_per_renter"]
 our_rent = inkind["amounts"]["package"]["rental_assistance_per_renter"]
 rise_ses = {name: entry["standard_error"] for name, entry in package_se["amount_rises"].items()}
@@ -1615,10 +1331,7 @@ accounting = [inkind["accounting"][t] for t in TENURES]
 # The same split with BLS's Other share kept separate: the benefits' five
 # share rows in place of their terms.
 separate = [inkind["accounting_other_separate"][t] for t in TENURES]
-separate_shares = [part["shares"]["benefits"] for part in separate]
 separate_price_shares = [part["shares"]["prices"] for part in separate]
-rank_shift = [inkind["rank_shift"][t] for t in TENURES]
-price_beyond_cpi = inkind["fcsuti_price_growth"] - inkind["cpi_u_growth"]
 price_shares = [part["shares"]["prices"] for part in accounting]
 internet_share_low, internet_share_high = inkind["bls_internet_share_range"]
 internet_row_low, internet_row_high = inkind["bls_internet_row_share_range"]
@@ -1646,63 +1359,6 @@ try:
     cpi_vintage_ok = True
 except ValueError:
     cpi_vintage_ok = False
-
-# The section displays the share formula. We evaluate the formula as
-# printed against BLS's receipt, so a changed operator or subscript fails
-# even when every quoted share stays put.
-SHARE_FORMULA_SYMBOLS = {"I_{2022}": "i22", "I_{2025}": "i25", "B_{2022}": "b22", "B_{2025}": "b25", "\\pi": "pi"}
-
-
-def evaluate_formula(node: ast.AST, names: dict[str, float]) -> float:
-    """Arithmetic over the formula's symbols, and nothing else."""
-    if isinstance(node, ast.Expression):
-        return evaluate_formula(node.body, names)
-    if isinstance(node, ast.Name) and node.id in names:
-        return names[node.id]
-    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-        return float(node.value)
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-        return -evaluate_formula(node.operand, names)
-    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
-        left, right = evaluate_formula(node.left, names), evaluate_formula(node.right, names)
-        return {ast.Add: left + right, ast.Sub: left - right, ast.Mult: left * right}.get(
-            type(node.op), left / right if right else math.nan
-        )
-    raise ValueError(f"unexpected term in the share formula: {ast.dump(node)}")
-
-
-def displayed_shares() -> list[float] | None:
-    """BLS's imputed shares beyond CPI-U, in percent, from the formula the
-    section prints."""
-    match = re.search(r"We compute each share as \$([^$]+)\$", INKIND_TEXT)
-    if match is None:
-        return None
-    expression = match.group(1)
-    for symbol, name in SHARE_FORMULA_SYMBOLS.items():
-        expression = expression.replace(symbol, f" {name} ")
-    expression = re.sub(r"\b(pi)\s+(\w)", r"\1*\2", expression)
-    try:
-        tree = ast.parse(expression, mode="eval")
-    except SyntaxError:
-        return None
-    components = inkind_inputs["components"]
-    bls_years = components["bls"]["years"]
-    shares = []
-    for tenure in TENURES:
-        dollars_by_year = components["bls"]["growth_2022_2025"]["by_tenure"][tenure]["other_spread"]["imputed_term_dollars"]
-        names = {
-            "i22": dollars_by_year["2022"],
-            "i25": dollars_by_year["2025"],
-            "b22": bls_years["2022"]["published_thresholds"][tenure],
-            "b25": bls_years["2025"]["published_thresholds"][tenure],
-            "pi": components["inputs"]["cpi"]["cpi_u_ratio_2022_2025"],
-        }
-        try:
-            shares.append(100 * evaluate_formula(tree, names))
-        except ValueError:
-            return None
-    return shares
-
 
 # Method constants the section quotes from the calculator's code rather
 # than from a receipt. We read each from spm_calculator/ce_inkind.py at
@@ -2118,7 +1774,7 @@ inkind_pins = (
         "abstract home internet lift range",
         internet_lift_low > 0
         and has_number(
-            "We also add home internet spending from the CE's item-level records and estimate that it raises "
+            "We add home internet spending from the CE's item-level records and estimate that it raises "
             f"replicated thresholds by {internet_lift_low:.1f} to {internet_lift_high:.1f} percent",
             text=ABSTRACT,
         ),
@@ -2344,9 +2000,9 @@ inkind_pins = (
     (
         "price and BLS threshold growth",
         has_number(
-            f"From {GROWTH_FIRST} to {GROWTH_LAST}, CPI-U rose {inkind['cpi_u_growth']:.2f} percent, BLS's FCSUti "
-            f"price index {inkind['fcsuti_price_growth']:.2f} percent, and BLS's thresholds "
-            f"{min(bls_growth):.2f} to {max(bls_growth):.2f} percent",
+            f"From {GROWTH_FIRST} to {GROWTH_LAST}, BLS's FCSUti price index rose "
+            f"{inkind['fcsuti_price_growth']:.2f} percent, and BLS's thresholds {min(bls_growth):.2f} to "
+            f"{max(bls_growth):.2f} percent",
             text=INKIND_TEXT,
         ),
     ),
@@ -2456,30 +2112,6 @@ inkind_pins = (
         ),
     ),
     (
-        "abstract and discussion: the accounting's shares",
-        has_number(
-            f"its imputed benefits supply {min(bls_shares):.1f} to {max(bls_shares):.1f} percent of its "
-            "thresholds' growth beyond CPI-U",
-            text=ABSTRACT,
-        )
-        and has_number(
-            "We give each benefit its part of the 1.2 multiplier in BLS's formula; by the share rows BLS "
-            f"publishes for them, with the Other share kept separate, the benefits supply {min(separate_shares):.1f} to "
-            f"{max(separate_shares):.1f} percent",
-            text=ABSTRACT,
-        )
-        and f"{min(price_shares):.0f} {max(price_shares):.0f}"
-        == f"{min(separate_price_shares):.0f} {max(separate_price_shares):.0f}"
-        and has_number(
-            f"BLS's FCSUti index supplies {min(price_shares):.0f} to {max(price_shares):.0f} percent of its "
-            f"thresholds' growth beyond CPI-U. Its imputed benefits supply {min(bls_shares):.1f} to "
-            f"{max(bls_shares):.1f} percent when each carries its part of the Other share, and "
-            f"{min(separate_shares):.1f} to {max(separate_shares):.1f} percent by the share rows BLS publishes for "
-            "them, with the Other share kept separate",
-            text=DISCUSSION_TEXT,
-        ),
-    ),
-    (
         "BLS's index in place of the composite CPI: growth with home internet",
         has_number(
             "When we deflate with BLS's FCSUti index instead of the replication's composite CPI, we estimate that "
@@ -2508,198 +2140,11 @@ inkind_pins = (
         ),
     ),
     (
-        "three-part accounting of BLS's growth beyond CPI-U",
-        all(
-            math.isclose(
-                part["prices"] + part["benefits"] + part["out_of_pocket"], part["excess"], abs_tol=1e-9
-            )
-            and math.isclose(part["shares"]["benefits"], share, rel_tol=1e-9)
-            for part, share in zip(accounting, bls_shares, strict=True)
-        )
-        and has_ordered(
-            [
-                f"BLS's threshold outgrew CPI-U by {accounting[0]['excess']:.2f} points of its {GROWTH_FIRST} level",
-                f"The FCSUti index outgrew CPI-U by {price_beyond_cpi:.2f} points, which, on the threshold's "
-                f"out-of-pocket terms, supplies {accounting[0]['prices']:.2f} points",
-                f"Growth in the imputed benefits' terms beyond CPI-U supplies {accounting[0]['benefits']:.2f} points",
-                f"supplies the remaining {accounting[0]['out_of_pocket']:.2f}",
-                f"The three parts supply {accounting[1]['prices']:.2f}, {accounting[1]['benefits']:.2f}, and "
-                f"{accounting[1]['out_of_pocket']:.2f} of {accounting[1]['excess']:.2f} points for owners without "
-                f"mortgages, and {accounting[2]['prices']:.2f}, {accounting[2]['benefits']:.2f}, and "
-                f"{accounting[2]['out_of_pocket']:.2f} of {accounting[2]['excess']:.2f} points for renters",
-                f"Imputed benefits therefore supply {bls_shares[0]:.1f}, {bls_shares[1]:.1f}, and "
-                f"{bls_shares[2]:.1f} percent of BLS's growth beyond CPI-U, and we estimate {our_shares[0]:.1f}, "
-                f"{our_shares[1]:.1f}, and {our_shares[2]:.1f} percent for ours",
-            ],
-            window=200,
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        # The component receipt keeps home internet in its own out-of-pocket
-        # component, and I sums only the benefits' terms or rows: for BLS's
-        # series and ours, inkind_inputs rebuilds both from the band means
-        # without internet, so internet stays in B - I on both sides.
-        "home internet counts with out-of-pocket spending in the accounting",
-        "We count home internet as out-of-pocket spending in its own component, and no in-kind total, share or "
-        "contribution includes it" in inkind_inputs["components"]["limitations"]
-        and has_number("In both series, we count home internet with out-of-pocket spending", text=GROWTH_TEXT),
-    ),
-    (
-        "accounting with the index's lead on the benefits' terms",
-        all(
-            math.isclose(sum(part["index_on_benefits_shares"].values()), 100, abs_tol=1e-9)
-            and math.isclose(
-                part["index_on_benefits_shares"]["out_of_pocket"], part["shares"]["out_of_pocket"], abs_tol=1e-9
-            )
-            and 0 < part["index_on_benefits_shares"]["benefits"] < part["shares"]["benefits"]
-            for part in accounting
-        )
-        and has_number(
-            "If we apply the index's lead to the benefits as well, out-of-pocket spending keeps its part in "
-            "either accounting. The benefits' part falls to "
-            + ", ".join(f"{part['index_on_benefits_shares']['benefits']:.1f}" for part in accounting[:-1])
-            + f", and {accounting[-1]['index_on_benefits_shares']['benefits']:.1f} percent with their terms, and to "
-            + ", ".join(f"{part['index_on_benefits_shares']['benefits']:.1f}" for part in separate[:-1])
-            + f", and {separate[-1]['index_on_benefits_shares']['benefits']:.1f} percent with their rows",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "accounting with the Other share kept separate",
-        all(
-            math.isclose(part["prices"] + part["benefits"] + part["out_of_pocket"], part["excess"], abs_tol=1e-9)
-            and math.isclose(part["excess"], spread["excess"], abs_tol=1e-9)
-            and 0 < part["shares"]["benefits"] < spread["shares"]["benefits"]
-            and math.isclose(
-                part["index_on_benefits_shares"]["out_of_pocket"], part["shares"]["out_of_pocket"], abs_tol=1e-9
-            )
-            for part, spread in zip(separate, accounting, strict=True)
-        )
-        and has_number(
-            "When we keep the Other share separate, as BLS publishes it, $I$ sums the benefits' five share rows "
-            "times $B$, and we count the Other share with out-of-pocket spending. The benefits then supply "
-            + ", ".join(f"{share:.1f}" for share in separate_shares[:-1])
-            + f", and {separate_shares[-1]:.1f} percent of BLS's growth beyond CPI-U, and out-of-pocket spending "
-            "and the Other share beyond the index supply "
-            + ", ".join(f"{part['shares']['out_of_pocket']:.1f}" for part in separate[:-1])
-            + f", and {separate[-1]['shares']['out_of_pocket']:.1f} percent",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
         "each component's term carries its part of the Other share",
         TERM_COEFFICIENTS == [("1.2", "0.2")]
         and has_number(
             "BLS publishes the share of the last term, $0.2\\,\\overline{FCSUti}_E$, as a separate Other share",
             text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "re-ranking left out of the accounting",
-        has_number(
-            f"we estimate that this re-ranking moves {GROWTH_FIRST}–{GROWTH_LAST} growth by {signed(rank_shift[0])}, "
-            f"{signed(rank_shift[1])}, and {signed(rank_shift[2])} points",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        # load_inkind already requires BLS's shares to reproduce each year's
-        # thresholds within $0.00001 through the share identities. This pin
-        # adds that the 2022 thresholds the component receipt starts from are
-        # the ones BLS reissued on July 17, 2026, not the earlier release.
-        "growth split from BLS's July 2026 reissue",
-        all(
-            inkind_inputs["components"]["bls"]["years"][str(GROWTH_FIRST)]["published_thresholds"][tenure]
-            == corrected[int(GROWTH_FIRST)][tenure]
-            != published[int(GROWTH_FIRST)][tenure]
-            for tenure in TENURES
-        )
-        and has_number(
-            f"We start our split from the {GROWTH_FIRST} thresholds BLS reissued in July 2026 and the shares from "
-            "which we reproduce them",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "CPI-U vintage on BLS's 2025 page",
-        cpi_vintage_ok
-        and has_number(
-            f"{BLS_2025_CPI_U_INTERPOLATED:.3f} against the official {OFFICIAL_2025_CPI_U:.3f} (2013 = 100) "
-            "[@bls2025thresholds], which "
-            f"puts CPI-U's {GROWTH_FIRST}–{GROWTH_LAST} growth at {inkind['cpi_u_growth_bls_vintage']:.2f} percent",
-            text=GROWTH_TEXT,
-        )
-        and has_number(
-            f"a 2025 average of {BLS_2025_CPI_U_INTERPOLATED:.3f} against the official eleven-month average of "
-            f"{OFFICIAL_2025_CPI_U:.3f}",
-            text=PRICE_VALIDATION_TEXT,
-        ),
-    ),
-    (
-        "Schild's attribution of the 2021-2022 rise, quoted from Schild (2023)",
-        # Schild 2023, p. 1: inflation accounts for 7.21 points; the data
-        # update and imputation code for 2.54 (renters) to 2.85 (owners with
-        # mortgages); p. 3: 7.21 percent equals the FCSUti index's change.
-        has_number(
-            "attributes 7.21 points of the 2021–2022 rise in the thresholds BLS first published to its FCSUti "
-            "index, and 2.5 to 2.9 points to newer CE data",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "displayed share formula reproduces BLS's shares",
-        (shares := displayed_shares()) is not None
-        and all(math.isclose(a, b, rel_tol=1e-9) for a, b in zip(shares, bls_shares, strict=True))
-        and "$\\pi$ denotes CPI-U's growth factor" in INKIND_TEXT,
-    ),
-    (
-        "renter shortfall with imputed terms removed",
-        has_number(
-            "With the composite CPI, we estimate that our renter growth with home internet and the benefits trails "
-            f"BLS's by {-renter['less_bls']:.2f} points, and by {-renter['less_bls_without_imputed_terms']:.2f} points "
-            "when we remove the imputed terms from both series",
-            text=INKIND_TEXT,
-        )
-        and renter["less_bls"] < renter["less_bls_without_imputed_terms"] < 0,
-    ),
-    (
-        "BLS 2024-2025 renter growth without its imputed terms",
-        math.isclose(recent["growth"] - recent["growth_without_imputed_terms"], recent["imputed_points"], abs_tol=1e-9)
-        and 0 < recent["rental_assistance_points"] < recent["imputed_points"]
-        and has_number(
-            "For renters from 2024 to 2025, where the 2025 nowcast missed most (@sec-evaluation), BLS's threshold "
-            f"grew {recent['growth']:.2f} percent. With its imputed benefits' terms removed from both years, it "
-            f"grows {recent['growth_without_imputed_terms']:.2f} percent, {recent['imputed_points']:.2f} points "
-            f"less, and rental assistance alone accounts for {recent['rental_assistance_points']:.2f} of those points",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"BLS's rental assistance per renter rose from {dollars(rent_2024)} to {dollars(rent_2025)} between "
-            f"those thresholds, and we estimate that ours rose from {dollars(our_rent_2024)} to "
-            f"{dollars(our_rent_2025)}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "replication 2024-2025 renter growth in three stages",
-        has_number(
-            "We estimate the retrospective replication's renter growth at "
-            f"{recent['replication_without_home_internet']:.2f} percent without home internet or benefits, "
-            f"{recent['replication_without_stage']:.2f} percent with home internet, and "
-            f"{recent['replication_with_stage']:.2f} percent with both",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "evaluation section cites BLS's imputed renter points and our changes",
-        has_number(f"that renter growth falls by {recent['imputed_points']:.2f} points", text=EVALUATION_TEXT)
-        and has_number(
-            "home internet changes the retrospective replication's 2024–2025 renter growth by "
-            f"{signed(recent['replication_without_stage'] - recent['replication_without_home_internet'])} points "
-            "and that our imputed benefits then change it by "
-            f"{signed(recent['replication_with_stage'] - recent['replication_without_stage'])} points",
-            text=EVALUATION_TEXT,
         ),
     ),
     (
@@ -2798,18 +2243,6 @@ inkind_pins = (
         has_number(
             f"within \\${BLS_IDENTITY_TOLERANCE_DOLLARS:.5f} in every year from {YEARS[0]} to {YEARS[-1]}",
             text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "evaluation section's BLS growth rates for 2024-2025",
-        has_ordered(
-            [
-                f"renter growth of {inkind['bls_2024_2025']['renter']['growth']:.2f} percent",
-                f"{inkind['bls_2024_2025'][TENURES[0]]['growth']:.2f}",
-                f"{inkind['bls_2024_2025'][TENURES[1]]['growth']:.2f} percent",
-            ],
-            window=80,
-            text=EVALUATION_TEXT,
         ),
     ),
     (
@@ -3108,6 +2541,86 @@ inkind_pins = (
 for label, ok in inkind_pins:
     check(f"in-kind prose: {label}", ok)
 
+# The in-kind accounting of BLS's growth beyond CPI-U and the 2024-2025
+# renter split. The paper no longer reports either, but build_inkind_tables.py
+# still writes inkind_accounting.md from the accounting, so the guard still
+# checks that its parts add up and that it starts from the thresholds BLS
+# reissued in July 2026.
+inkind_data_checks = (
+    (
+        "three-part accounting of BLS's growth beyond CPI-U",
+        all(
+            math.isclose(
+                part["prices"] + part["benefits"] + part["out_of_pocket"], part["excess"], abs_tol=1e-9
+            )
+            and math.isclose(part["shares"]["benefits"], share, rel_tol=1e-9)
+            for part, share in zip(accounting, bls_shares, strict=True)
+        ),
+    ),
+    (
+        # The component receipt keeps home internet in its own out-of-pocket
+        # component, and I sums only the benefits' terms or rows: for BLS's
+        # series and ours, inkind_inputs rebuilds both from the band means
+        # without internet, so internet stays in B - I on both sides.
+        "home internet counts with out-of-pocket spending in the accounting",
+        "We count home internet as out-of-pocket spending in its own component, and no in-kind total, share or "
+        "contribution includes it" in inkind_inputs["components"]["limitations"],
+    ),
+    (
+        "accounting with the index's lead on the benefits' terms",
+        all(
+            math.isclose(sum(part["index_on_benefits_shares"].values()), 100, abs_tol=1e-9)
+            and math.isclose(
+                part["index_on_benefits_shares"]["out_of_pocket"], part["shares"]["out_of_pocket"], abs_tol=1e-9
+            )
+            and 0 < part["index_on_benefits_shares"]["benefits"] < part["shares"]["benefits"]
+            for part in accounting
+        ),
+    ),
+    (
+        "accounting with the Other share kept separate",
+        all(
+            math.isclose(part["prices"] + part["benefits"] + part["out_of_pocket"], part["excess"], abs_tol=1e-9)
+            and math.isclose(part["excess"], spread["excess"], abs_tol=1e-9)
+            and 0 < part["shares"]["benefits"] < spread["shares"]["benefits"]
+            and math.isclose(
+                part["index_on_benefits_shares"]["out_of_pocket"], part["shares"]["out_of_pocket"], abs_tol=1e-9
+            )
+            for part, spread in zip(separate, accounting, strict=True)
+        ),
+    ),
+    (
+        "both accountings round the index's share alike",
+        f"{min(price_shares):.0f} {max(price_shares):.0f}"
+        == f"{min(separate_price_shares):.0f} {max(separate_price_shares):.0f}",
+    ),
+    (
+        # load_inkind already requires BLS's shares to reproduce each year's
+        # thresholds within $0.00001 through the share identities. This check
+        # adds that the 2022 thresholds the component receipt starts from are
+        # the ones BLS reissued on July 17, 2026, not the earlier release.
+        "growth split from BLS's July 2026 reissue",
+        all(
+            inkind_inputs["components"]["bls"]["years"][str(GROWTH_FIRST)]["published_thresholds"][tenure]
+            == corrected[int(GROWTH_FIRST)][tenure]
+            != published[int(GROWTH_FIRST)][tenure]
+            for tenure in TENURES
+        ),
+    ),
+    ("CPI-U vintage on BLS's 2025 page", cpi_vintage_ok),
+    (
+        "renter shortfall with imputed terms removed",
+        renter["less_bls"] < renter["less_bls_without_imputed_terms"] < 0,
+    ),
+    (
+        "BLS 2024-2025 renter growth without its imputed terms",
+        math.isclose(recent["growth"] - recent["growth_without_imputed_terms"], recent["imputed_points"], abs_tol=1e-9)
+        and 0 < recent["rental_assistance_points"] < recent["imputed_points"],
+    ),
+)
+for label, ok in inkind_data_checks:
+    check(f"in-kind data: {label}", ok)
+
 # The abstract states each figure its ties check exactly once and each year
 # in ABSTRACT_YEARS as often as that list names it, all written as bare
 # numbers, and no other number. Any token that holds a digit counts, so
@@ -3119,11 +2632,10 @@ for label, ok in inkind_pins:
 # changed statement, fails as a second copy.
 ABSTRACT_FIGURES += lift_literal.split(" to ")
 ABSTRACT_FIGURES += [f"{internet_lift_low:.1f}", f"{internet_lift_high:.1f}"]
-ABSTRACT_FIGURES += [f"{share:.1f}" for share in (min(bls_shares), max(bls_shares), min(separate_shares), max(separate_shares))]
-ABSTRACT_FIGURES += ["1.2", signed(min(stage_changes)), signed(max(stage_changes))]
+ABSTRACT_FIGURES += [signed(min(stage_changes)), signed(max(stage_changes))]
 # The years the abstract names, and any other number it states that no tie
 # checks in the abstract, each as often as the abstract states it.
-ABSTRACT_YEARS = ["2020–2025", "2025", "2025", "2035", "2022–2025"]
+ABSTRACT_YEARS = ["2022–2025"]
 # Each token minus any of ( ) , . ; : at its ends. Other punctuation stays,
 # so "2025's", "2025?" or a quoted "2025" fails the check.
 abstract_numbers = [token.strip("(),.;:") for token in re.findall(r"\S*\d\S*", ABSTRACT)]

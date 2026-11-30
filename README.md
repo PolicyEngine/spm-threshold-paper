@@ -1,4 +1,4 @@
-# Calculating and projecting Supplemental Poverty Measure thresholds
+# Replicating Supplemental Poverty Measure thresholds from public data
 
 [Read the paper](https://spm-threshold-paper.vercel.app/) ·
 [Download the PDF](https://spm-threshold-paper.vercel.app/index.pdf) ·
@@ -6,14 +6,11 @@
 
 The Bureau of Labor Statistics calculates Supplemental Poverty Measure (SPM)
 thresholds from spending on basic needs. The U.S. Census Bureau adjusts them
-for family composition and local housing costs. We reconstruct national
-thresholds from public Consumer Expenditure (CE) Survey data and compare four
-projection rules. We evaluate retrospective projections and a pre-committed
-2025 nowcast, then project thresholds through 2035 by advancing the CE and
-American Community Survey (ACS) windows. We also impute the five in-kind
-benefits BLS adds to CE spending. We specify prices, real spending,
-and rents for the future scenarios and evaluate prospective accuracy for
-2025 only.
+for family composition and local housing costs. We reconstruct the 2019–2025
+national thresholds from public Consumer Expenditure (CE) Survey data and
+compare them with the published thresholds. We add home internet spending
+from the CE's item-level records, impute the five in-kind benefits BLS adds
+to CE spending, and test sample sensitivities.
 
 ## Build and verify
 
@@ -35,17 +32,20 @@ without changing source bytes.
 The [experiment replay guide](docs/reproducing-experiments.md) supplies
 commands, source links, and input requirements for the CE and ACS estimators.
 The [data provenance](data/PROVENANCE.md) identifies each experimental
-collection. The [forecast record](docs/forecast-record.md) provides the
-registration evidence and supporting evaluations. These files distinguish
-table verification from replication of the underlying survey estimates.
+collection. The [forecast record](docs/forecast-record.md) keeps the
+registration evidence and evaluations of the earlier forecasting
+experiments, which the paper no longer reports; the guard still checks it
+and their tables. These files distinguish table verification from
+replication of the underlying survey estimates.
 
 ## Companion calculator
 
 [SPM Calculator](https://github.com/PolicyEngine/spm-calculator) provides
 standalone unit calculations, CE replication, rolling forecasts, and adapters
-for PolicyEngine, Microcosm, and the Axiom rules engine. The paper and calculator
-consume the same rolling projection artifact: version 1.0.0 release candidate
-at commit `78bae15f76152c6076dd909a09f6b63dc2ec8c34`, with content digest
+for PolicyEngine, Microcosm, and the Axiom rules engine. The paper reads the
+published 2025 bases and housing shares from the calculator's projection
+artifact: version 1.0.0 release candidate at commit
+`78bae15f76152c6076dd909a09f6b63dc2ec8c34`, with content digest
 `3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173`.
 
 The 2019–2025 retrospective experiment uses a separate implementation:
