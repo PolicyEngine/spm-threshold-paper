@@ -53,12 +53,14 @@ version 0.5.0 at commit
 `0d7fa0d77b0a88064ab7b9fe70557309b5f7901f`.
 
 The in-kind benefit experiment uses three receipts from spm-calculator, which
-we keep in [`data/inkind`](data/inkind) with their provenance and checksums:
-the imputation, the comparison with BLS's components and the
-replicate-weight standard errors, all at commit `83afa0c97c170026fe42b00ec703298a4447eaa8`. Tags
-`paper-inkind-components-83afa0c` and `paper-inkind-se-83afa0c` in
-spm-calculator point at that commit, so a default clone holds it. To regenerate the receipts, run these scripts in
-spm-calculator at that commit: `scripts/replicate_ce_inkind.py`
+we keep in [`data/inkind`](https://github.com/PolicyEngine/spm-threshold-paper/tree/master/data/inkind)
+with their provenance and checksums. The [imputation](https://github.com/PolicyEngine/spm-calculator/blob/83afa0c97c170026fe42b00ec703298a4447eaa8/spm_calculator/data/current/ce_inkind_replication_2019_2025.json)
+is at commit `83afa0c97c170026fe42b00ec703298a4447eaa8`.
+The [comparison with BLS's components](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/spm_calculator/data/current/ce_inkind_bls_components_2019_2025.json)
+and the [replicate-weight standard errors](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/spm_calculator/data/current/ce_replicate_uncertainty_2019_2025.json)
+are at commit `ca4d551834fe1ae594a972118cfd5829d5b97c26`.
+To regenerate the receipts, run these scripts in spm-calculator at the
+respective commits: `scripts/replicate_ce_inkind.py`
 writes the imputation receipt, `scripts/compare_ce_inkind_bls_shares.py` the
 comparison with BLS's components, and `scripts/estimate_ce_replicate_uncertainty.py`
 the standard errors. The calculator's

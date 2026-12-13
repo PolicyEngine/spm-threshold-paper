@@ -446,7 +446,7 @@ class ComponentReceiptChecks(unittest.TestCase):
     Other-separate terms, run on copies of the committed receipts that
     reseal the edited component receipt with every hash that records it."""
 
-    SCHEMA_LABEL = re.escape("component receipt schema 3 with both accountings of the Other share")
+    SCHEMA_LABEL = re.escape("component receipt schema 5 with both accountings of the Other share")
 
     @staticmethod
     def load_edited(edit):
@@ -493,12 +493,12 @@ class ComponentReceiptChecks(unittest.TestCase):
 
         return edit
 
-    def test_module_reads_schema_3_with_both_accountings(self):
-        self.assertEqual(INKIND.COMPONENTS_SCHEMA, 3)
+    def test_module_reads_schema_5_with_both_accountings(self):
+        self.assertEqual(INKIND.COMPONENTS_SCHEMA, 5)
         self.assertEqual(set(INKIND.ACCOUNTINGS), {"other_spread", "other_separate"})
 
     def test_earlier_schemas_are_rejected(self):
-        for version in (1, 2):
+        for version in range(1, 5):
             with self.subTest(version=version):
 
                 def edit(components):
@@ -559,7 +559,7 @@ class ComponentReceiptChecks(unittest.TestCase):
     def test_a_level_gap_missing_a_tenure_is_rejected(self):
         """A level gap that lacks a tenure under one accounting fails with the
         schema message, not a KeyError from the reader that prints the gaps."""
-        for run in ("package", "package_bls_definition"):
+        for run in INKIND.RUNS:
             for accounting in ("other_spread", "other_separate"):
                 for tenure in INKIND.TENURES:
                     with self.subTest(run=run, accounting=accounting, tenure=tenure):
@@ -637,12 +637,12 @@ class HomeInternetReceiptChecks(unittest.TestCase):
     test can fail."""
 
     REPLICATION_LABEL = re.escape("replication receipt schema 2 with its three stages")
-    UNCERTAINTY_LABEL = re.escape("replicate receipt schema 3 with home internet")
+    UNCERTAINTY_LABEL = re.escape("replicate receipt schema 5 with home internet")
     INTERNET_LABEL = re.escape("home internet from UCC 690114, priced with CUUR0000SEEE03, in FCSUti")
 
     def test_module_reads_the_three_stage_schemas(self):
         self.assertEqual(
-            (INKIND.REPLICATION_SCHEMA, INKIND.COMPONENTS_SCHEMA, INKIND.UNCERTAINTY_SCHEMA), (2, 3, 3)
+            (INKIND.REPLICATION_SCHEMA, INKIND.COMPONENTS_SCHEMA, INKIND.UNCERTAINTY_SCHEMA), (2, 5, 5)
         )
         self.assertEqual(INKIND.STAGES, ("without_home_internet", "without_in_kind", "with_in_kind"))
         self.assertEqual((INKIND.INTERNET_UCC, INKIND.INTERNET_CPI_SERIES), (690114, "CUUR0000SEEE03"))
@@ -697,7 +697,7 @@ class HomeInternetReceiptChecks(unittest.TestCase):
                     load_resealed({INKIND.REPLICATION: edit})
 
     def test_earlier_replicate_schemas_are_rejected(self):
-        for version in (1, 2):
+        for version in range(1, 5):
             with self.subTest(version=version):
 
                 def edit(uncertainty, version=version):
@@ -1220,7 +1220,7 @@ class ReceiptTieProperties(unittest.TestCase):
             "ours_percent_of_threshold": "our internet share",
             "bls_percent_of_threshold": "BLS internet share",
         }
-        for run in ("package", "package_bls_definition"):
+        for run in INKIND.RUNS:
             for accounting in INKIND.ACCOUNTINGS:
                 for field, label in fields.items():
                     with self.subTest(run=run, accounting=accounting, field=field):
@@ -1256,7 +1256,7 @@ class ReceiptTieProperties(unittest.TestCase):
         ours = {accounting: [] for accounting in INKIND.ACCOUNTINGS}
         for year in INKIND.YEARS:
             published = years[year]["published_thresholds"]
-            for run in ("package", "package_bls_definition"):
+            for run in INKIND.RUNS:
                 entry = components["runs"][run]["years"][year]
                 band = entry["with_in_kind"]["band"]
                 self.assertGreater(band["pooled"]["internet"], 0, f"{run} {year}")

@@ -1,25 +1,27 @@
 {
   "artifacts": {
     "data/inkind/ce_inkind_bls_components_2019_2025.json": {
-      "calculator_commit": "83afa0c97c170026fe42b00ec703298a4447eaa8",
+      "calculator_commit": "ca4d551834fe1ae594a972118cfd5829d5b97c26",
       "calculator_path": "spm_calculator/data/current/ce_inkind_bls_components_2019_2025.json",
       "code_sha256": {
-        "scripts/compare_ce_inkind_bls_shares.py": "eddedcb2f3614888a4d77bce7ef948c6a7a688cf6fb841877830a7199d8406a0",
+        "scripts/compare_ce_inkind_bls_shares.py": "7503345845fafe0eece49fae208af40b81ecd4f28c850444c54abb431fb14603",
         "scripts/replicate_ce_inkind.py": "a8b3e16d767f1d688d361979dda206b43be0bdda721925ae0738792bef93d8ed",
-        "spm_calculator/ce_bls_shares.py": "288864009d0156277a8bf7f163e7792c9499f4340953461dac20aabb0cd6cf5d",
+        "spm_calculator/ce_bls_shares.py": "39727bf2cdd4b9f7690db5901a06c455aa6dbb98abfbd1ec0c8940e25fecc535",
         "spm_calculator/ce_decomposition.py": "39be6fc2ceef0764cbf1133a1f4ea39c67a4de6a4e781357f717a7a82d0e00c0",
+        "spm_calculator/ce_detailed_items.py": "9b03f40f5232541dbb248a157d4f94071a478a7dc12d856271727a16b5fef2f9",
         "spm_calculator/ce_inkind.py": "1240e2707e666a42b2b46932cd23b259f1be43c03588c4c57dbd16e87553a729",
         "spm_calculator/ce_inkind_stage.py": "68e881d04cfc8c35f5ca11fd7b6b60d88abfb0bc26921ad93f7ba8a390a8fd8c",
         "spm_calculator/ce_internet.py": "c0a1a928b708a418cacef585f07c53a5da84b551d6540733251d9c5ca0fc0f73",
+        "spm_calculator/ce_item_sample.py": "afeca36564bfe1afc9d23b92000de1fb6c26516c08eef46ffb93ca67fa950358",
         "spm_calculator/ce_threshold.py": "4efbe2b03f6b1f4eb2911ab0f79f5151bd655cc1e5addf42f5c4540ace1f852f",
         "spm_calculator/cps_asec.py": "ac4a1ae3b28d34fa3dfbbe5879c88d0274a0e6e46423694bb48808d4f7cf2cc8",
         "spm_calculator/equivalence_scale.py": "95c797adca4811b0a2c4202e8471f6cd46fcd259bf46b34da74588ab08b41326",
         "spm_calculator/fcsuti_cpi.py": "cf8fbe9103846d83a280bcd4f13b9ddd91e8baa94e2668b9ef288c7cc980a5fc",
         "spm_calculator/published_thresholds.py": "bbed3fb2c1658e86172917148f986383c86ba673be1055d9688e8a53600ae2ba"
       },
-      "generated_at_git_head": "46ec2692e2ec3d3c5fec125d29c17101ec9706d2",
-      "pull_request": "https://github.com/PolicyEngine/spm-calculator/pull/63",
-      "sha256": "e70acb195f8e45458f73d01deeea5f800b0192b12542b8a0d218e5d7c4c68c8a"
+      "generated_at_git_head": "3946938168589328ff909161ee89ed7d2d42363f",
+      "pull_request": "https://github.com/PolicyEngine/spm-calculator/pull/78",
+      "sha256": "e9bd3d30a93612c098dfea926dbf4f0a844378b940c780e2a7f4b072b2e9ec08"
     },
     "data/inkind/ce_inkind_replication_2019_2025.json": {
       "calculator_commit": "83afa0c97c170026fe42b00ec703298a4447eaa8",
@@ -41,31 +43,35 @@
       "sha256": "ea463f56f96ae5425d31ef5e58ed58d20be8759a5a07f91e811b6fa233c1c7d3"
     },
     "data/inkind/ce_replicate_uncertainty_2019_2025.json": {
-      "calculator_commit": "83afa0c97c170026fe42b00ec703298a4447eaa8",
+      "calculator_commit": "ca4d551834fe1ae594a972118cfd5829d5b97c26",
       "calculator_path": "spm_calculator/data/current/ce_replicate_uncertainty_2019_2025.json",
       "code_sha256": {
-        "scripts/estimate_ce_replicate_uncertainty.py": "1f2acc430d58408acfff588d414a0d6a4190b551b74addee1c0a921ae244126f",
+        "scripts/compare_ce_inkind_bls_shares.py": "7503345845fafe0eece49fae208af40b81ecd4f28c850444c54abb431fb14603",
+        "scripts/estimate_ce_replicate_uncertainty.py": "295609d7b1490893e10c4c8e66c5fb15bc653f9d5ff73e0a033a7cfcb63400ab",
         "scripts/replicate_ce_inkind.py": "a8b3e16d767f1d688d361979dda206b43be0bdda721925ae0738792bef93d8ed",
-        "spm_calculator/ce_bls_shares.py": "288864009d0156277a8bf7f163e7792c9499f4340953461dac20aabb0cd6cf5d",
+        "spm_calculator/ce_bls_shares.py": "39727bf2cdd4b9f7690db5901a06c455aa6dbb98abfbd1ec0c8940e25fecc535",
         "spm_calculator/ce_decomposition.py": "39be6fc2ceef0764cbf1133a1f4ea39c67a4de6a4e781357f717a7a82d0e00c0",
+        "spm_calculator/ce_detailed_items.py": "9b03f40f5232541dbb248a157d4f94071a478a7dc12d856271727a16b5fef2f9",
         "spm_calculator/ce_inkind.py": "1240e2707e666a42b2b46932cd23b259f1be43c03588c4c57dbd16e87553a729",
         "spm_calculator/ce_inkind_stage.py": "68e881d04cfc8c35f5ca11fd7b6b60d88abfb0bc26921ad93f7ba8a390a8fd8c",
         "spm_calculator/ce_internet.py": "c0a1a928b708a418cacef585f07c53a5da84b551d6540733251d9c5ca0fc0f73",
-        "spm_calculator/ce_replicates.py": "4467a7c963faa62b889187c3680e4113ebb6b5c218a482c5ddbb018a6200fdf1",
+        "spm_calculator/ce_item_sample.py": "afeca36564bfe1afc9d23b92000de1fb6c26516c08eef46ffb93ca67fa950358",
+        "spm_calculator/ce_replicates.py": "2492ec2fccc8e2fef16904e1bf4721df9f253868709e7de7c2bf40b37d7f89d2",
         "spm_calculator/ce_threshold.py": "4efbe2b03f6b1f4eb2911ab0f79f5151bd655cc1e5addf42f5c4540ace1f852f",
         "spm_calculator/cps_asec.py": "ac4a1ae3b28d34fa3dfbbe5879c88d0274a0e6e46423694bb48808d4f7cf2cc8",
         "spm_calculator/equivalence_scale.py": "95c797adca4811b0a2c4202e8471f6cd46fcd259bf46b34da74588ab08b41326",
         "spm_calculator/fcsuti_cpi.py": "cf8fbe9103846d83a280bcd4f13b9ddd91e8baa94e2668b9ef288c7cc980a5fc",
         "spm_calculator/published_thresholds.py": "bbed3fb2c1658e86172917148f986383c86ba673be1055d9688e8a53600ae2ba"
       },
-      "generated_at_git_head": "46ec2692e2ec3d3c5fec125d29c17101ec9706d2",
-      "pull_request": "https://github.com/PolicyEngine/spm-calculator/pull/63",
-      "sha256": "97836f87c78a3d21dff3a387e2634b4a171dfab7d65b6755546a60cc260cc166"
+      "generated_at_git_head": "8d27eec8793bef4968b4d572bb7404e5623f5494",
+      "pull_request": "https://github.com/PolicyEngine/spm-calculator/pull/78",
+      "sha256": "e51aa7f3a876904ec189057b574dfdfa70f23800a358e6b19539ab29e3fa3457"
     }
   },
   "calculator_repository": "https://github.com/PolicyEngine/spm-calculator",
   "classification": "current_retrospective_research",
   "covered_by_original_timestamp": false,
   "frozen_commitments_modified": false,
-  "recorded_on": "2026-11-20"
+  "note": "spm-calculator #78 regenerated the components and uncertainty receipts at ca4d551. Their numbers equal those at 76955e5 (#69's merge), and their code_sha256 entries match the code at ca4d551.",
+  "recorded_on": "2026-12-13"
 }

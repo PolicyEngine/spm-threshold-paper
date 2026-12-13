@@ -18,8 +18,9 @@ provenance record and a checksum manifest:
   publishes as its Other share: ``other_spread`` gives each component its
   part of that term, and ``other_separate`` keeps it apart, as BLS's shares
   workbook does. Its schema 3 adds the three stages and, under each
-  accounting, our home internet term beside BLS's.
-- ``ce_replicate_uncertainty_2019_2025.json`` reruns both price-index runs,
+  accounting, our home internet term beside BLS's. Schema 5 also records
+  two item-level runs, the one-rule alternatives and a cumulative path.
+- ``ce_replicate_uncertainty_2019_2025.json`` reruns all six specifications,
   with home internet, with and without the stage, under each of the CE's 44
   replicate weights and stores every replicate's thresholds, for each
   implicate. It holds no run without home internet.
@@ -59,12 +60,17 @@ UNCERTAINTY = "ce_replicate_uncertainty_2019_2025.json"
 PROVENANCE = "provenance.json"
 INKIND_FILES = (COMPONENTS, REPLICATION, UNCERTAINTY, PROVENANCE)
 CLASSIFICATION = "current_retrospective_research"
-# Run name -> (deflator, Garner and Munoz's (2021) shelter, utilities and food restrictions applied).
+# Run name -> (price index, written definitions flag, item-level flag).
+# Schema 5 marks the two item-level runs separately.
+MAIN_RUN = "fcsuti_item_level"
+DEFINITION_RUN = "fcsuti_bls_definition"
 RUNS = {
-    "package": ("package", False),
-    "fcsuti": ("fcsuti", False),
-    "package_bls_definition": ("package", True),
-    "fcsuti_bls_definition": ("fcsuti", True),
+    "package": ("package", False, False),
+    "fcsuti": ("fcsuti", False, False),
+    "package_bls_definition": ("package", True, False),
+    DEFINITION_RUN: ("fcsuti", True, False),
+    MAIN_RUN: ("fcsuti", None, True),
+    "package_item_level": ("package", None, True),
 }
 AMOUNTS = ("imputed_total", "rental_assistance_per_renter", "school_lunch")
 # Each receipt's schema. Replication schema 2, component schema 3 and
@@ -72,11 +78,10 @@ AMOUNTS = ("imputed_total", "rental_assistance_per_renter", "school_lunch")
 # out-of-pocket run, and ``without_in_kind`` and ``with_in_kind`` both carry
 # home internet. Earlier schemas used ``without_in_kind`` for the run without
 # it, so an earlier receipt must fail here rather than pass with that meaning.
-# Replicate schema 3 renames a full-sample check and records the threshold
-# series' hash; this module reads neither.
+# Schema 5 adds item-level thresholds and replicate weights for both indexes.
 REPLICATION_SCHEMA = 2
-COMPONENTS_SCHEMA = 3
-UNCERTAINTY_SCHEMA = 3
+COMPONENTS_SCHEMA = 5
+UNCERTAINTY_SCHEMA = 5
 STAGES = ("without_home_internet", "without_in_kind", "with_in_kind")
 # The component receipt's two accountings of the Other share.
 ACCOUNTINGS = ("other_spread", "other_separate")
@@ -106,9 +111,7 @@ OUR_TERMS_TOLERANCE_DOLLARS = 1.0
 REPLICATES = 44
 STANDARD_BRR = 0.0
 COMPLETE_DATA_DF = 43
-# The receipt reruns the two out-of-pocket price indexes, not the
-# Garner–Munoz runs.
-UNCERTAINTY_RUNS = ("package", "fcsuti")
+UNCERTAINTY_RUNS = tuple(RUNS)
 # BLS's published threshold standard errors, as the paper records them.
 BLS_SERIES = "bls-corrected-2026-07-17"
 BLS_REVISED_SEGMENT = "revised_2019_2024"
@@ -121,12 +124,12 @@ RECEIPT_PINS = {
         "83afa0c97c170026fe42b00ec703298a4447eaa8",
     ),
     COMPONENTS: (
-        "e70acb195f8e45458f73d01deeea5f800b0192b12542b8a0d218e5d7c4c68c8a",
-        "83afa0c97c170026fe42b00ec703298a4447eaa8",
+        "e9bd3d30a93612c098dfea926dbf4f0a844378b940c780e2a7f4b072b2e9ec08",
+        "ca4d551834fe1ae594a972118cfd5829d5b97c26",
     ),
     UNCERTAINTY: (
-        "97836f87c78a3d21dff3a387e2634b4a171dfab7d65b6755546a60cc260cc166",
-        "83afa0c97c170026fe42b00ec703298a4447eaa8",
+        "e51aa7f3a876904ec189057b574dfdfa70f23800a358e6b19539ab29e3fa3457",
+        "ca4d551834fe1ae594a972118cfd5829d5b97c26",
     ),
 }
 # The growth window whose standard errors the section reports.
@@ -265,7 +268,7 @@ def load_inkind(data_dir: Path, current_dir: Path) -> dict:
     ]
     level_rows = [
         components["runs"][run]["years"][year]["level_gap_percent_of_bls"]
-        for run in ("package", "package_bls_definition")
+        for run in RUNS
         for year in YEARS
     ]
     _require(
@@ -280,10 +283,12 @@ def load_inkind(data_dir: Path, current_dir: Path) -> dict:
         ),
         f"component receipt schema {COMPONENTS_SCHEMA} with both accountings of the Other share",
     )
-    for run, (deflator, garner_munoz) in RUNS.items():
+    for run, (deflator, written, item_level) in RUNS.items():
         entry = components["runs"][run]
         _require(
-            entry["deflator"] == deflator and entry["bls_written_definitions"] is garner_munoz,
+            entry["deflator"] == deflator
+            and entry.get("bls_written_definitions") is written
+            and entry.get("item_level", False) is item_level,
             f"run settings {run}",
         )
 
@@ -438,22 +443,14 @@ def _check_uncertainty_receipt(uncertainty: dict, replication: dict, components:
         and uncertainty["inputs"]["implicates"] == implicates,
         "uncertainty receipt runs standard BRR over every replicate and implicate",
     )
-    full_sample = {
-        "package": lambda year: (
-            replication["results"][year]["with_in_kind_by_implicate"],
-            replication["results"][year]["without_in_kind"],
-        ),
-        "fcsuti": lambda year: (
-            components["runs"]["fcsuti"]["years"][year]["with_in_kind"]["thresholds_by_implicate"],
-            components["runs"]["fcsuti"]["years"][year]["without_in_kind"]["thresholds"],
-        ),
-    }
     for run in UNCERTAINTY_RUNS:
         _require(set(uncertainty["runs"][run]["years"]) == set(YEARS), f"uncertainty years {run}")
         for year in YEARS:
             entry = uncertainty["runs"][run]["years"][year]
             replicates = entry["replicates"]
-            by_implicate, without = full_sample[run](year)
+            full_sample = components["runs"][run]["years"][year]
+            by_implicate = full_sample["with_in_kind"]["thresholds_by_implicate"]
+            without = full_sample["without_in_kind"]["thresholds"]
             published = components["bls"]["years"][year]["published_thresholds"]
             for tenure in TENURES:
                 label = f"{run} {year} {tenure}"
@@ -976,7 +973,7 @@ def _internet_and_levels(components: dict) -> dict:
     shares = {(side, accounting): [] for side in ("ours", "bls") for accounting in ACCOUNTINGS}
     for year in YEARS:
         bls_band = bls_years[year]["band"]
-        for run in ("package", "package_bls_definition"):
+        for run in RUNS:
             entry = components["runs"][run]["years"][year]
             ours_band = entry["with_in_kind"]["band"]
             for tenure in TENURES:

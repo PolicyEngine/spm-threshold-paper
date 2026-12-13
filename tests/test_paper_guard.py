@@ -1072,7 +1072,12 @@ class PaperGuardTests(unittest.TestCase):
         cases = (
             ("receipt count", "uses three receipts", "uses two receipts"),
             ("commit", f"`{commit}`", f"`{commit[:7]}`"),
-            ("tag", f"`paper-inkind-se-{commit[:7]}`", "`paper-inkind-se-a581c11`"),
+            ("tag", "uses three receipts", "uses three receipts at inkind-receipts-abcdef0"),
+            ("directory", "tree/master/data/inkind", "tree/tag/data/inkind"),
+            *(
+                (name, f"blob/{revision}/spm_calculator/data/current/{name}", f"blob/main/spm_calculator/data/current/{name}")
+                for name, revision in INKIND_COMMITS.items()
+            ),
         )
         for name, old, new in cases:
             with self.subTest(name=name):
@@ -1081,7 +1086,7 @@ class PaperGuardTests(unittest.TestCase):
                 result = self.run_guard()
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(
-                    "in-kind prose: README counts the receipts and names the commits and tags", result.stdout
+                    "in-kind prose: README counts the receipts and links their commits", result.stdout
                 )
         readme.write_text(original)
 
@@ -2082,6 +2087,7 @@ class ReceiptCommitTests(unittest.TestCase):
         neither moves without the other."""
         components, _, uncertainty = INKIND_NAMES[:3]
         self.assertEqual(self.pinned[components], self.pinned[uncertainty])
+        self.assertNotEqual(self.pinned[components], self.pinned[INKIND_NAMES[1]])
 
     def test_imputation_and_rent_sensitivities_share_a_commit(self):
         """The rent sensitivities start from the imputation receipt, so that

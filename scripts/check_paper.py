@@ -1189,6 +1189,17 @@ CALCULATOR_WIC_TABLE = (
 )
 
 
+def receipt_links(text: str) -> bool:
+    return (
+        "](https://github.com/PolicyEngine/spm-threshold-paper/tree/master/data/inkind)" in text
+        and all(
+            f"](https://github.com/PolicyEngine/spm-calculator/blob/{commit}/spm_calculator/data/current/{name})" in text
+            for name, commit in receipt_commits.items()
+        )
+        and not re.search(r"inkind-receipts-|paper-inkind-(?:components|se)-", text, re.I)
+    )
+
+
 def inkind_bib_note(commits):
     """The in-kind entry's note: one commit when the imputation and the
     comparison with BLS's components share it, else each."""
@@ -1251,7 +1262,7 @@ inkind_pins = (
         and "(data/rent_sensitivity/rent_model_sensitivity_2022.json)" in README_TEXT,
     ),
     (
-        "README counts the receipts and names the commits and tags",
+        "README counts the receipts and links their commits",
         has_number(
             f"uses {count_word(len(inkind_provenance['artifacts']))} receipts from spm-calculator",
             text=README_TEXT,
@@ -1260,10 +1271,7 @@ inkind_pins = (
             f"`{record['calculator_commit']}`" in README_TEXT
             for record in inkind_provenance["artifacts"].values()
         )
-        and all(
-            f"`paper-inkind-{name}-{receipt_commits[receipt][:7]}`" in README_TEXT
-            for name, receipt in (("components", COMPONENTS), ("se", UNCERTAINTY))
-        ),
+        and receipt_links(README_TEXT),
     ),
 )
 for label, ok in inkind_pins:
