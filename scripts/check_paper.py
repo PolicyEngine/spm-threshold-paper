@@ -38,11 +38,7 @@ push to master and every pull request. It fails when:
     and when a pin's figure occurs in its section but a phrase doesn't,
     the report names the phrase. Pins built with ``stated()`` match
     their figure in the section's source text as written, so a line
-    break inside a multi-word figure fails. Appendix B must link each
-    supporting document it cites with a plain inline link at the pinned
-    commit, and every other URL there that names this repository and the
-    document must point at that commit's blob too, in any Markdown form
-    and with the repository's name in any letter case. The guard reads
+    break inside a multi-word figure fails. The guard reads
     each figure the abstract quotes from the front matter's
     ``abstract: |`` block alone, as Quarto and pandoc read it, in the
     sentence that states it. Every token in the abstract that holds a
@@ -91,21 +87,15 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from rolling_inputs import (
-    CALCULATOR_COMMIT,
-    CONTENT_SHA256,
     ROLLING_FILES,
     load_rolling_forecast,
 )
 from verify_commitments import verify_commitments
 from inkind_inputs import (
-    BLS_IDENTITY_TOLERANCE_DOLLARS,
     COMPONENTS,
     INKIND_FILES,
-    REPLICATES,
     REPLICATION,
-    STAGES,
     UNCERTAINTY,
-    YEARS,
     check_cpi_vintage,
     check_receipt_pins,
     inkind_figures,
@@ -154,12 +144,25 @@ EXPECTED_TABLES = {
     "inkind_levels.md",
     "inkind_series.md",
     "inkind_accounting.md",
+    "documented.md",
+    "main_levels.md",
+    "definitions_comparison.md",
+    "alternatives.md",
+    "gap_terms.md",
+    "path.md",
+    "standard_errors.md",
 }
 ARCHIVED_TABLES = {
     "correction.md",
     "package_errors.md",
     "evaluation.md",
     "evaluation_levels.md",
+    "current_replication.md",
+    "current_sensitivity.md",
+    "inkind_growth.md",
+    "inkind_amounts.md",
+    "inkind_levels.md",
+    "inkind_series.md",
 }
 # Tables of the forecasting experiments the paper no longer reports: the
 # benchmark replication, the five-year backtest, the 2025 nowcast and its
@@ -619,34 +622,17 @@ check(
 # and a renamed or repeated heading fails every figure in that section. The
 # *_SOURCE slices keep line breaks for stated(); slices built with section()
 # normalize whitespace.
-# Appendix B has two slices, this one between the bare headings and
-# REPRODUCIBILITY between their {.unnumbered} forms, so the guard checks that
-# each form of each heading occurs once. A stray bare heading fails this slice,
-# and a stray {.unnumbered} heading, which contains the bare one, fails both.
-APPENDIX_B_TEXT = section("# Appendix B: reproducibility", "# References")
-REPRODUCIBILITY = section(
-    "# Appendix B: reproducibility {.unnumbered}", "# References {.unnumbered}"
+RELEASE_SOURCE = section_source(
+    "## Applying a threshold to an SPM unit {#sec-unit}",
+    "# Building the thresholds from public files {#sec-method}",
 )
-
-# The one tie that reads a raw slice. It runs after the generators, with the
-# other prose ties, so a reworded sentence or a renamed heading cannot hide
-# the checks after it.
-max_tenure_sensitivity = max(
-    abs(value)
-    for row in current_ce["results"].values()
-    for value in row["sensitivity_change_percent_from_exclusion"][
-        "include_5_6_as_renter_sensitivity"
-    ].values()
-)
-SENSITIVITY_SOURCE = section_source(
-    "## Replicated levels and sample sensitivities", "# Home internet and in-kind benefits {#sec-inkind}"
-)
+anchor_year = rolling_forecast["national_anchor_year"]
 check(
-    "current tenure-sensitivity prose",
+    "published reference thresholds",
     stated(
-        f"{max_tenure_sensitivity:.2f} percent",
-        SENSITIVITY_SOURCE,
-        f"{max_tenure_sensitivity:.2f} percent when we include tenure codes 5 and 6 as renters",
+        f"published {anchor_year}",
+        RELEASE_SOURCE,
+        f"published {anchor_year} reference-family thresholds",
     ),
 )
 
@@ -658,9 +644,6 @@ SUPPORTING_COMMIT = "20bfbe1abcb83b4f9f60fbe54789144321ff62b0"
 SUPPORTING_URL_BASE = (
     f"https://github.com/PolicyEngine/spm-threshold-paper/blob/{SUPPORTING_COMMIT}/"
 )
-# The supporting documents Appendix B links. The forecast record documents the
-# forecasting experiments, which the paper no longer reports, so the paper
-# need not link it; its bytes stay pinned with the others.
 LINKED_SUPPORTING_PATHS = ("data/PROVENANCE.md", "docs/reproducing-experiments.md")
 for supporting_path in ("docs/forecast-record.md", *LINKED_SUPPORTING_PATHS):
     pinned = subprocess.run(
@@ -674,13 +657,6 @@ for supporting_path in ("docs/forecast-record.md", *LINKED_SUPPORTING_PATHS):
         pinned.returncode == 0
         and local_path.is_file()
         and pinned.stdout == local_path.read_bytes(),
-    )
-# Appendix B links each of these documents, some more than once, and each
-# link must carry the pinned commit.
-for supporting_path in LINKED_SUPPORTING_PATHS:
-    check(
-        f"manuscript links fixed supporting document: {supporting_path}",
-        pinned_links(supporting_path, APPENDIX_B_TEXT),
     )
 ORIGINAL = {
     "owner_with_mortgage": 41099.57,
@@ -1079,26 +1055,7 @@ check(
 bls_cpiu_2025 = actual["bls_chart4_annual_average_inflation_pct"]["2025"]["cpi_u"]
 check("BLS page 2025 CPI-U growth 2.70", abs(bls_cpiu_2025 - 2.70) < 0.005)
 
-# (f) The rolling forecast. Appendix B reads the published 2025 bases and
-# housing shares in tbl-current-release from the sealed artifact and names its
-# calculator commit and content digest beside that claim. The paper no longer
-# reports the conditional forecasts, but the artifact stays in data/current,
-# so the guard still checks its fit, scenarios and geography.
-check(
-    "rolling reproducibility identity matches the sealed calculator commit and content",
-    has_ordered(
-        [
-            "We read the published 2025 bases and housing shares in @tbl-current-release from a projection "
-            "artifact of the calculator's 1.0.0 release candidate at commit",
-            f"`{CALCULATOR_COMMIT}`",
-            "which records them as published values",
-            "candidate's content digest is",
-            CONTENT_SHA256,
-        ],
-        text=REPRODUCIBILITY,
-    ),
-)
-
+# (f) The rolling artifact still supplies the current release table.
 fit = rolling_forecast["assumptions"]["real_growth_fit"]
 SENSITIVITIES = fit["sensitivities"]
 TEN_BLOCK = SENSITIVITIES["latest_ten_blocks"]
@@ -1217,28 +1174,7 @@ check(
     len(thin_counts) == 1,
 )
 
-# In-kind benefits: every figure the section, abstract and discussion quote
-# re-derives from data/inkind through inkind_figures, and each is pinned
-# inside the section that states it. APPENDIX_B_TEXT comes from (d).
-INKIND_TEXT = section("# Home internet and in-kind benefits {#sec-inkind}", "# Discussion {#sec-discussion}")
-DISCUSSION_TEXT = section("# Discussion {#sec-discussion}", "# Appendix B: reproducibility {.unnumbered}")
-REPLICATION_TEXT = section(
-    "# Replication from public consumption data {#sec-replication}", "# Home internet and in-kind benefits {#sec-inkind}"
-)
-UNCERTAINTY_TEXT = section(
-    "## Uncertainty and limitations {#sec-inkind-uncertainty}", "# Discussion {#sec-discussion}"
-)
-GROWTH_FIRST, GROWTH_LAST = inkind_se["growth_window"]
-GROWTH_TEXT = section(
-    f"## Threshold growth, {GROWTH_FIRST}–{GROWTH_LAST}", "## Uncertainty and limitations {#sec-inkind-uncertainty}"
-)
 README_TEXT = " ".join((REPO / "README.md").read_text().split())
-INKIND_GROWTH_ROWS = [
-    line.split("|")[1].strip() for line in (TABLES / "inkind_growth.md").read_text().splitlines()[2:]
-]
-inkind_method = json.loads((DATA / "inkind" / "ce_inkind_replication_2019_2025.json").read_text())[
-    "in_kind_methodology"
-]
 inkind_provenance = json.loads((DATA / "inkind" / "provenance.json").read_text())
 receipt_commits = {
     Path(path).name: record["calculator_commit"] for path, record in inkind_provenance["artifacts"].items()
@@ -1272,1122 +1208,19 @@ def bib_field(key: str, field: str) -> str | None:
     return value.group(1) if value else None
 
 
-def signed(value: float, digits: int = 2) -> str:
-    """A signed figure as the prose writes it, with a typographic minus."""
-    return f"{value:+.{digits}f}".replace("-", "−")
-
-
-def dollars(value: float) -> str:
-    return f"\\${value:,.0f}"
-
-
-package_run = inkind["runs"]["package"]
-garner_munoz_run = inkind["runs"]["package_bls_definition"]
-garner_munoz_index_run = inkind["runs"]["fcsuti_bls_definition"]
-lift_low, lift_high = inkind["in_kind_lift_range"]
-lift_literal = f"{lift_low:.1f} to {lift_high:.1f}"
-gap_low, gap_high = package_run["gap_range"]["with_in_kind"]
-# The Garner–Munoz runs' gaps in the receipts' three stages: out of pocket,
-# with home internet, and with home internet and the benefits.
-garner_munoz_out_of_pocket = garner_munoz_run["gap_range"]["without_home_internet"]
-garner_munoz_internet = garner_munoz_run["gap_range"]["without_in_kind"]
-garner_munoz_with = garner_munoz_run["gap_range"]["with_in_kind"]
-garner_munoz_mad = garner_munoz_run["mean_absolute_gap"]
-internet_low, internet_high = inkind["bls_internet_range"]
-our_internet_low, our_internet_high = inkind["our_internet_range"]
-internet_ratio_low, internet_ratio_high = inkind["internet_ratio_range"]
-internet_lifts = inkind["home_internet_lift_range"]
-internet_lift_low = min(low for low, _ in internet_lifts.values())
-internet_lift_high = max(high for _, high in internet_lifts.values())
-internet_changes = [package_run["growth"][t]["internet_change"] for t in TENURES]
-bls_total = inkind["amounts"]["bls"]["imputed_total"]
-our_total = inkind["amounts"]["package"]["imputed_total"]
-rise_gap = {
-    name: inkind["pooled_rise"]["bls"][name] - inkind["pooled_rise"]["package"][name]
-    for name in inkind["pooled_rise"]["bls"]
-}
-other_gap = sum(value for name, value in rise_gap.items() if name not in ("rental_assistance", "nslp"))
-bls_growth = [inkind["bls"][t]["growth"] for t in TENURES]
-stage_changes = [package_run["growth"][t]["stage_change"] for t in TENURES]
-deflator = list(inkind["deflator_points"].values())
-garner_munoz_index_gaps = [garner_munoz_index_run["growth"][t]["less_bls"] for t in TENURES]
-bls_shares = [inkind["bls"][t]["imputed_share_beyond_cpi_u"] for t in TENURES]
-renter = package_run["growth"]["renter"]
-package_se = inkind_se["runs"]["package"]
-level_ratios = package_se["level_ratio_range"]["without_in_kind"]
-stage_ses = [package_se["stage_change"][t]["standard_error"] for t in TENURES]
-stage_ratios = [
-    run["stage_change"][t]["standard_errors_from_zero"] for run in inkind_se["runs"].values() for t in TENURES
-]
-implicate_shares = [
-    run["stage_change"][t]["implicate_variance_share"] for run in inkind_se["runs"].values() for t in TENURES
-]
-recent = inkind["bls_2024_2025"]["renter"]
-bls_rent = inkind["amounts"]["bls"]["rental_assistance_per_renter"]
-our_rent = inkind["amounts"]["package"]["rental_assistance_per_renter"]
-rise_ses = {name: entry["standard_error"] for name, entry in package_se["amount_rises"].items()}
-year_table = inkind["year_table"]
-accounting = [inkind["accounting"][t] for t in TENURES]
-# The same split with BLS's Other share kept separate: the benefits' five
-# share rows in place of their terms.
-separate = [inkind["accounting_other_separate"][t] for t in TENURES]
-separate_price_shares = [part["shares"]["prices"] for part in separate]
-price_shares = [part["shares"]["prices"] for part in accounting]
-internet_share_low, internet_share_high = inkind["bls_internet_share_range"]
-internet_row_low, internet_row_high = inkind["bls_internet_row_share_range"]
-our_internet_share_low, our_internet_share_high = inkind["our_internet_share_range"]
-our_internet_row_low, our_internet_row_high = inkind["our_internet_row_share_range"]
-# The section's two coefficients for a component's term: 1.2 s for a
-# component common to every tenure, and 0.2 s on the band mean of a shelter
-# or utility component.
-TERM_COEFFICIENTS = re.findall(
-    r"\$c\$ common to every tenure puts the term \$(\d\.\d)\\,s\\,\\overline\{c\}_E\$ in \$B_\{T,h\}\$, and a shelter or utility component "
-    r"puts \$s\\,\(\\overline\{c\}_\{E,h\}\+(\d\.\d)\\,\\overline\{c\}_E\)\$",
-    section("## BLS's imputed amounts", "## Threshold growth, 2022–2025"),
-)
-owner_rent_low, owner_rent_high = inkind["garner_munoz_owner_rent_range"]
-# The benefits' lift to each year's threshold and its standard error. The
-# owner tenures with mortgages and renters stay far from zero; the lift for
-# owners without mortgages falls within 1.5 standard errors from some year on.
-lift_errors = {t: package_se["lifts"][t] for t in TENURES}
-lift_ratios = {t: {y: e["estimate"] / e["standard_error"] for y, e in lift_errors[t].items()} for t in TENURES}
-tight_lift_ses = [lift_errors[t][y]["standard_error"] for t in (TENURES[0], TENURES[2]) for y in YEARS]
-loose_lift_ses = [lift_errors[TENURES[1]][y]["standard_error"] for y in YEARS]
-loose_lift_years = [y for y in YEARS if lift_ratios[TENURES[1]][y] < 1.5]
-try:
-    check_cpi_vintage(bls_cpiu_2025)
-    cpi_vintage_ok = True
-except ValueError:
-    cpi_vintage_ok = False
-
-# Method constants the section quotes from the calculator's code rather
-# than from a receipt. We read each from spm_calculator/ce_inkind.py at
-# this fingerprint (calculator commit 83afa0c). Since 4778dfa, the file has
-# changed three rules: the 2020 WIC cutoff, quoted below, the broadband
-# start (reference year 2022), which the receipt records and a pin below
-# reads, and, since 948c6e1, the WIC food cost, which now comes from the
-# Census SPM team's state table, with a cell mean where the CE withholds
-# the state, both quoted below. A receipt rebuilt from changed code fails
-# the pin until someone rereads them.
-INKIND_METHOD_SOURCE = (
-    "spm_calculator/ce_inkind.py",
-    "1240e2707e666a42b2b46932cd23b259f1be43c03588c4c57dbd16e87553a729",
-)
-INKIND_METHOD_CONSTANTS = (
-    "over 179 school days",  # NSLP_SCHOOL_DAYS
-    "free rate below 150 percent of the poverty line",  # FREE_LUNCH_POVERTY_RATIO
-    "split the income groups at 150 percent of the official poverty line",  # the same ratio, for cells
-    # per_unit = participants * 12.0 * monthly in the WIC stage;
-    # _wic_monthly_cost looks up wic_state_monthly_food_cost() by the unit's
-    # state and reference year
-    "Where the CE reports the unit's state, we value each participant's WIC at twelve times the average monthly "
-    "WIC food cost per person in that state, for the fiscal year that matches the unit's reference year",
-    # _wic_known_state_complete: a known state counts as finished when its
-    # FNS statewide date is on or before the midpoint of the unit's reference
-    # period, 1.5 months before the interview month (ordinal <= midpoint);
-    # the FNS table itself is pinned below
-    "For earlier reference years, we take each state's statewide date from FNS and add no WIC when the unit's state "
-    "had fully implemented WIC EBT by the midpoint of its three-month reference period",
-    # _wic_cells: (region, CE year, collection quarter); _wic_ebt_complete
-    # draws a withheld-state unit's status from its cell's share of
-    # known-state survey weight (FINLWT21) whose state had finished WIC EBT
-    "When the CE withholds a unit's state, we draw that status with probability equal to the weighted share of "
-    "known-state units in the same region, collection year, and collection quarter whose states had done so",
-    # _wic_ebt_complete: prob = 1.0 where the cell has no known-state weight
-    "Where that cell has no known-state unit, as when the CE also withholds the region, we count the state as "
-    "having done so and add no WIC",
-    # _wic_monthly_cost: a withheld-state unit takes the survey-weighted
-    # mean of the state values of its cell's known-state units whose state had
-    # not finished WIC EBT by the midpoint of their own reference periods,
-    # each looked up at the unit's reference year, which its cell (CE year
-    # and collection quarter) fixes; per_unit then multiplies by 12.0
-    "If a unit with a withheld state takes WIC, we value each participant's WIC at twelve times a weighted mean "
-    "monthly food cost per person",
-    "We average over the cell's known-state units whose states had not fully implemented WIC EBT, weighting each "
-    "unit by its survey weight and taking its state's cost for the fiscal year that matches the cell's reference year",
-    # _wic_participants: n_lt5 children, plus a mother when n_infants > 0
-    # and n_women_15_plus >= 1; otherwise one participant. Census's rule
-    # has no woman test. Every narrow-universe unit has a woman aged 15 or
-    # older, so the test binds only in broad_only units, which take part
-    # from the 2025 thresholds on.
-    "we count every child under 5 in each participating unit, plus one mother if the unit has a child aged "
-    "0 or 1",
-    "We count that mother only when the unit has a woman aged 15 or older, so in the units we add to the WIC "
-    "universe for 2025, we count the children alone",
-    "If the unit has no child under 5, we count one pregnant woman",
-    # WIC_BROAD_UNIVERSE_FIRST_TARGET = 2025, and broad = narrow | n_lt5 >= 1
-    "For the 2025 thresholds, as BLS does, we also let the WIC model assign participation to CE units that "
-    "have a child under 5 but no woman aged 15 or older",
-    "midpoint of its three-month reference period",  # 1.5 months in _wic_ebt_complete
-    # reference_year = year where quarter >= 2, else year - 1
-    "We assign each CE interview to its collection year, and first-quarter interviews to the year before",
-    # the same rule with the 1.5-month midpoint: reference year 2020 holds
-    # the 2020 Q2-Q4 and 2021 Q1 interviews, April 2020 to March 2021, whose
-    # midpoints run from 2020-02-15 to 2021-01-15; WIC_EBT_ALL_STATES_FROM_
-    # REFERENCE_YEAR (2020) applies to all of them
-    "We assign interviews from April 2020 to March 2021 to reference year 2020, and their reference periods "
-    "center on mid-February 2020 to mid-January 2021",
-    "So we also drop WIC for reference periods before the deadline",
-    # load_ce_unit_inputs: rent_paid_monthly sums the unit's RNT QRT3MCMX and
-    # divides by 3; tests/test_ce_inkind.py matches the sum to UCC 210110
-    "We take each unit's monthly rent paid as one third of its three-month rent total in the CE's RNT file, "
-    "which matches its spending on rent of the dwelling (UCC 210110)",
-    # _weighted_logit and the amount and Tobit fits: w = weight / weight.mean(),
-    # _penalty puts InKindConfig.ridge (1.0) on every slope and none on the intercept
-    "We scale the survey weights to average one and add a ridge penalty of one to every slope",
-    # the school lunch hot-deck: n_5_18_cell = clip(n_5_18, 0, 4), and the
-    # ladder (state, snap, income, children) -> (region, ...) -> (region,
-    # snap, income) -> (snap, income) -> all donors; a CE unit without a
-    # state matches no state cell
-    "number of school-age children, top-coded at four",
-    "When a cell has fewer than five donors, or the CE withholds the unit's state, we widen it in steps: from "
-    "state to region, then across numbers of children, then across regions, and last to all donors",
-    "twelve times the difference",  # 12.0 * benefit in the rental stage
-    # income reads FINCBTXM, which BLS's PUMD dictionary defines as the
-    # mean of five imputations
-    "BLS imputes missing CE income five times, and we use the mean of the five",
-)
-# The percentile band the amounts table's caption names, from the
-# threshold estimator's (cdf >= 0.47) & (cdf <= 0.53) at this fingerprint.
-INKIND_THRESHOLD_SOURCE = (
-    "spm_calculator/ce_threshold.py",
-    "4efbe2b03f6b1f4eb2911ab0f79f5151bd655cc1e5addf42f5c4540ace1f852f",
-)
-# The statute behind the 2020 cutoff, 42 U.S.C. 1786(h)(12)(B)(i): every WIC
-# state agency had to implement EBT statewide by October 1, 2020, unless the
-# Secretary of Agriculture granted an exemption. The calculator's comment on
-# WIC_EBT_ALL_STATES_FROM_REFERENCE_YEAR gives the deadline but not the
-# exemption, so this pin checks the prose against the statute's text alone.
-INKIND_STATUTE_CONSTANTS = (
-    "Congress required every WIC state agency to implement EBT throughout the state by October 1, 2020, unless "
-    "the Secretary of Agriculture exempted it [@usc1786]",
-)
-INKIND_THRESHOLD_CONSTANTS = (
-    "mean imputed benefits per consumer unit in the 47th–53rd percentile band",
-    # bls_quarter_window(2025) runs from 2020 Q2 to 2025 Q1, and ce_inkind
-    # assigns those interviews to reference years 2020 to 2024 (reference_year
-    # = year where quarter >= 2, else year - 1), so its pin checks both files.
-    # The 2025 WIC universe's sentence states the window too, under the cutoff
-    # pin, so this literal runs to the end of its own sentence: each copy then
-    # has a pin that only it satisfies.
-    "We assign every interview in our 2025 window to reference year 2020 or later, so our 2025 thresholds "
-    "include no WIC",
-)
-# Rules the section quotes from spm_calculator/ce_bls_shares.py at this
-# fingerprint (calculator commit 2321f2f; every rule but the reading with the
-# Other share kept separate is unchanged since 8f632e3, and since 28740b5 the
-# file has changed only its docstrings, an import, and unit_components, which
-# now reads home internet from the frame and, since e602bc7, raises when a
-# frame carries home internet that its FCSUti leaves out): the Garner–Munoz
-# runs and the reading of BLS's internet rows.
-INKIND_DEFINITION_SOURCE = (
-    "spm_calculator/ce_bls_shares.py",
-    "288864009d0156277a8bf7f163e7792c9499f4340953461dac20aabb0cd6cf5d",
-)
-INKIND_DEFINITION_CONSTANTS = (
-    # _vacation_utilities takes both vacation-home utility summaries from
-    # owners and the rented one alone from other units
-    "They count owners' utilities for the primary residence only, and renters' utilities for any property "
-    "but a rented vacation home",
-    # _REMOVED_PAIRS["vacation_home_principal"] zeroes MRTPRNOP and MRTPRNOC,
-    # which unit_components adds to shelter
-    "When we apply only these Garner–Munoz restrictions, we remove those amounts and the vacation-home mortgage "
-    "principal we add to shelter",
-    # unit_components puts telephone with food and clothing and takes it out
-    # of utilities, and apply_bls_paper_definition leaves that split alone; BLS's
-    # shares workbook publishes "OOP Utilities (no telephone)" and "Total
-    # Telephone Share" as separate rows (_ROWS)
-    "We keep telephone out of utilities, as BLS now does [@blsspmshares], where @garner2021 count it as a utility",
-)
-INKIND_SHARES_CONSTANTS = (
-    # bls_band_components keeps the internet row whose dollars spread least
-    # across tenures, and raises when the spread exceeds its tolerance
-    "We use the one that gives equal dollars across tenures",
-    # pooled["internet"] = internet_total - pooled["broadband"]
-    "We treat that row as including broadband subsidies and subtract them to recover home internet spending",
-    # separate_share_errors: published["internet"] = published[internet_row]
-    # - published["broadband"], the tenure's own rows; threshold_terms under
-    # "other_separate" gives broadband the tenure's own mean to match
-    "With the Other share kept separate, we read BLS's home internet share for a tenure as that row less the "
-    "tenure's own broadband row",
-    # bls_band_components builds the band means from BLS's shares and
-    # thresholds and passes them to separate_share_errors, which matches the
-    # other_separate terms to each component row of _ROWS and the Other share,
-    # with internet read from the chosen row less broadband; it reads neither
-    # the other internet row nor the workbook's subtotal and Total Share rows
-    "When we keep the Other share separate, the terms we compute from BLS's band means match its published "
-    "share for Other and for each component, including home internet, within the same bound",
-)
-# The home internet rules the section quotes from spm_calculator/ce_internet.py
-# at this fingerprint (calculator commit 2321f2f; since e602bc7 the file has
-# added a check that the CPI series include CUUR0000SEEE03 and reworded its
-# note on UCC 690116). Both receipts record it, and a receipt rebuilt from
-# changed code fails the pin until someone rereads them.
-INKIND_INTERNET_SOURCE = (
-    "spm_calculator/ce_internet.py",
-    "c0a1a928b708a418cacef585f07c53a5da84b551d6540733251d9c5ca0fc0f73",
-)
-INKIND_INTERNET_CONSTANTS = (
-    # read_internet_costs sums the COST of a unit's MTBI rows whose UCC is
-    # INTERNET_UCC (690114), read from mtbi_member(member): the MTBI file
-    # beside the unit's FMLI file in the same bundle
-    "we sum its MTBI records under the CE's Universal Classification Code (UCC) 690114, computer information "
-    "services, from the same quarter's file as its FMLI record",
-    # expenditures_with_internet: fcsuti += cost * _ANNUALIZATION[...], which
-    # is 4.0 for "quarter4", the annualization the receipt records
-    "multiply that three-month total by four, as we do for its other spending",
-    # expenditures_with_internet adds the cost to fcsuti alone; su_2a2c keeps
-    # its spending and takes the new price factor; _SETTINGS["enters"] is
-    # "fcsuti"
-    "We add the result to FCSUti but not to shelter and utilities",
-    # INTERNET_CPI_SERIES; internet_cpi_weights: internet's weighted spending
-    # among units with PERSLT18 > 0 over the FCSUti total plus itself, the
-    # other weights divided by 1 + ratio
-    "We price it with the CPI-U index for internet services and electronic information providers "
-    "(CUUR0000SEEE03). We add that index to the composite CPI at home internet's weighted share of FCSUti "
-    "spending among units with children and scale the other components' weights down in proportion",
-    # add_home_internet calls estimate_thresholds on the frame with internet
-    "We add home internet before we estimate the thresholds, so it can change which units fall in the "
-    "percentile band",
-)
-# The statewide WIC EBT dates the section quotes, from the calculator's copy
-# of FNS's status report (spm_calculator/data/inkind/usda_wic_ebt_statewide.csv)
-# at the hash the imputation receipt records. Its rows for the 50 states and
-# DC give six states statewide in 2020 before October 1 (HI 2020-06-15,
-# CA 2020-07-22, MO 2020-09-15, PA 2020-09-23, RI 2020-09-29, IL 2020-09-30)
-# and six states and DC after it (UT 2020-11-02, ND 2020-12-31,
-# MS 2021-06-11, ME 2021-06-22, DC 2022-04-27, NJ 2022-07-22, GA 2022-10-26).
-# Those 12 states and DC are the only rows dated June 2020 or later; every
-# other state's date is 2019-12-31 or earlier.
-INKIND_WIC_DATES_SOURCE = (
-    "usda_wic_ebt_statewide.csv",
-    "6a61a4e0f1307f0a15e1c0a7c72a65e8be231a0fd1a6cdfb6c468c617a5d40f3",
-)
-# The Census SPM team's table of state average monthly WIC food costs per
-# person, which the paper cites at the replication commit
-# (spm_calculator/data/inkind/census_wic_state_monthly_cost.csv).
-INKIND_WIC_COST_SOURCE = (
-    "census_wic_state_monthly_cost.csv",
-    "1fc672d44ffbd6b7b58c26d1d1a44c884a07c85ef1786962b0b23b7812a3c704",
-)
-INKIND_WIC_DATES_CONSTANTS = (
-    "including in six states whose WIC agencies implemented EBT statewide between June and September 2020, "
-    "from Hawaii to Illinois [@fnswicebt2022]",
-    "The WIC agencies of six more states and the District of Columbia did so after the deadline, from Utah in "
-    "November 2020 to Georgia in October 2022 [@fnswicebt2022]",
-    "we add WIC in the 12 states and the District whose statewide dates fall in June 2020 or later, each until "
-    "its date",
-)
-replication_receipt = json.loads((DATA / "inkind" / "ce_inkind_replication_2019_2025.json").read_text())
-# Reference years in which the imputation adds WIC to any CE unit.
-wic_amount_years = sorted(
-    int(year)
-    for year, row in replication_receipt["imputation_diagnostics"]["wic"].items()
-    if row["ce_mean_amount_per_unit"] > 0
-)
-
-
-def wic_by_state_pin() -> bool:
-    """The by-state WIC sensitivity sentences match the imputation receipt.
-
-    The receipt reruns the stage with each state's own statewide WIC EBT
-    date in every reference year. The thresholds it moves are the ones whose
-    mean WIC rises; every other threshold must stay exactly as it is. Each
-    rerun threshold must be the mean of its implicates, and each change must
-    follow from the rerun's thresholds and the imputation's own, so the
-    figures the prose quotes cannot drift from the block's levels.
-    """
-    block = replication_receipt.get("wic_ebt_by_state_sensitivity")
-    if not block or block.get("wic_ebt_all_states_from_reference_year") is not None:
-        return False
-    targets = block["by_target"]
-    results = replication_receipt["results"]
-    if sorted(targets) != sorted(results):
-        return False
-    rise = {
-        year: targets[year]["sample_mean_wic_threshold_year_dollars"]
-        - results[year]["sample_mean_in_kind_threshold_year_dollars"]["wic"]
-        for year in targets
-    }
-    risen = [year for year in sorted(targets) if rise[year] > 1e-9]
-    if not risen or risen != [str(y) for y in range(int(risen[0]), int(risen[-1]) + 1)]:
-        return False
-    unmoved = [year for year in targets if year not in risen]
-    moved_dollars = [targets[year]["change_dollars"][tenure] for year in risen for tenure in TENURES]
-    moved_percent = [targets[year]["change_percent"][tenure] for year in risen for tenure in TENURES]
-    growth = max(abs(value) for value in block["growth_2022_2025_change_points"].values())
-
-    def growth_2022_2025(series: dict, tenure: str) -> float:
-        return 100 * (series["2025"]["with_in_kind"][tenure] / series["2022"]["with_in_kind"][tenure] - 1)
-
-    levels_follow = all(
-        abs(targets[year]["with_in_kind"][tenure] - results[year]["with_in_kind"][tenure] - targets[year]["change_dollars"][tenure])
-        < 1e-6
-        and abs(
-            sum(run[tenure] for run in targets[year]["with_in_kind_by_implicate"])
-            / len(targets[year]["with_in_kind_by_implicate"])
-            - targets[year]["with_in_kind"][tenure]
-        )
-        < 1e-6
-        and abs(
-            100 * targets[year]["change_dollars"][tenure] / results[year]["with_in_kind"][tenure]
-            - targets[year]["change_percent"][tenure]
-        )
-        < 1e-9
-        for year in targets
-        for tenure in TENURES
-    )
-    growth_follows = all(
-        abs(growth_2022_2025(targets, tenure) - block["growth_2022_2025_percent_with"][tenure]) < 1e-9
-        and abs(
-            growth_2022_2025(targets, tenure)
-            - growth_2022_2025(results, tenure)
-            - block["growth_2022_2025_change_points"][tenure]
-        )
-        < 1e-9
-        for tenure in TENURES
-    )
-
-    def signed_dollars(value: float) -> str:
-        return f"{'−' if value < 0 else '+'}\\${abs(value):,.0f}"
-
-    return (
-        levels_follow
-        and growth_follows
-        and risen[-1] == max(targets)
-        and has_number(
-            "If we instead apply BLS's rule state by state in every reference year, we add WIC in the 12 states",
-            text=INKIND_TEXT,
-        )
-        and has_number(f"Some units in the {risen[-1]} window then take WIC", text=INKIND_TEXT)
-        and all(
-            abs(rise[year]) < 1e-9
-            and all(targets[year]["change_dollars"][tenure] == 0 for tenure in TENURES)
-            for year in unmoved
-        )
-        and has_number(
-            f"estimate that mean WIC per CE unit with children rises by \\${min(rise[y] for y in risen):.2f} to "
-            f"\\${max(rise[y] for y in risen):.2f} in the windows behind the {risen[0]}–{risen[-1]} thresholds",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            "As the added WIC raises spending in the band and changes which units fall in it, we estimate that "
-            f"those thresholds move by {signed_dollars(min(moved_dollars))} to "
-            f"{signed_dollars(max(moved_dollars))} "
-            f"({signed(min(moved_percent))} to {signed(max(moved_percent))} percent)",
-            text=INKIND_TEXT,
-        )
-        and 0.02 < growth <= 0.03
-        and has_number("We estimate a change of 0.03 points or less in 2022–2025 growth", text=INKIND_TEXT)
-    )
+replication_receipt = inkind_inputs["replication"]
 # The rental-assistance sensitivities: scripts/rent_sensitivity.py writes this
 # receipt, so replacing it takes an edit here.
 RENT_SENSITIVITY = DATA / "rent_sensitivity" / "rent_model_sensitivity_2022.json"
 RENT_SENSITIVITY_SHA256 = "f36ab621dc597643084cab0957b8791f69744358b31a2ebe8566b25c7b9e609a"
 rent_sensitivity = json.loads(RENT_SENSITIVITY.read_text())
-rent_variants = {
-    name: row["percent_vs_base"] for name, row in rent_sensitivity["variants"].items()
-}
 rent_base = rent_sensitivity["variants"]["base"]["dollars_per_assisted_renter"]
 rent_recorded = replication_receipt["imputation_diagnostics"]["rental_assistance"][
     str(rent_sensitivity["reference_year"])
 ]
 
 
-def previous_quarter(quarter: str) -> str:
-    year, number = int(quarter[:4]), int(quarter[-1])
-    return f"{year - 1}Q4" if number == 1 else f"{year}Q{number - 1}"
-
-
-# Each quarter in which most paired units' blank replicate weights change,
-# with the quarter before it, and the thresholds whose 20-quarter windows
-# hold both quarters of at least one such pair.
-half_sample_pairs = [(previous_quarter(q), q) for q in sorted(inkind_se["half_sample_changes"])]
-half_sample_years = sorted(
-    int(year)
-    for year, row in current_ce["results"].items()
-    if any(before in row["quarters"] and after in row["quarters"] for before, after in half_sample_pairs)
-)
-# The Garner–Munoz runs' removal counts, and the vacation-home fuel
-# codes the calculator's stated limitation keeps, behind the paper's
-# account of what those runs drop and keep.
-definition_check = inkind_inputs["components"]["definition_check"]
-vacation_fuel_limitations = [
-    limitation
-    for limitation in inkind_inputs["components"]["limitations"]
-    if "vacation" in limitation and "fuel" in limitation
-]
-kept_vacation_fuel_codes = sorted(
-    {code for limitation in vacation_fuel_limitations for code in re.findall(r"\b\d{6}\b", limitation)}
-)
-# The reference years whose school lunch values come from the CPS ASEC
-# files rather than the USDA formula, and the internet row BLS's shares
-# use in each threshold year.
-lunch_sources = [
-    source["value_source"]
-    for _, source in sorted(replication_receipt["imputation_diagnostics"]["nslp"].items())
-]
-lunch_years = sorted(replication_receipt["imputation_diagnostics"]["nslp"])
-census_lunch_years = [y for y, s in zip(lunch_years, lunch_sources) if s == "census_spm_schlunch"]
-internet_rows = [inkind_inputs["components"]["bls"]["years"][year]["checks"]["internet_row"] for year in YEARS]
-oop_internet_years = internet_rows.count("internet_oop_row")
-# The threshold years whose band, by BLS's published shares, carries broadband
-bls_broadband_years = [
-    year for year in YEARS if inkind_inputs["components"]["bls"]["years"][year]["band"]["pooled"]["broadband"] > 0
-]
-in_kind_components = inkind_method["components"]
-# The programs the participation models cover, as the section names them.
-PARTICIPATION_NAMES = {"nslp": "free or reduced-price school lunch", "wic": "WIC", "liheap": "LIHEAP", "broadband": "broadband subsidies"}
-participation_programs = [PARTICIPATION_NAMES.get(c) for c in in_kind_components if c != "rental_assistance"]
 inkind_pins = (
-    (
-        "home internet's lift by tenure",
-        all(internet_lifts[t][0] > 0 for t in TENURES)
-        and has_number(
-            "We estimate that home internet raises the replicated thresholds by "
-            f"{internet_lifts[TENURES[0]][0]:.2f} to {internet_lifts[TENURES[0]][1]:.2f} percent for owners with "
-            f"mortgages, {internet_lifts[TENURES[1]][0]:.2f} to {internet_lifts[TENURES[1]][1]:.2f} percent for "
-            f"owners without mortgages, and {internet_lifts[TENURES[2]][0]:.2f} to "
-            f"{internet_lifts[TENURES[2]][1]:.2f} percent for renters",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "in-kind lift range",
-        lift_low > 0
-        and has_number(
-            f"When we then impute the benefits, we estimate that they raise the thresholds by a further "
-            f"{lift_literal} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "abstract in-kind lift range",
-        lift_low > 0
-        and has_number(
-            f"We then impute the five in-kind benefits BLS adds to spending. We estimate that they raise thresholds "
-            f"by a further {lift_literal} percent",
-            text=ABSTRACT,
-        ),
-    ),
-    (
-        "abstract home internet lift range",
-        internet_lift_low > 0
-        and has_number(
-            "We add home internet spending from the CE's item-level records and estimate that it raises "
-            f"replicated thresholds by {internet_lift_low:.1f} to {internet_lift_high:.1f} percent",
-            text=ABSTRACT,
-        ),
-    ),
-    (
-        "discussion home internet and in-kind lift ranges",
-        lift_low > 0
-        and internet_lift_low > 0
-        and has_number(
-            f"We estimate that adding home internet raises our levels by {internet_lift_low:.1f} to "
-            f"{internet_lift_high:.1f} percent and that imputing in-kind benefits raises them by a further "
-            f"{lift_literal} percent; shelter definitions also move them",
-            text=DISCUSSION_TEXT,
-        ),
-    ),
-    (
-        # load_inkind requires the receipt's first stage to equal
-        # data/current's exclude_unresolved thresholds exactly.
-        "three runs, the first reproducing the retrospective replication",
-        STAGES == ("without_home_internet", "without_in_kind", "with_in_kind")
-        and has_number(
-            f"We rerun the {YEARS[0]}–{YEARS[-1]} replication {count_word(len(STAGES))} ways: as in "
-            "@sec-replication, with home internet added, and with home internet and the five benefits. The first "
-            "run reproduces the thresholds behind @tbl-current-replication exactly",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            "we check that the run without home internet or benefits reproduces the retrospective replication "
-            "artifact exactly",
-            text=APPENDIX_B_TEXT,
-        ),
-    ),
-    (
-        "section 3 replication omits home internet",
-        has_number(
-            "We omit home-internet spending, which the public FMLI summaries lack, and add it in @sec-inkind from "
-            "the CE's item-level records",
-            text=REPLICATION_TEXT,
-        ),
-    ),
-    (
-        # build_inkind_tables gives each series one row per stage, in STAGES
-        # order, with the Garner–Munoz series last.
-        "growth table caption names the stages in row order",
-        INKIND_GROWTH_ROWS[-len(STAGES)].startswith("Garner–Munoz restrictions")
-        and INKIND_GROWTH_ROWS[-2:] == ["With home internet", "With home internet and benefits"]
-        and has_number(
-            f"We report national threshold growth from {GROWTH_FIRST} to {GROWTH_LAST} in {count_word(len(STAGES))} "
-            "rows for each replication: without home internet or imputed benefits, with home internet, and with "
-            "both. In the third row, we give in parentheses the "
-            "between-implicate standard deviation of the benefits' change in points",
-            text=GROWTH_TEXT,
-        )
-        and has_number(
-            f"In the final {count_word(len(STAGES))} rows, we apply the shelter, utilities, and food restrictions "
-            "of @garner2021",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        # level_table reads each run's gaps["with_in_kind"].
-        "levels table caption names the stage with both",
-        has_number(
-            "We report the signed deviation of the replication with home internet and imputed in-kind benefits "
-            "from each published national threshold",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "replication with home internet and benefits exceeds BLS in every cell",
-        package_run["cells_above_bls_with_stage"] == len(YEARS) * len(TENURES)
-        and gap_low > 0
-        and has_number(
-            f"With both, we estimate thresholds that exceed BLS's for every tenure in every year, by {gap_low:.2f} "
-            f"to {gap_high:.2f} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "home internet in our band and BLS's",
-        internet_ratio_low < 1 < internet_ratio_high
-        and has_number(
-            "In our band with home internet and the benefits, we estimate home internet spending of "
-            f"{dollars(our_internet_low)} to {dollars(our_internet_high)} per unit across the "
-            f"{YEARS[0]}–{YEARS[-1]} thresholds, against {dollars(internet_low)} to {dollars(internet_high)} in "
-            "BLS's band",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"Across those years, our estimate differs from BLS's by {signed(100 * (internet_ratio_low - 1), 1)} "
-            f"to {signed(100 * (internet_ratio_high - 1), 1)} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz range without home internet or benefits",
-        garner_munoz_out_of_pocket[1] < 0
-        and has_number(
-            "the replication without home internet or benefits trails BLS by "
-            f"{-garner_munoz_out_of_pocket[1]:.2f} to {-garner_munoz_out_of_pocket[0]:.2f} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz range with home internet",
-        garner_munoz_internet[0] < 0 < garner_munoz_internet[1]
-        and has_number(
-            f"With home internet, we estimate thresholds that differ from BLS's by {signed(garner_munoz_internet[0])} "
-            f"to {signed(garner_munoz_internet[1])} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz range with benefits and home internet",
-        garner_munoz_run["cells_above_bls_with_stage"] == len(YEARS) * len(TENURES)
-        and garner_munoz_with[0] > 0
-        and has_number(
-            "When we also add the imputed benefits, we estimate thresholds that exceed BLS's for every tenure in "
-            f"every year, by {garner_munoz_with[0]:.2f} to {garner_munoz_with[1]:.2f} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz runs drop vacation-home utilities and principal",
-        sorted(definition_check) == list(YEARS)
-        and all(
-            year_check["units_with_amount_removed"]["vacation_utilities"] > 0
-            and year_check["units_with_amount_removed"]["vacation_home_principal"] > 0
-            and not any(year_check["units_with_negative_amount"].values())
-            and year_check["units_with_utilities_below_zero"]["after"] == 0
-            for year_check in definition_check.values()
-        )
-        and "utilities for vacation homes [@cepumd]" in INKIND_TEXT,
-    ),
-    (
-        "Garner–Munoz restrictions read from fingerprinted calculator code",
-        inkind_inputs["components"]["code_sha256"].get(INKIND_DEFINITION_SOURCE[0]) == INKIND_DEFINITION_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_DEFINITION_CONSTANTS),
-    ),
-    (
-        "Garner–Munoz runs keep the vacation-home fuel codes the FMLI summaries omit",
-        len(vacation_fuel_limitations) == 1
-        and "leave out" in vacation_fuel_limitations[0]
-        and has_number(
-            f"keep spending under {count_word(len(kept_vacation_fuel_codes))} codes for other fuels in vacation "
-            "homes, which the FMLI summaries of vacation-home utilities leave out",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz mean absolute deviation in three stages",
-        garner_munoz_mad["without_in_kind"] < garner_munoz_mad["without_home_internet"]
-        and garner_munoz_mad["without_in_kind"] < garner_munoz_mad["with_in_kind"]
-        and has_number(
-            f"the mean absolute deviation falls from {garner_munoz_mad['without_home_internet']:.2f} to "
-            f"{garner_munoz_mad['without_in_kind']:.2f} percent",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"the mean absolute deviation rises to {garner_munoz_mad['with_in_kind']:.2f} percent", text=INKIND_TEXT
-        ),
-    ),
-    (
-        "BLS and replication imputed totals, with our rise's standard error",
-        has_number(
-            f"Between the {GROWTH_FIRST} and {GROWTH_LAST} thresholds, BLS's imputed benefits rose from "
-            f"{dollars(bls_total[0])} to {dollars(bls_total[1])} per unit in its band, and we estimate that ours "
-            f"rose from {dollars(our_total[0])} to {dollars(our_total[1])}, a rise of {dollars(our_total[2])} with "
-            f"a standard error of {dollars(rise_ses['imputed_total'])}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "difference in rises by benefit",
-        rise_gap["rental_assistance"] > rise_gap["nslp"] > 0 > other_gap
-        and math.isclose(sum(rise_gap.values()), bls_total[2] - our_total[2], abs_tol=1e-6)
-        and has_number(
-            f"Of the {dollars(sum(rise_gap.values()))} difference between the two rises, rental assistance "
-            f"supplies {dollars(rise_gap['rental_assistance'])} and school lunch "
-            f"{dollars(rise_gap['nslp'])}, and the other {count_word(len(rise_gap) - 2)} benefits narrow it by "
-            f"{dollars(-other_gap)}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "rental assistance per renter: 2019–2022 growth",
-        has_number(
-            f"From the 2019 to the {GROWTH_FIRST} thresholds, BLS's rental assistance per renter rose "
-            f"{100 * (year_table['years'][GROWTH_FIRST]['bls_rent'] / year_table['years']['2019']['bls_rent'] - 1):.0f} "
-            f"percent, and we estimate that ours rose "
-            f"{100 * (year_table['years'][GROWTH_FIRST]['rent'] / year_table['years']['2019']['rent'] - 1):.0f} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "rental assistance per renter: level gap before 2024",
-        year_table["rent_excess_2019_2023"][0] > 0
-        and has_number(
-            f"For the 2019–2023 thresholds, we estimate rental assistance per renter "
-            f"{year_table['rent_excess_2019_2023'][0]:.0f} to {year_table['rent_excess_2019_2023'][1]:.0f} percent "
-            f"above BLS's, {dollars(year_table['years'][GROWTH_FIRST]['rent'])} against "
-            f"{dollars(year_table['years'][GROWTH_FIRST]['bls_rent'])} in {GROWTH_FIRST}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "rental assistance per renter: BLS's 2024 and 2025 rise",
-        has_number(
-            f"BLS's amount then rose to {dollars(year_table['years']['2024']['bls_rent'])} in 2024 and "
-            f"{dollars(year_table['years']['2025']['bls_rent'])} in 2025, where we estimate "
-            f"{dollars(year_table['years']['2025']['rent'])}",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"From {GROWTH_FIRST} to {GROWTH_LAST}, BLS's amount rose by {dollars(bls_rent[2])}, and we estimate "
-            f"that ours rose by {dollars(our_rent[2])}, with a standard error of "
-            f"{dollars(rise_ses['rental_assistance_per_renter'])}",
-            text=INKIND_TEXT,
-        )
-        and our_rent[2] < bls_rent[2]
-        and "(@tbl-inkind-series)" in INKIND_TEXT,
-    ),
-    (
-        "price and BLS threshold growth",
-        has_number(
-            f"From {GROWTH_FIRST} to {GROWTH_LAST}, BLS's FCSUti price index rose "
-            f"{inkind['fcsuti_price_growth']:.2f} percent, and BLS's thresholds {min(bls_growth):.2f} to "
-            f"{max(bls_growth):.2f} percent",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "growth table caption names the growth window",
-        has_number(f"We report national threshold growth from {GROWTH_FIRST} to {GROWTH_LAST}", text=INKIND_TEXT),
-    ),
-    (
-        "home internet's change to growth, in tenure order",
-        has_number(
-            "We estimate that home internet changes the replication's growth by "
-            f"{signed(internet_changes[0])} points for owners with mortgages, {signed(internet_changes[1])} for "
-            f"owners without mortgages, and {signed(internet_changes[2])} for renters",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "stage changes in tenure order, each within one standard error",
-        has_number(
-            "With home internet added, we estimate that the imputed benefits change growth by "
-            f"{signed(stage_changes[0])}, {signed(stage_changes[1])}, and {signed(stage_changes[2])} points, each "
-            "within one standard error of zero",
-            text=GROWTH_TEXT,
-        )
-        and all(
-            package_se["stage_change"][t]["standard_errors_from_zero"] < 1 for t in TENURES
-        ),
-    ),
-    (
-        "replication standard errors relative to BLS's, by tenure",
-        has_number(
-            "We estimate standard errors with the CE's replicate weights for the replication with home internet "
-            "added",
-            text=REPLICATION_TEXT,
-        )
-        and has_number(
-            f"They run {level_ratios[TENURES[0]][0]:.2f} to {level_ratios[TENURES[0]][1]:.2f} times "
-            f"BLS's published ones for owners with mortgages, {level_ratios[TENURES[1]][0]:.2f} to "
-            f"{level_ratios[TENURES[1]][1]:.2f} times for owners without mortgages, and "
-            f"{level_ratios[TENURES[2]][0]:.2f} to {level_ratios[TENURES[2]][1]:.2f} times for renters",
-            text=REPLICATION_TEXT,
-        ),
-    ),
-    (
-        "standard errors of the stage change",
-        has_number(f"the CE's {REPLICATES} replicate weights", text=UNCERTAINTY_TEXT)
-        and has_number(
-            f"For the benefits' change to {GROWTH_FIRST}–{GROWTH_LAST} growth, we estimate standard errors of "
-            f"{stage_ses[0]:.2f} points for owners with mortgages, "
-            f"{stage_ses[1]:.2f} for owners without mortgages, and {stage_ses[2]:.2f} for renters",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "every stage change within three-quarters of a standard error",
-        0.5 < max(stage_ratios) < 0.75
-        and has_number(
-            "Under either price index, every change lies within three-quarters of a standard error of zero",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "implicate share of the stage change's variance",
-        has_number(
-            f"For each of the benefits' changes to {GROWTH_FIRST}–{GROWTH_LAST} growth, we estimate that the spread "
-            f"across implicates accounts for {100 * min(implicate_shares):.0f} to {100 * max(implicate_shares):.0f} "
-            "percent of the variance",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "half-sample pattern changes",
-        bool(half_sample_years)
-        and half_sample_years == list(range(half_sample_years[0], half_sample_years[-1] + 1))
-        and all(share < 0.5 for share in inkind_se["half_sample_changes"].values())
-        and re.findall(r"\b(\d{4}Q[1-4]) and (\d{4}Q[1-4])\b", UNCERTAINTY_TEXT) == half_sample_pairs
-        and has_ordered(
-            ["For most units"]
-            + [f"{before} and {after}" for before, after in half_sample_pairs]
-            + [f"Replicates for the {half_sample_years[0]}–{half_sample_years[-1]} thresholds"],
-            window=200,
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "discussion growth changes from home internet and the benefits",
-        has_number(
-            f"With the CE's spending summaries, we estimate that adding home internet changes our "
-            f"{GROWTH_FIRST}–{GROWTH_LAST} growth by {signed(min(internet_changes))} to "
-            f"{signed(max(internet_changes))} points. We estimate that imputing in-kind benefits then changes it by "
-            f"{signed(min(stage_changes))} to {signed(max(stage_changes))} points",
-            text=DISCUSSION_TEXT,
-        ),
-    ),
-    (
-        "abstract and discussion: each change within one standard error",
-        all(ratio < 1 for ratio in stage_ratios)
-        and has_number(
-            f"{signed(max(stage_changes))} points per tenure with the CE's spending summaries, each change within "
-            "one standard error of zero",
-            text=ABSTRACT,
-        )
-        and has_number(
-            f"then changes it by {signed(min(stage_changes))} to {signed(max(stage_changes))} points, each change "
-            "within one standard error of zero",
-            text=DISCUSSION_TEXT,
-        ),
-    ),
-    (
-        "BLS's index in place of the composite CPI: growth with home internet",
-        has_number(
-            "When we deflate with BLS's FCSUti index instead of the replication's composite CPI, we estimate that "
-            f"growth with home internet changes by {signed(deflator[0])}, {signed(deflator[1])}, and "
-            f"{signed(deflator[2])} points",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz restrictions with the composite CPI: the benefits' change to growth",
-        has_number(
-            "With the same restrictions and the replication's composite CPI, we estimate that the benefits "
-            f"change growth by {signed(garner_munoz_run['growth'][TENURES[0]]['stage_change'])}, "
-            f"{signed(garner_munoz_run['growth'][TENURES[1]]['stage_change'])}, and "
-            f"{signed(garner_munoz_run['growth'][TENURES[2]]['stage_change'])} points",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz restrictions with BLS's index: growth against BLS's",
-        has_number(
-            "Under the Garner–Munoz restrictions and BLS's index, we estimate growth with home internet and the "
-            f"benefits that differs from BLS's by {signed(garner_munoz_index_gaps[0])}, "
-            f"{signed(garner_munoz_index_gaps[1])}, and {signed(garner_munoz_index_gaps[2])} points",
-            text=GROWTH_TEXT,
-        ),
-    ),
-    (
-        "each component's term carries its part of the Other share",
-        TERM_COEFFICIENTS == [("1.2", "0.2")]
-        and has_number(
-            "BLS publishes the share of the last term, $0.2\\,\\overline{FCSUti}_E$, as a separate Other share",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        # One literal from the benefits' subject through their growth range
-        # and its standard-error clause, so no other subject can take them.
-        "abstract stage-change range",
-        has_number(
-            f"We estimate that they raise thresholds by a further {lift_literal} percent and change 2022–2025 "
-            f"growth by {signed(min(stage_changes))} to {signed(max(stage_changes))} points per tenure with the "
-            "CE's spending summaries, each change within one standard error of zero",
-            text=ABSTRACT,
-        ),
-    ),
-    (
-        # Both accountings come from the component receipt's home_internet
-        # record, which load_inkind checks against the band means and the
-        # level-gap terms.
-        "home internet's share of our thresholds and BLS's, in both accountings",
-        has_number(
-            "In its formula, BLS adds 0.2 times the band's mean FCSUti for other basic goods and services, and it "
-            "publishes that term's share of each threshold as a separate Other share. With that share kept separate, "
-            "home internet supplies "
-            f"{internet_row_low:.2f} to {internet_row_high:.2f} percent of each BLS threshold, and we estimate that "
-            f"it supplies {our_internet_row_low:.2f} to {our_internet_row_high:.2f} percent of ours with home "
-            "internet and the benefits",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"When we give it its part of the Other share, it supplies {internet_share_low:.2f} to "
-            f"{internet_share_high:.2f} percent of BLS's thresholds and, we estimate, {our_internet_share_low:.2f} "
-            f"to {our_internet_share_high:.2f} percent of ours",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "home internet rules read from fingerprinted calculator code",
-        replication_receipt["code_sha256"].get(INKIND_INTERNET_SOURCE[0]) == INKIND_INTERNET_SOURCE[1]
-        and inkind_inputs["components"]["code_sha256"].get(INKIND_INTERNET_SOURCE[0]) == INKIND_INTERNET_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_INTERNET_CONSTANTS),
-    ),
-    (
-        # The replicate receipt reruns only the runs with home internet, and
-        # holds each unit's internet cost fixed.
-        "no standard error for home internet's own change",
-        all(
-            "without_home_internet" not in year
-            for run in inkind_inputs["uncertainty"]["runs"].values()
-            for year in run["years"].values()
-        )
-        and any(
-            "home internet cost (CE UCC 690114) stays fixed across replicates" in limitation
-            for limitation in inkind_inputs["uncertainty"]["limitations"]
-        )
-        and has_number(
-            "Every replicate includes home internet, so we report no standard error for home internet's change to "
-            "growth",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "Garner–Munoz restrictions keep owners' rented-dwelling spending",
-        has_number(
-            f"which averages {dollars(owner_rent_low)} to {dollars(owner_rent_high)} per owner without a mortgage "
-            "in the band",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "standard errors of the rises in band amounts",
-        has_number(
-            f"we estimate standard errors of {dollars(rise_ses['imputed_total'])} for all imputed benefits, "
-            f"{dollars(rise_ses['rental_assistance_per_renter'])} for rental assistance per renter, and "
-            f"{dollars(rise_ses['school_lunch'])} for school lunch",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "standard errors of the benefits' lifts",
-        all(lift_ratios[t][y] > 5 for t in (TENURES[0], TENURES[2]) for y in YEARS)
-        and bool(loose_lift_years)
-        and loose_lift_years == list(YEARS[YEARS.index(loose_lift_years[0]) :])
-        and has_number(
-            f"we estimate standard errors of {min(tight_lift_ses):.2f} to {max(tight_lift_ses):.2f} points for "
-            "owners with mortgages and renters, whose lifts exceed five standard errors in every year",
-            text=UNCERTAINTY_TEXT,
-        )
-        and has_number(
-            f"For owners without mortgages, we estimate standard errors of {min(loose_lift_ses):.2f} to "
-            f"{max(loose_lift_ses):.2f} points, and the {loose_lift_years[0]}–{loose_lift_years[-1]} lifts each "
-            "fall within 1.5 standard errors of zero",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "BLS identity tolerance",
-        has_number(
-            f"within \\${BLS_IDENTITY_TOLERANCE_DOLLARS:.5f} in every year from {YEARS[0]} to {YEARS[-1]}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "implicate, matching-neighbor and cell-donor counts",
-        has_number(f"We draw {count_word(inkind_method['implicates'])} implicates", text=INKIND_TEXT)
-        and has_number(
-            f"average the replication rows across {count_word(inkind_method['implicates'])} implicates",
-            text=INKIND_TEXT,
-        )
-        and has_number(f"one of the {count_word(inkind_method['pmm_neighbors'])} recipients", text=INKIND_TEXT)
-        and has_number(f"fewer than {count_word(inkind_method['min_cell_donors'])} donors", text=INKIND_TEXT)
-        and inkind_method["parameter_draws"] is True,
-    ),
-    (
-        "method constants read from fingerprinted calculator code",
-        replication_receipt["code_sha256"].get(INKIND_METHOD_SOURCE[0]) == INKIND_METHOD_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_METHOD_CONSTANTS),
-    ),
-    (
-        "percentile band and windows read from fingerprinted calculator code",
-        replication_receipt["code_sha256"].get(INKIND_THRESHOLD_SOURCE[0]) == INKIND_THRESHOLD_SOURCE[1]
-        and replication_receipt["code_sha256"].get(INKIND_METHOD_SOURCE[0]) == INKIND_METHOD_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_THRESHOLD_CONSTANTS),
-    ),
-    (
-        "Census school lunch values from their first reference year",
-        bool(census_lunch_years)
-        and lunch_sources
-        == ["usda_formula"] * (len(lunch_sources) - len(census_lunch_years))
-        + ["census_spm_schlunch"] * len(census_lunch_years)
-        and has_number(
-            f"From reference year {census_lunch_years[0]}, we use the value Census assigns each SPM unit, which "
-            f"every public CPS ASEC person file carries from the {int(census_lunch_years[0]) + 1} file onward",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"For reference years {lunch_years[0]}–{int(census_lunch_years[0]) - 1}, Census publishes SPM-unit "
-            f"values in research files, and for {int(census_lunch_years[0]) - 1} also in the "
-            f"{census_lunch_years[0]} CPS ASEC Bridge File",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        # Shrider (2023), SEHSD WP 2023-20: the 2022 school lunch value adds
-        # summer P-EBT, not school-year P-EBT, for respondents who report
-        # P-EBT and not SNAP; P-EBT went on SNAP cards or separate P-EBT
-        # cards. The technical documentation counts summer EBT in 2022 for
-        # respondents who report EBT and not SNAP. The receipt's limitation
-        # must say the same, so a rewording there sends someone back here.
-        "school lunch EBT caveat reaches 2022's summer Pandemic EBT",
-        any(
-            "For 2022, it counts summer P-EBT (summer EBT in its technical documentation) and excludes "
-            "school-year P-EBT" in limitation
-            for limitation in replication_receipt["limitations"]
-        )
-        and has_number(
-            "Census accounts for Pandemic EBT in its 2020 and 2021 values and for summer Pandemic EBT in its 2022 "
-            "values [@spmtechnical; @shrider2023]. States paid those benefits on EBT cards, so under BLS's "
-            "reasoning for SNAP, reported food spending may already include them",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        # The receipt's WIC limitation names the Census SPM team's state
-        # averages; the paper's method sentence must name the same source.
-        "WIC food cost from the Census SPM team's state averages",
-        inkind_method["parameter_files_sha256"].get(INKIND_WIC_COST_SOURCE[0]) == INKIND_WIC_COST_SOURCE[1]
-        and any(
-            limitation.startswith("WIC applies the Census SPM team's state averages of the monthly food cost per person")
-            for limitation in replication_receipt["limitations"]
-        )
-        and has_number(
-            "The Census Bureau's SPM team compiled these state averages from the WIC program data of USDA's Food "
-            "and Nutrition Service (FNS) and provided them to us. We publish their table as received in the "
-            "calculator's repository [@spmcalculator2026wictable]",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        # The reference years with WIC, from the imputation's diagnostics, all
-        # before the cutoff; Census used USDA's national average until its
-        # September 2021 report (Burns and Fox 2021, p. 1).
-        "WIC years valued with state averages",
-        bool(wic_amount_years)
-        and wic_amount_years == list(range(wic_amount_years[0], wic_amount_years[-1] + 1))
-        and isinstance(replication_receipt["in_kind_methodology"]["wic_ebt_all_states_from_reference_year"], int)
-        and wic_amount_years[-1] < replication_receipt["in_kind_methodology"]["wic_ebt_all_states_from_reference_year"]
-        and has_number(
-            "Census valued WIC at USDA's national average until its September 2021 report, when it adopted state "
-            "averages and recomputed its 2019 estimates with them [@burnsfox2021]",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            "We apply the state averages in every reference year in which we add WIC, "
-            f"{wic_amount_years[0] if wic_amount_years else ''} to {wic_amount_years[-1] if wic_amount_years else ''}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "BLS internet row by threshold year",
-        0 < oop_internet_years == len(YEARS) - 1
-        and internet_rows == ["internet_oop_row"] * oop_internet_years + ["internet_total_row"]
-        and has_number(
-            f'"OOP Internet" through {YEARS[oop_internet_years - 1]} and "Total Internet Share" in '
-            f"{YEARS[oop_internet_years]}",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "WIC EBT deadline quoted from 42 U.S.C. 1786(h)(12)(B)(i)",
-        all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_STATUTE_CONSTANTS),
-    ),
-    (
-        "WIC EBT dates from the calculator's FNS table",
-        inkind_method["parameter_files_sha256"].get(INKIND_WIC_DATES_SOURCE[0]) == INKIND_WIC_DATES_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_WIC_DATES_CONSTANTS),
-    ),
-    (
-        "BLS internet reading from fingerprinted calculator code",
-        inkind_inputs["components"]["code_sha256"].get(INKIND_DEFINITION_SOURCE[0]) == INKIND_DEFINITION_SOURCE[1]
-        and all(has_number(constant, text=INKIND_TEXT) for constant in INKIND_SHARES_CONSTANTS),
-    ),
-    (
-        "FCSUti price factors held fixed across replicates",
-        "the CPI series and BLS's FCSUti index"
-        in inkind_inputs["uncertainty"].get("method", {}).get("held_fixed", [])
-        and has_number(
-            "When we deflate with BLS's FCSUti index instead of the replication's composite CPI, we apply its "
-            "published values in every replicate, so the price factors do not vary",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "programs the participation models cover",
-        "rental_assistance" in in_kind_components
-        and None not in participation_programs
-        and len(participation_programs) >= 2
-        and has_number(
-            f"assign participation in {', '.join(participation_programs[:-1])}, and {participation_programs[-1]} "
-            "to CE consumer units",
-            text=INKIND_TEXT,
-        )
-        and has_number(f"For all {count_word(len(in_kind_components) - 1)} programs", text=INKIND_TEXT)
-        and has_number(f"with home internet and the {count_word(len(in_kind_components))} benefits", text=INKIND_TEXT),
-    ),
     (
         "bibliography cites the recorded calculator commits",
         bib_field("spmcalculator2026inkind", "note") == inkind_bib_note(receipt_commits)
@@ -2396,13 +1229,6 @@ inkind_pins = (
         and bib_field("spmcalculator2026se", "url") == CALCULATOR_DOC.format(receipt_commits[UNCERTAINTY])
         and bib_field("spmcalculator2026wictable", "note") == f"Data file at commit {receipt_commits[REPLICATION]}, as received"
         and bib_field("spmcalculator2026wictable", "url") == CALCULATOR_WIC_TABLE.format(receipt_commits[REPLICATION]),
-    ),
-    (
-        "appendix names the recorded calculator commits",
-        all(
-            f"`{record['calculator_commit']}`" in APPENDIX_B_TEXT
-            for record in inkind_provenance["artifacts"].values()
-        ),
     ),
     (
         "rent sensitivity receipt matches its pin, its script and the imputation receipt",
@@ -2420,107 +1246,9 @@ inkind_pins = (
         ),
     ),
     (
-        "rent sensitivities",
-        has_number(
-            f"We test two of these choices on reference year {rent_sensitivity['reference_year']}, for which we "
-            f"estimate rental assistance of {dollars(rent_base)} per assisted renter across the CE",
-            text=UNCERTAINTY_TEXT,
-        )
-        and rent_variants["next_interview_rent"] > 0
-        and has_number(
-            "If we replace a renter's rent paid with the rent it reports at its next interview, wherever the rent "
-            f"paid is {100 * rent_sensitivity['part_period_bounds'][0]:.0f} to "
-            f"{100 * rent_sensitivity['part_period_bounds'][1]:.0f} percent of that later rent, we estimate that "
-            f"the amount rises {rent_variants['next_interview_rent']:.1f} percent. Of the "
-            f"{rent_sensitivity['sample']['renters']:,} renters, "
-            f"{rent_sensitivity['sample']['renters_with_next_interview_rent']:,} report rent at a next interview, "
-            f"and we replace the rent of {rent_sensitivity['sample']['part_period_renters']:,} of those, including "
-            f"{rent_sensitivity['sample']['part_period_assisted']:,} assisted renters",
-            text=UNCERTAINTY_TEXT,
-        )
-        and 0
-        < rent_sensitivity["sample"]["part_period_assisted"]
-        <= rent_sensitivity["sample"]["part_period_renters"]
-        <= rent_sensitivity["sample"]["renters_with_next_interview_rent"]
-        <= rent_sensitivity["sample"]["renters"]
-        and "The point-prediction variants use the fitted parameters, not parameter draws"
-        in rent_sensitivity["limitations"]
-        and inkind_method["parameter_draws"] is True
-        and has_number(
-            "For these three, we fix each model's parameters at their point estimates, while for our base estimate "
-            f"of {dollars(rent_base)} we average {count_word(inkind_method['implicates'])} implicates and draw new "
-            "parameters for each",
-            text=UNCERTAINTY_TEXT,
-        )
-        and all(rent_variants[name] < 0 for name in ("predicted_median", "predicted_mean", "levels_predicted"))
-        and has_number(
-            f"we estimate that the amount falls {-rent_variants['predicted_median']:.0f} percent at the log "
-            f"model's median and {-rent_variants['predicted_mean']:.0f} percent at its mean. If we fit the same "
-            "model to rent in dollars and use its linear prediction, we estimate that the amount falls "
-            f"{-rent_variants['levels_predicted']:.0f} percent",
-            text=UNCERTAINTY_TEXT,
-        ),
-    ),
-    (
-        "appendix names the rent sensitivity script and receipt",
-        "`scripts/rent_sensitivity.py` reruns" in APPENDIX_B_TEXT
-        and "`data/rent_sensitivity/rent_model_sensitivity_2022.json`" in APPENDIX_B_TEXT
-        and "(scripts/rent_sensitivity.py)" in README_TEXT
+        "README links the rent sensitivity script and receipt",
+        "(scripts/rent_sensitivity.py)" in README_TEXT
         and "(data/rent_sensitivity/rent_model_sensitivity_2022.json)" in README_TEXT,
-    ),
-    (
-        "appendix counts the receipts",
-        has_number(
-            f"we keep {count_word(len(inkind_provenance['artifacts']))} receipts from spm-calculator",
-            text=APPENDIX_B_TEXT,
-        ),
-    ),
-    (
-        "broadband start and WIC cutoff from the imputation receipt",
-        inkind_method["broadband_first_reference_year"] == 2022
-        and inkind_method["wic_ebt_all_states_from_reference_year"] == 2020
-        and bool(bls_broadband_years)
-        and bls_broadband_years
-        == [str(year) for year in range(int(bls_broadband_years[0]), int(YEARS[-1]) + 1)]
-        and has_number(
-            f"BLS includes imputed broadband subsidies in its {bls_broadband_years[0]}–{bls_broadband_years[-1]} "
-            f"thresholds, from data that start in {int(bls_broadband_years[0]) - 1}",
-            text=INKIND_TEXT,
-        )
-        and int(bls_broadband_years[0]) - 1 == inkind_method["broadband_first_reference_year"]
-        and has_number(
-            f"We impute them from reference year {inkind_method['broadband_first_reference_year']} too, so they "
-            f"first enter our {inkind_method['broadband_first_reference_year'] + 1} thresholds",
-            text=INKIND_TEXT,
-        )
-        and has_number(
-            f"We add no WIC from reference year {inkind_method['wic_ebt_all_states_from_reference_year']}",
-            text=INKIND_TEXT,
-        )
-        and replication_receipt["results"]["2025"]["sample_mean_in_kind_threshold_year_dollars"]["wic"] == 0
-        and has_number(
-            "We assign every interview in our 2025 window to reference year 2020 or later, and we add no WIC "
-            f"from reference year {inkind_method['wic_ebt_all_states_from_reference_year']} on, so these units "
-            "take none",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "BLS's 2025 WIC band mean against our none",
-        all(
-            replication_receipt["results"]["2025"]["component_lift_percent"]["wic"][tenure] == 0
-            for tenure in TENURES
-        )
-        and has_number(
-            "From BLS's 2025 shares, we compute WIC of "
-            f"\\${inkind_inputs['components']['bls']['years']['2025']['band']['pooled']['wic']:.2f} per unit in its "
-            "band, where we add none",
-            text=INKIND_TEXT,
-        ),
-    ),
-    (
-        "WIC by-state sensitivity from the imputation receipt",
-        wic_by_state_pin(),
     ),
     (
         "README counts the receipts and names the commits and tags",
@@ -2546,6 +1274,23 @@ for label, ok in inkind_pins:
 # still writes inkind_accounting.md from the accounting, so the guard still
 # checks that its parts add up and that it starts from the thresholds BLS
 # reissued in July 2026.
+GROWTH_FIRST = inkind_se["growth_window"][0]
+package_run = inkind["runs"]["package"]
+bls_shares = [inkind["bls"][t]["imputed_share_beyond_cpi_u"] for t in TENURES]
+renter = package_run["growth"]["renter"]
+recent = inkind["bls_2024_2025"]["renter"]
+accounting = [inkind["accounting"][t] for t in TENURES]
+# The same split with BLS's Other share kept separate: the benefits' five
+# share rows in place of their terms.
+separate = [inkind["accounting_other_separate"][t] for t in TENURES]
+separate_price_shares = [part["shares"]["prices"] for part in separate]
+price_shares = [part["shares"]["prices"] for part in accounting]
+try:
+    check_cpi_vintage(bls_cpiu_2025)
+    cpi_vintage_ok = True
+except ValueError:
+    cpi_vintage_ok = False
+
 inkind_data_checks = (
     (
         "three-part accounting of BLS's growth beyond CPI-U",
@@ -2630,12 +1375,7 @@ for label, ok in inkind_data_checks:
 # statement whose wording changed cannot hide a drifted figure from its tie;
 # and a tied figure restated in other wording, or a correct copy beside a
 # changed statement, fails as a second copy.
-ABSTRACT_FIGURES += lift_literal.split(" to ")
-ABSTRACT_FIGURES += [f"{internet_lift_low:.1f}", f"{internet_lift_high:.1f}"]
-ABSTRACT_FIGURES += [signed(min(stage_changes)), signed(max(stage_changes))]
-# The years the abstract names, and any other number it states that no tie
-# checks in the abstract, each as often as the abstract states it.
-ABSTRACT_YEARS = ["2022–2025"]
+ABSTRACT_YEARS = []
 # Each token minus any of ( ) , . ; : at its ends. Other punctuation stays,
 # so "2025's", "2025?" or a quoted "2025" fails the check.
 abstract_numbers = [token.strip("(),.;:") for token in re.findall(r"\S*\d\S*", ABSTRACT)]
