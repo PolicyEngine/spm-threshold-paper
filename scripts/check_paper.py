@@ -75,6 +75,7 @@ passing under several of these attacks.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import math
@@ -941,16 +942,41 @@ check(
 # reads the four prefixes below as cross-references.
 BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
 BIB_KEYS = set(re.findall(r"^@(?!(?i:comment|preamble|string)\b)\w+\{([^\s,{}]+),", BIB_TEXT, re.MULTILINE))
-CITED_KEYS = {
-    key
-    for key in re.findall(r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)", QMD_RAW)
-    if not key.startswith(("sec-", "tbl-", "fig-", "eq-"))
-}
-check(f"paper cites keys the bibliography lacks: {sorted(CITED_KEYS - BIB_KEYS)}", CITED_KEYS <= BIB_KEYS)
-# A draft marks a missing source, figure or sentence with one of these. The
-# words count in capitals only, and not inside a longer word such as SPENDING.
-MARKERS = re.findall(r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@", QMD_RAW)
-check(f"paper holds unresolved markers: {sorted(set(MARKERS))}", not MARKERS)
+BANNED_PHRASES = (
+    "as BLS does", "BLS's clothing is", "current method", "current practice", "closest",
+    "as close as possible", "we were told", "because BLS", "matches footnote 1", "sample-unit rule",
+    "personal communication", "staff", "best replication", "validates", "within sampling error",
+    "summary-level run", "the fit supports", "confirms our reading", "reproduces BLS's method",
+    "Garner–Munoz restrictions", "forthcoming",
+    "nowcast", "forecast", "projection", "all items CPI-U", "all-items CPI-U",
+)
+
+
+def check_article_text(source, text):
+    cited = {
+        key
+        for key in re.findall(r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)", text)
+        if not key.startswith(("sec-", "tbl-", "fig-", "eq-"))
+    }
+    check(f"{source} cites keys the bibliography lacks: {sorted(cited - BIB_KEYS)}", cited <= BIB_KEYS)
+    markers = re.findall(r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@", text)
+    check(f"{source} holds unresolved markers: {sorted(set(markers))}", not markers)
+    words = " ".join(text.split()).casefold().replace("’", "'")
+    for phrase in BANNED_PHRASES:
+        check(f"{source} contains banned phrase {phrase!r}", phrase.casefold() not in words)
+    check(f"{source} uses a receipt tag", not re.search(r"inkind-receipts-|paper-inkind-(?:components|se)-", words))
+
+
+check_article_text("paper", QMD_RAW)
+for name in sorted(includes):
+    if (TABLES / name).is_file():
+        check_article_text(name, (TABLES / name).read_text())
+# Include even strings that a change to the generator might omit. Parse the
+# Python literals so quotes, escapes and implicit concatenation match Python.
+table_text = ast.parse((REPO / "scripts/replication_text.py").read_text())
+for node in ast.walk(table_text):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        check_article_text(f"replication_text.py line {node.lineno}", node.value)
 
 # The 2020–2025 retrospective comparison scores the four projection rules.
 retrospective = current_ce["projection_evaluation"]["summary_2020_2025"]

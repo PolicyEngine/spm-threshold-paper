@@ -413,9 +413,8 @@ class PaperGuardTests(unittest.TestCase):
                 path.write_text(prose)
                 result = self.run_guard()
                 self.assertNotEqual(result.returncode, 0)
-                lines = failure_lines(result.stdout)
+                lines = [line for line in failure_lines(result.stdout) if line.startswith("qmd includes outside allowlist")]
                 self.assertEqual(len(lines), 1, lines)
-                self.assertTrue(lines[0].startswith("qmd includes outside allowlist"), lines)
                 for name in names:
                     self.assertIn(f"'{name}'", lines[0])
         self.install_article()
@@ -1504,7 +1503,7 @@ class PaperGuardTests(unittest.TestCase):
             result = self.run_guard()
             bib.write_text(original)
             self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(failure_lines(result.stdout), [label.format(["blsspmhome"])])
+            self.assertIn(label.format(["blsspmhome"]), failure_lines(result.stdout))
         self.install_article()
         with self.subTest(case="no key"):
             decoy = "Write to us@nosuchkey2026.org or \\@nosuchkey2026 about @sec-replication and @tbl-none."
@@ -1710,6 +1709,7 @@ CITATION_SCAN = r"(?<![^\W_])(?<!\\)@\{?(\w+(?:[:.#$%&+?<>~/-]\w+)*)"
 MARKER_SCAN = r"\[NEEDS\b[^]\n]*|(?<![A-Za-z])(?:TODO|PENDING)|@@"
 # The calls that may search the whole paper, each with its exact pattern.
 PAPER_SCANS = (
+    ("check_article_text", "paper"),
     ("re.findall", INCLUDE_TARGETS),
     ("re.search", METADATA_SCAN),
     ("re.findall", CITATION_SCAN),
@@ -2508,6 +2508,44 @@ class GuardSourceTests(unittest.TestCase):
                 self.assertEqual({k: v for k, v in changed.items() if k != name}, {k: v for k, v in digests.items() if k != name})
         self.assertEqual(source.count(docstring), 1)
         self.assertEqual(helper_digests(source.replace(docstring, docstring.replace("as written", "as stored"))), digests)
+
+
+
+class ArticleTextTests(unittest.TestCase):
+    def test_bans_apply_across_case_and_line_breaks(self):
+        phrases = (
+            "as BLS does", "BLS's clothing is", "current method", "current practice", "closest",
+            "as close as possible", "we were told", "because BLS", "matches footnote 1", "sample-unit rule",
+            "personal communication", "staff", "best replication", "validates", "within sampling error",
+            "summary-level run", "the fit supports", "confirms our reading", "reproduces BLS's method",
+            "Garner–Munoz restrictions", "forthcoming", "nowcast", "forecast", "projection", "all items CPI-U",
+            "all-items CPI-U", "[NEEDS CITATION]", "[NEEDS NUMBER]", "@missing", "inkind-receipts-revision",
+            "paper-inkind-components-revision", "paper-inkind-se-revision",
+        )
+        errors = []
+        guard = ast.parse((REPO / "scripts/check_paper.py").read_text())
+        bans = next(ast.literal_eval(n.value) for n in guard.body if isinstance(n, ast.Assign)
+                    and ast.unparse(n.targets[0]) == "BANNED_PHRASES")
+        scan = guard_function("check_article_text", BIB_KEYS={"known"}, BANNED_PHRASES=bans,
+                              check=lambda label, ok: None if ok else errors.append(label))
+        for source in ("paper", "table", "replication_text.py"):
+            for phrase in phrases:
+                with self.subTest(source=source, phrase=phrase):
+                    errors.clear()
+                    scan(source, phrase.upper().replace(" ", "\n"))
+                    self.assertTrue(errors)
+            errors.clear()
+            scan(source, "@known, @tbl-path and max@policyengine.org")
+            self.assertFalse(errors)
+
+    def test_pins_outside_appendix_a_cannot_use_broad_runs(self):
+        source = (REPO / "scripts/check_paper.py").read_text()
+        # The archived growth accounting below the pins has its own tests.
+        guard = ast.parse(source.split("# The in-kind accounting of BLS's growth beyond CPI-U")[0])
+        for node in ast.walk(guard):
+            if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+                self.assertNotIn(node.slice.value, ("package", "fcsuti"), ast.unparse(node))
+
 
 if __name__ == "__main__":
     unittest.main()
