@@ -8,7 +8,7 @@ push to master and every pull request. It fails when:
     generated tables, so a missing or extra table also fails;
 (b) any QMD ``{{< include tables/... >}}`` names a table outside that
     allowlist, or the paper leaves out an article table; the archived
-    tables, the forecasting tables and the pending tables are generated
+    tables and the forecasting tables are generated
     and byte-checked but never included;
 (c) ``data/SHA256SUMS`` does not list exactly the artifacts present in
     ``data/`` or any listed hash mismatches (an emptied manifest fails),
@@ -182,16 +182,13 @@ FORECAST_TABLES = {
     "rolling_validation.md",
     "inkind_accounting.md",
 }
-# Tables for a section the paper does not hold yet. The generators write them
-# and (a) byte-checks them like every expected table, but the paper may not
-# include them. The commit that includes a table takes it out of this set.
-PENDING_TABLES: set[str] = set()
-ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES - FORECAST_TABLES - PENDING_TABLES
+ARTICLE_TABLES = EXPECTED_TABLES - ARCHIVED_TABLES - FORECAST_TABLES
 GENERATORS = (
     "build_tables.py",
     "evaluate_nowcast_2025.py",
     "build_current_tables.py",
     "build_inkind_tables.py",
+    "build_replication_tables.py",
 )
 
 failures: list[str] = []
@@ -601,10 +598,6 @@ with tempfile.TemporaryDirectory(prefix="spm-paper-check-") as tmp:
 check(
     "forecasting tables are expected tables, apart from the archived ones",
     FORECAST_TABLES <= EXPECTED_TABLES and not FORECAST_TABLES & ARCHIVED_TABLES,
-)
-check(
-    "pending tables are expected tables, apart from the archived and forecasting ones",
-    PENDING_TABLES <= EXPECTED_TABLES and not PENDING_TABLES & (ARCHIVED_TABLES | FORECAST_TABLES),
 )
 includes = {name.removeprefix("tables/") for name in INCLUDES if TABLE_INCLUDE(name)}
 check(

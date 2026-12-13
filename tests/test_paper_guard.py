@@ -420,45 +420,6 @@ class PaperGuardTests(unittest.TestCase):
                     self.assertIn(f"'{name}'", lines[0])
         self.install_article()
 
-    def test_pending_tables_are_checked_but_stay_out_of_the_article(self):
-        """A table in PENDING_TABLES passes without an include, still fails
-        when its bytes drift, and may not be included. Only an expected table
-        outside the archived and forecasting ones may be pending. Each case
-        edits the sets in this copy of the guard, since the committed
-        PENDING_TABLES may be empty."""
-        guard = self.repo / "scripts/check_paper.py"
-        source = guard.read_text()
-        article_tables = "ARTICLE_TABLES = EXPECTED_TABLES"
-        self.assertEqual(source.count(article_tables), 1)
-        label = "pending tables are expected tables, apart from the archived and forecasting ones"
-        for name in ("package_errors.md", FORECASTING_TABLES[0], "no_such_table.md"):
-            with self.subTest(may_not_be_pending=name):
-                guard.write_text(source.replace(article_tables, f"PENDING_TABLES.add({name!r})\n{article_tables}"))
-                result = self.run_guard()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertEqual(failure_lines(result.stdout), [label])
-        # Move an archived table, which the article leaves out, into the class.
-        name = "package_errors.md"
-        move = f"ARCHIVED_TABLES.remove({name!r})\nPENDING_TABLES.add({name!r})\n"
-        guard.write_text(source.replace(article_tables, move + article_tables))
-        with self.subTest(case="pending table the article leaves out"):
-            result = self.run_guard()
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        with self.subTest(case="pending table drifts"):
-            table = self.repo / "paper/tables" / name
-            original = table.read_bytes()
-            table.write_bytes(original + b"unreviewed row\n")
-            result = self.run_guard()
-            table.write_bytes(original)
-            self.assertEqual(failure_lines(result.stdout), [f"generated output drifted: paper/tables/{name}"])
-        with self.subTest(case="pending table the article includes"):
-            path = self.repo / "paper/index.qmd"
-            path.write_text(path.read_text() + "\n{{< include tables/" + name + " >}}\n")
-            result = self.run_guard()
-            self.assertEqual(failure_lines(result.stdout), [f"qmd includes outside allowlist: {{{name!r}}}"])
-        guard.write_text(source)
-        self.install_article()
-
     def refresh_rolling_manifest(self):
         manifest = self.repo / "data/current/ROLLING_SHA256SUMS"
         lines = []
@@ -923,7 +884,10 @@ class PaperGuardTests(unittest.TestCase):
         def move_the_2022_renter_threshold(components):
             # Well within load_inkind's tolerances, but no longer the
             # corrected threshold BLS reissued in July 2026.
-            components["bls"]["years"]["2022"]["published_thresholds"]["renter"] += 1e-6
+            year = components["bls"]["years"]["2022"]
+            year["published_thresholds"]["renter"] += 1e-6
+            # Keep the BLS share reconstruction residual consistent.
+            year["checks"]["threshold_error_dollars"]["renter"] -= 1e-6
 
         def misrecord_bls_page_growth():
             path = self.repo / "scripts/inkind_inputs.py"

@@ -1326,6 +1326,7 @@ def uncertainty_figures(inputs: dict, published_se: dict[str, dict[str, float]])
     figures: dict = {"runs": {}, "growth_window": GROWTH_WINDOW}
     for run in UNCERTAINTY_RUNS:
         entry = uncertainty["runs"][run]
+        level_errors = {}
         ratios: dict = {"with_in_kind": {t: [] for t in TENURES}, "without_in_kind": {t: [] for t in TENURES}}
         for year in YEARS:
             record = entry["years"][year]
@@ -1339,6 +1340,11 @@ def uncertainty_figures(inputs: dict, published_se: dict[str, dict[str, float]])
                 without_se = math.sqrt(_replicate_variance(without[0], without[1:]))
                 _close(without[0], record["without_in_kind"][tenure]["estimate"], f"level without benefits {label}")
                 _close(without_se, record["without_in_kind"][tenure]["standard_error"], f"standard error without benefits {label}")
+                level_errors[year, tenure] = {
+                    "with": with_stage["standard_error"], "without": without_se,
+                    "estimate": with_stage["estimate"], "bls": published_se[year][tenure],
+                    "ratio": with_stage["standard_error"] / published_se[year][tenure],
+                }
                 for stage, se in (("with_in_kind", with_stage["standard_error"]), ("without_in_kind", without_se)):
                     ratio = se / published_se[year][tenure]
                     _close(ratio, record["ratio_to_bls_standard_error"][stage][tenure], f"ratio to BLS {stage} {label}")
@@ -1370,6 +1376,7 @@ def uncertainty_figures(inputs: dict, published_se: dict[str, dict[str, float]])
                 "implicate_variance_share": combined["fraction_missing_information"],
             }
         figures["runs"][run] = {
+            "level_errors": level_errors,
             "level_ratio_range": {
                 stage: {tenure: (min(values), max(values)) for tenure, values in by_tenure.items()}
                 for stage, by_tenure in ratios.items()
@@ -1423,6 +1430,109 @@ def _amount_and_lift_errors(entry: dict, run: str) -> dict:
             _check_combined(combined, entry["years"][year]["in_kind_lift_percent"][tenure], f"lift {run} {year} {tenure}")
             lifts[tenure][year] = combined
     return {"amounts": amounts, "amount_rises": rises, "lifts": lifts}
+
+
+CELLS = tuple((year, tenure) for year in YEARS for tenure in TENURES)
+
+
+def _summary(levels, published):
+    gaps = {cell: _growth(published[cell], value) for cell, value in levels.items()}
+    return {
+        "levels": levels, "gaps": gaps, "mad": mean(map(abs, gaps.values())),
+        "above": sum(g > 0 for g in gaps.values()), "mean": mean(gaps.values()),
+    }
+
+
+def switch_figures(components, published):
+    """Changes in points of BLS's threshold, over just the cells tested."""
+    item, runs = components["item_level"], components["runs"]
+    keys = [row["key"] for row in replication_text.ALTERNATIVES]
+    named = [key for row in replication_text.TABLE1_ROWS for key in row["alternatives"]]
+    _require(len(keys) == len(named) == len(set(keys)) and set(keys) == set(named), "Table 1 alternative coverage")
+    figures = {}
+    for spec in replication_text.ALTERNATIVES:
+        kind, name = key = spec["key"]
+        base = DEFINITION_RUN if kind == "definition_run_apparel" else MAIN_RUN
+        if kind == "run":
+            variant = runs[name]
+        elif kind == "definition_run_apparel":
+            variant = item[kind]["variants"][name]
+        else:
+            variant = item[kind][name]
+        recent = name == "food_all_quarters"
+        _require(spec["cells"] == ("2024-2025" if recent else "all"), f"alternative years {key}")
+        levels, shifts = {}, {}
+        for y, t in CELLS:
+            if recent and y not in ("2024", "2025"):
+                continue
+            changed = variant["years"][y]["with_in_kind"]
+            level = changed["thresholds"][t] if kind == "run" else changed[t]
+            original = runs[base]["years"][y]["with_in_kind"]["thresholds"][t]
+            levels[y, t] = level
+            shifts[y, t] = 100 * (level - original) / published[y, t]
+        figures[key] = dict(
+            _summary(levels, published), shifts=shifts,
+            unmoved=all(row.get("records_tagged_unlike_main") == 0 for row in variant["years"].values())
+            and all(abs(s) < 1e-9 for s in shifts.values()),
+        )
+    return figures
+
+
+def path_figures(components, published):
+    """Appendix A alone starts with the broad run."""
+    path, previous = {}, None
+    cumulative = components["item_level"]["cumulative"]["years"]
+    for _, key in replication_text.PATH_ROWS:
+        if key[0] == "run":
+            years = components["runs"][key[1]]["years"]
+            levels = {(y, t): years[y][key[2]]["thresholds"][t] for y, t in CELLS}
+        else:
+            levels = {(y, t): cumulative[y][key[1]]["with_in_kind"][t] for y, t in CELLS}
+        row = _summary(levels, published)
+        if previous is not None:
+            row["effects"] = {c: _growth(previous[c], levels[c]) for c in CELLS}
+        path[key] = row
+        previous = levels
+    return path
+
+
+def replication_figures(components):
+    """Rebuild levels, signed gaps, stage effects and term totals for the article."""
+    published = {(y, t): components["bls"]["years"][y]["published_thresholds"][t] for y, t in CELLS}
+    runs = {}
+    for run in (MAIN_RUN, DEFINITION_RUN):
+        years = components["runs"][run]["years"]
+        runs[run] = {}
+        previous = None
+        for stage in STAGES:
+            levels = {(y, t): years[y][stage]["thresholds"][t] for y, t in CELLS}
+            result = _summary(levels, published)
+            if previous is not None:
+                result["effects"] = {c: _growth(previous[c], levels[c]) for c in CELLS}
+            previous = levels
+            runs[run][stage] = result
+
+    terms = {}
+    names = [name for _, group in replication_text.TERM_ROWS for name in group]
+    for y, t in CELLS:
+        row = components["runs"][MAIN_RUN]["years"][y]["level_gap_percent_of_bls"]["other_separate"][t]
+        _require(sorted(names) == sorted(row["terms"]), f"gap term coverage {y} {t}")
+        _same(sum(row["terms"].values()), row["total"], f"gap term sum {y} {t}")
+        # The terms subtract the threshold reconstructed from the BLS
+        # shares. Add back its recorded dollar residual, scaled to points
+        # of the published threshold, before testing against the direct gap.
+        residual = components["bls"]["years"][y]["checks"]["threshold_error_dollars"][t]
+        direct = runs[MAIN_RUN]["with_in_kind"]["gaps"][y, t]
+        _same(row["total"] + 100 * residual / published[y, t], direct, f"total gap {y} {t}")
+        terms[y, t] = {
+            label: sum(row["terms"][k] for k in group) for label, group in replication_text.TERM_ROWS
+        }
+        terms[y, t]["Total gap"] = row["total"]
+
+    return {
+        "published": published, "runs": runs, "terms": terms,
+        "alternatives": switch_figures(components, published),
+    }
 
 
 def check_receipt_pins(data_dir: Path) -> None:
