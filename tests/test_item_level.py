@@ -199,6 +199,10 @@ class ItemLevelChecks(unittest.TestCase):
             check = item["written_stage_check"]["2024"]
             check["largest_unit_residual_dollars"]["food"] = 2 * check["reproduction_tolerance_dollars"]
         with self.invalid_items() as item:
+            del item["written_stage_check"]["2024"]["largest_unit_error_dollars"]["shelter"]
+        with self.invalid_items() as item:
+            item["written_stage_check"]["2024"]["tolerance_dollars"] *= 2
+        with self.invalid_items() as item:
             check = item["grocery_allocation_check"]
             check["largest_unit_gap_dollars"] = 2 * check["tolerance_dollars"]
 

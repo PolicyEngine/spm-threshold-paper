@@ -53,9 +53,11 @@ def article_claims(components, figures, errors):
 
     switches = stats["switches"]
     food = -min(switches["food_all_quarters"].values())
-    tie("intro", "largest shift reaches {} points", number(max(switches["other_lodging_kept"].values())))
+    tie("intro", "largest shift reaches {} points of BLS's threshold: when we keep other lodging, "
+        "which BLS documents as excluded, the 2020 threshold for owners without mortgages rises by that much",
+        number(max(switches["other_lodging_kept"].values())))
     tie("intro", "2024 threshold falls by {} points", number(food))
-    tie("intro", "threshold rises by {} points when we exclude rent-free units",
+    tie("intro", "the 2020 threshold rises by {} points when we exclude rent-free units",
         number(max(switches["tenure5_excluded"].values())))
     tie("discussion", "shifts a threshold by up to {} points", number(food))
 
@@ -116,7 +118,8 @@ def article_claims(components, figures, errors):
         *bounds(stats["terms"]["Shelter"], signed=True))
 
     section = "standard-errors"
-    tie(section, "CE's {} replicate weights", str(REPLICATES))
+    tie(section, "CE's {} replicate weights [@blscese; @spmcalculator2026se]", str(REPLICATES))
+    tie(section, "CE's {} replicate weights, and Garner and Gudrais", str(REPLICATES))
     tie(section, r"standard errors of \${} to \${}", *bounds(stats["se"], digits=0))
     tie(section, "{} to {} percent of our thresholds", *bounds(stats["relative_se"]))
     for t, label in zip(order, ("renters", "owners with a mortgage", "owners without one"), strict=True):

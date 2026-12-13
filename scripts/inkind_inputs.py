@@ -562,6 +562,13 @@ def _check_diagnostics(item, uncertainty):
     _require(0 <= grocery["largest_unit_gap_dollars"] <= grocery["tolerance_dollars"], "grocery allocation")
     for year in YEARS:
         written = item["written_stage_check"][year]
+        parts = {"food", "clothing", "shelter", "utilities", "telephone", "internet"}
+        _require(
+            written["tolerance_dollars"] == 1e-6 and written["reproduction_tolerance_dollars"] == 0.005
+            and all(set(written[field]) == parts for field in (
+                "largest_unit_error_dollars", "largest_unit_residual_dollars", "largest_unit_excess_over_bound_dollars",
+            )), f"written stage coverage and bounds {year}",
+        )
         # The bound includes the residual from reproducing each CE summary.
         for part, error in written["largest_unit_error_dollars"].items():
             residual = written["largest_unit_residual_dollars"][part]
@@ -1680,6 +1687,7 @@ def method_claims(components):
         "national": [
             ("47", "survey-weighted 47th–53rd percentile band"),
             ("53", "47th–53rd percentile band of reference-unit FCSUti"),
+            ("1.2", r"B_{T,h}=s\left(1.2\,\overline{FCSUti}_{E}"),
             ("1.2", "The multiplier of 1.2 allows for other basic goods and services"),
             (str(ANCHOR_SHARE), f"The corrected series sets $s$ at {ANCHOR_SHARE}"),
         ],

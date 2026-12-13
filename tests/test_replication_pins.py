@@ -46,7 +46,7 @@ class RegistryTests(unittest.TestCase):
                     self.assertTrue(stated(literal, raw, phrase))
                     mutated = re.sub(bounded(literal), "99999", phrase)
                     self.assertNotEqual(mutated, phrase)
-                    changed = " ".join(raw.split()).replace(phrase, mutated)
+                    changed = " ".join(raw.split()).replace(phrase, mutated, 1)
                     # Leave a copy of the figure outside its original context.
                     self.assertFalse(stated(literal, changed + "\n" + literal, phrase))
 
