@@ -88,7 +88,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from rolling_inputs import (
-    ROLLING_FILES,
+    ROLLING_FILES, CALCULATOR_COMMIT, CONTENT_SHA256,
     load_rolling_forecast,
 )
 from verify_commitments import verify_commitments
@@ -99,11 +99,14 @@ from inkind_inputs import (
     UNCERTAINTY,
     check_cpi_vintage,
     check_receipt_pins,
-    inkind_figures,
+    inkind_figures, MAIN_RUN, path_figures, replication_figures,
     load_inkind,
     published_standard_errors,
     uncertainty_figures,
 )
+from imputation_pins import check_imputation
+from captions import check_captions
+from replication_pins import article_claims, path_claims
 from paper_text import block_problem, block_scalar_span, block_words
 
 REPO = Path(__file__).resolve().parent.parent
@@ -501,6 +504,10 @@ try:
     inkind_inputs = load_inkind(DATA / "inkind", DATA / "current")
     inkind = inkind_figures(inkind_inputs)
     inkind_se = uncertainty_figures(inkind_inputs, published_standard_errors(DATA))
+    components = inkind_inputs["components"]
+    figures = replication_figures(components)
+    claims = article_claims(components, figures, inkind_se["runs"][MAIN_RUN])
+    claims["path"] = path_claims(path_figures(components, figures["published"]))
     # Last, so a resealed edit that a consistency check catches fails with
     # that check's label; only edits that pass every one reach the pins.
     check_receipt_pins(DATA / "inkind")
@@ -617,7 +624,7 @@ check(
 # *_SOURCE slices keep line breaks for stated(); slices built with section()
 # normalize whitespace.
 RELEASE_SOURCE = section_source(
-    "## Applying a threshold to an SPM unit {#sec-unit}",
+    "::: {#tbl-current-release}",
     "# Building the thresholds from public files {#sec-method}",
 )
 anchor_year = rolling_forecast["national_anchor_year"]
@@ -906,7 +913,8 @@ ABSTRACT = front_matter_block("abstract")
 # Every figure an abstract tie checks, as the abstract writes it. The check
 # at the end of this file requires the abstract to state each one exactly
 # once, and no other number but the years in ABSTRACT_YEARS.
-ABSTRACT_FIGURES = []
+ABSTRACT_FIGURES = [literal for literal, _ in claims["abstract"][:4]]
+ABSTRACT_YEARS = [literal for literal, _ in claims["abstract"][4:]]
 
 # Quarto merges the project's _quarto file, with its profile and .local
 # variants, paper/_metadata, and any metadata-files they or the paper name
@@ -1296,6 +1304,140 @@ inkind_pins = (
 for label, ok in inkind_pins:
     check(f"in-kind prose: {label}", ok)
 
+# One raw source per section. Each tie searches only its own section.
+ABSTRACT_SOURCE = front_matter_source("abstract") if ABSTRACT else ""
+INTRO_SOURCE = section_source(
+    "# Introduction {#sec-intro}",
+    "# How BLS builds the thresholds {#sec-production}",
+)
+NATIONAL_SOURCE = section_source(
+    "## National reference thresholds {#sec-national}",
+    "## What BLS's definitions count {#sec-definitions}",
+)
+ITEMS_SOURCE = section_source(
+    "## Item-level records {#sec-items}",
+    "## Estimation sample {#sec-sample}",
+)
+BENEFITS_SOURCE = section_source(
+    "## Home internet and the five imputed benefits {#sec-benefits}",
+    "## Prices, pooling and the percentile band {#sec-band}",
+)
+BAND_SOURCE = section_source(
+    "## Prices, pooling and the percentile band {#sec-band}",
+    "## What BLS documents and what we assume {#sec-documented}",
+)
+DOCUMENTED_SOURCE = section_source(
+    "## What BLS documents and what we assume {#sec-documented}",
+    "# Results {#sec-results}",
+)
+MAIN_SOURCE = section_source(
+    "## The main run {#sec-main}",
+    "## The published-definitions run {#sec-published-run}",
+)
+PUBLISHED_RUN_SOURCE = section_source(
+    "## The published-definitions run {#sec-published-run}",
+    "## What the alternatives change {#sec-alternatives}",
+)
+ALTERNATIVES_SOURCE = section_source(
+    "## What the alternatives change {#sec-alternatives}",
+    "## Where the remaining gap sits {#sec-terms}",
+)
+TERMS_SOURCE = section_source(
+    "## Where the remaining gap sits {#sec-terms}",
+    "# Discussion {#sec-discussion}",
+)
+DISCUSSION_SOURCE = section_source(
+    "# Discussion {#sec-discussion}",
+    "# Appendix A: from the CE's summaries to the main run {#sec-path .unnumbered}",
+)
+PATH_SOURCE = section_source(
+    "# Appendix A: from the CE's summaries to the main run {#sec-path .unnumbered}",
+    "# Appendix B: standard errors {#sec-standard-errors .unnumbered}",
+)
+STANDARD_ERRORS_SOURCE = section_source(
+    "# Appendix B: standard errors {#sec-standard-errors .unnumbered}",
+    "# Appendix C: imputation models {#sec-imputation .unnumbered}",
+)
+IMPUTATION_SOURCE = section_source(
+    "# Appendix C: imputation models {#sec-imputation .unnumbered}",
+    "# Data and code availability {#sec-availability .unnumbered}",
+)
+AVAILABILITY_SOURCE = section_source(
+    "# Data and code availability {#sec-availability .unnumbered}",
+    "# References {.unnumbered}",
+)
+
+for literal, phrase in claims["abstract"]:
+    check(f"abstract figure {literal} in {phrase!r}", stated(literal, ABSTRACT_SOURCE, phrase))
+for literal, phrase in claims["intro"]:
+    check(f"intro figure {literal} in {phrase!r}", stated(literal, INTRO_SOURCE, phrase))
+for literal, phrase in claims["national"]:
+    check(f"national figure {literal} in {phrase!r}", stated(literal, NATIONAL_SOURCE, phrase))
+for literal, phrase in claims["items"]:
+    check(f"items figure {literal} in {phrase!r}", stated(literal, ITEMS_SOURCE, phrase))
+for literal, phrase in claims["benefits"]:
+    check(f"benefits figure {literal} in {phrase!r}", stated(literal, BENEFITS_SOURCE, phrase))
+for literal, phrase in claims["band"]:
+    check(f"band figure {literal} in {phrase!r}", stated(literal, BAND_SOURCE, phrase))
+for literal, phrase in claims["main"]:
+    check(f"main figure {literal} in {phrase!r}", stated(literal, MAIN_SOURCE, phrase))
+for literal, phrase in claims["published-run"]:
+    check(f"published-run figure {literal} in {phrase!r}", stated(literal, PUBLISHED_RUN_SOURCE, phrase))
+for literal, phrase in claims["alternatives"]:
+    check(f"alternatives figure {literal} in {phrase!r}", stated(literal, ALTERNATIVES_SOURCE, phrase))
+for literal, phrase in claims["terms"]:
+    check(f"terms figure {literal} in {phrase!r}", stated(literal, TERMS_SOURCE, phrase))
+for literal, phrase in claims["discussion"]:
+    check(f"discussion figure {literal} in {phrase!r}", stated(literal, DISCUSSION_SOURCE, phrase))
+for literal, phrase in claims["path"]:
+    check(f"path figure {literal} in {phrase!r}", stated(literal, PATH_SOURCE, phrase))
+for literal, phrase in claims["standard-errors"]:
+    check(f"standard-errors figure {literal} in {phrase!r}", stated(literal, STANDARD_ERRORS_SOURCE, phrase))
+
+caption_sections = {
+    "documented": normalized(DOCUMENTED_SOURCE),
+    "main": normalized(MAIN_SOURCE),
+    "published-run": normalized(PUBLISHED_RUN_SOURCE),
+    "alternatives": normalized(ALTERNATIVES_SOURCE),
+    "terms": normalized(TERMS_SOURCE),
+    "path": normalized(PATH_SOURCE),
+    "standard-errors": normalized(STANDARD_ERRORS_SOURCE),
+}
+for label, ok in check_captions(caption_sections, TABLES):
+    check(label, ok)
+
+check("CE income implicates", has_number(
+    "BLS imputes missing CE income five times, and we use the mean of the five", text=normalized(STANDARD_ERRORS_SOURCE)
+))
+for label, ok in check_imputation(inkind_inputs, rent_sensitivity, normalized(IMPUTATION_SOURCE), has_number, count_word):
+    check(f"in-kind prose: {label}", ok)
+
+availability = normalized(AVAILABILITY_SOURCE)
+for supporting_path in LINKED_SUPPORTING_PATHS:
+    check(f"manuscript links fixed supporting document: {supporting_path}", pinned_links(supporting_path, availability))
+check("paper links each receipt at its recorded commit and the data/inkind folder", receipt_links(availability))
+check(
+    "availability names the receipt count and calculator commits",
+    has_number(f"We keep {count_word(len(receipt_commits))} receipts from the calculator", text=availability)
+    and all(f"`{commit}`" in availability for commit in receipt_commits.values()),
+)
+check(
+    "availability identifies the rent sensitivity script, source, year and receipt",
+    has_ordered([
+        "`scripts/rent_sensitivity.py`", f"`{receipt_commits[REPLICATION][:7]}`",
+        f"for reference year {rent_sensitivity['reference_year']}",
+        "`data/rent_sensitivity/rent_model_sensitivity_2022.json`",
+    ], text=availability),
+)
+check(
+    "rolling reproducibility identity matches the sealed calculator commit and content",
+    has_ordered([
+        f"published {anchor_year} thresholds and shares in @tbl-current-release",
+        "calculator's 1.0.0 release candidate at commit", f"`{CALCULATOR_COMMIT}`",
+        "which records them as published values", "candidate's content digest is", CONTENT_SHA256,
+    ], text=availability),
+)
+
 # The in-kind accounting of BLS's growth beyond CPI-U and the 2024-2025
 # renter split. The paper no longer reports either, but build_inkind_tables.py
 # still writes inkind_accounting.md from the accounting, so the guard still
@@ -1402,7 +1544,6 @@ for label, ok in inkind_data_checks:
 # statement whose wording changed cannot hide a drifted figure from its tie;
 # and a tied figure restated in other wording, or a correct copy beside a
 # changed statement, fails as a second copy.
-ABSTRACT_YEARS = []
 # Each token minus any of ( ) , . ; : at its ends. Other punctuation stays,
 # so "2025's", "2025?" or a quoted "2025" fails the check.
 abstract_numbers = [token.strip("(),.;:") for token in re.findall(r"\S*\d\S*", ABSTRACT)]

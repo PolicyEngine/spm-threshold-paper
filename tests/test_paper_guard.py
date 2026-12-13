@@ -33,7 +33,7 @@ PAPER_TEXT = load_paper_text()
 ROLLING_NAME = "rolling_forecast_2026_09_09.json"
 DISCUSSION_HEADING = "# Discussion {#sec-discussion}\n"
 INTRO_HEADING = "# Introduction {#sec-intro}\n"
-RELEASE_HEADING = "## Applying a threshold to an SPM unit {#sec-unit}"
+RELEASE_HEADING = "::: {#tbl-current-release}"
 METHOD_HEADING = "# Building the thresholds from public files {#sec-method}"
 INKIND_NAMES = (
     "ce_inkind_bls_components_2019_2025.json",
@@ -298,7 +298,18 @@ class PaperGuardTests(unittest.TestCase):
     def install_article(self):
         # Restoring the paper from the checkout resets the fixture between
         # mutation subtests.
-        (self.repo / "paper/index.qmd").write_text((REPO / "paper/index.qmd").read_text())
+        text = (REPO / "paper/index.qmd").read_text()
+        # Isolate mutations from the availability section's missing links.
+        # The integration test below always checks the unmodified manuscript.
+        links = [
+            f"[{name}](https://github.com/PolicyEngine/spm-calculator/blob/{commit}/spm_calculator/data/current/{name})"
+            for name, commit in INKIND_COMMITS.items()
+            if f"/{commit}/spm_calculator/data/current/{name})" not in text
+        ]
+        if links:
+            end = "# References {.unnumbered}"
+            text = text.replace(end, "\n".join(links) + "\n\n" + end)
+        (self.repo / "paper/index.qmd").write_text(text)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -328,6 +339,7 @@ class PaperGuardTests(unittest.TestCase):
         return result
 
     def test_integrated_fixture_guard_leaves_sources_unchanged(self):
+        shutil.copyfile(REPO / "paper/index.qmd", self.repo / "paper/index.qmd")
         result = self.run_guard()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -1254,7 +1266,9 @@ class PaperGuardTests(unittest.TestCase):
         unread = [line for line in lines if line.startswith(ABSTRACT_UNREAD)]
         self.assertEqual(len(unread), 1, lines)
         self.assertIn(reason, unread[0])
-        self.assertEqual([line for line in lines if line not in unread], [ABSTRACT_INVENTORY])
+        ties = [line for line in lines if line.startswith("abstract figure ")]
+        self.assertEqual(len(ties), 7, lines)
+        self.assertEqual([line for line in lines if line not in unread + ties], [ABSTRACT_INVENTORY])
 
     def test_abstract_number_check_counts_each_number(self):
         """Extra tokens count even when repeated, oddly punctuated or unspaced."""
@@ -1603,7 +1617,7 @@ class PaperGuardTests(unittest.TestCase):
         start, end = self.article_bounds(text)[where]
         if literal is None:
             body = "".join(
-                line if line.startswith("#") else re.sub(r"(?<=\S) (?=\S)", spacing, line)
+                line if line.startswith(("#", ":::")) else re.sub(r"(?<=\S) (?=\S)", spacing, line)
                 for line in text[start:end].splitlines(keepends=True)
             )
         else:
@@ -1691,6 +1705,23 @@ class PaperGuardTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(sorted(failure_lines(result.stdout)), expected)
         self.install_article()
+
+    def test_availability_pins(self):
+        for original, replacement, label in (
+            ("We keep three receipts", "We keep four receipts", "availability names the receipt count"),
+            ("commit `83afa0c`", "commit `83afa0d`", "availability identifies the rent"),
+            ("78bae15f76152c6076dd909a09f6b63dc2ec8c34", "obsolete", "rolling reproducibility identity"),
+            ("3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173", "changed", "rolling reproducibility identity"),
+            ("tree/master/data/inkind", "tree/old/data/inkind", "paper links each receipt"),
+            *[(f"blob/{commit}/spm_calculator/data/current/{name}", f"blob/main/{name}", "paper links each receipt")
+              for name, commit in INKIND_COMMITS.items()],
+            *[(f"blob/20bfbe1abcb83b4f9f60fbe54789144321ff62b0/{path}", f"blob/main/{path}", "manuscript links fixed")
+              for path in ("data/PROVENANCE.md", "docs/reproducing-experiments.md")],
+        ):
+            with self.subTest(original=original):
+                self.install_article()
+                self.edit_article(((original, replacement),))
+                self.assertIn(label, self.run_guard().stdout)
 
     def test_abstract_reads_past_a_byte_order_mark(self):
         """The guard reads the paper as UTF-8 and drops a byte order mark at
@@ -2395,7 +2426,7 @@ class GuardSourceTests(unittest.TestCase):
         tie's helper. The whitespace test catches other routes when their
         mapping lets a tie pass a paper that test builds."""
         source = (REPO / "scripts/check_paper.py").read_text()
-        self.assertEqual(len(raw_slices(ast.parse(source))[0]), 1)
+        self.assertEqual(len(raw_slices(ast.parse(source))[0]), 17)
         self.assertEqual(raw_text_detours(source), [])
 
     def test_detour_check_sees_each_way_to_change_raw_text(self):

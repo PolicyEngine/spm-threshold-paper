@@ -1547,3 +1547,140 @@ def check_receipt_pins(data_dir: Path) -> None:
             provenance["artifacts"][f"data/inkind/{name}"]["calculator_commit"] == commit,
             f"{name} comes from the calculator commit pinned in inkind_inputs.py",
         )
+
+
+def article_statistics(components, figures, errors):
+    """Additional cell selections for figures quoted outside Appendix A."""
+    main = figures["runs"][MAIN_RUN]
+    overall = main["with_in_kind"]
+    published = figures["published"]
+    mortgage, outright, renter = TENURES
+    cumulative = components["item_level"]["cumulative"]["years"]
+    joint, food, spread = [], [], []
+    for y, t in CELLS:
+        path = cumulative[y]
+        sample = path["sample"]["with_in_kind"][t]
+        joint.append(100 * (sample - path["home_equity"]["with_in_kind"][t]) / published[y, t])
+        food.append(_growth(sample, path["food_at_home"]["with_in_kind"][t]))
+        year = components["runs"][MAIN_RUN]["years"][y]["with_in_kind"]
+        sd = stdev(draw[t] for draw in year["thresholds_by_implicate"])
+        _same(sd, year["between_implicate_sd"][t], f"between-implicate SD {y} {t}")
+        spread.append(100 * sd / published[y, t])
+
+    shifts = {key: alt["shifts"] for key, alt in figures["alternatives"].items()}
+    switches = {name: values for (kind, name), values in shifts.items() if kind == "leave_one_out"}
+    largest = {key: max(map(abs, values.values())) for key, values in shifts.items()}
+    cutoff = 0.10
+    _require(all(
+        t == outright for key, values in shifts.items() for (y, t), value in values.items()
+        if abs(value) == largest[key] and abs(value) > cutoff
+    ), "largest absolute shift above 0.10 points is for owners without mortgages")
+    for name, y, sign in (("other_lodging_kept", "2020", 1), ("food_all_quarters", "2024", -1),
+                          ("tenure5_excluded", "2020", 1)):
+        values = switches[name]
+        _require(sign * values[y, outright] == max(map(abs, values.values())), f"shift extreme {name} {y}")
+
+    terms = figures["terms"]
+    shelter = {cell: row["Shelter"] for cell, row in terms.items()}
+    _require(min(shelter, key=shelter.get) == ("2020", outright)
+             and max(shelter, key=shelter.get) == ("2024", renter), "shelter extremes")
+    gaps = {t: {y: overall["gaps"][y, t] for y in YEARS} for t in TENURES}
+    _require([y for y, g in gaps[outright].items() if g >= 0] == ["2023"], "six shortfalls without mortgage")
+    levels = errors["level_errors"]
+    return {
+        "gaps": gaps,
+        "joint": joint,
+        "food": food,
+        "spread": spread,
+        "shifts": shifts,
+        "switches": switches,
+        "cutoff": cutoff,
+        "largest": max(largest.values()),
+        "utilities": max(largest["leave_one_out", name] for name in ("renter_utilities_garner2021", "cross_tenure_kept")),
+        "terms": {label: [terms[c][label] for c in CELLS] for label, _ in replication_text.TERM_ROWS},
+        "our_rent": [errors["amounts"][y]["rental_assistance_per_renter"]["estimate"] for y in ("2019", "2025")],
+        "bls_rent": [components["bls"]["years"][y]["band"]["by_tenure"][renter]["rental_assistance"]
+                     for y in ("2019", "2025")],
+        "se": [row["with"] for row in levels.values()],
+        "relative_se": [100 * row["with"] / row["estimate"] for row in levels.values()],
+        "ratios": {t: [levels[y, t]["ratio"] for y in YEARS] for t in TENURES},
+        "lift_ratios": {t: [v["estimate"] / v["standard_error"] for v in errors["lifts"][t].values()]
+                        for t in TENURES},
+    }
+
+
+def method_claims(components):
+    """Reconcile the CE windows, count unit-quarters and read the two pooled bands."""
+    from decimal import Decimal, ROUND_HALF_UP
+
+    item = components["item_level"]
+    counts = item["utility_code_42_counts"]
+    windows = {}
+    for year in YEARS:
+        mtbi = item["definition_check"][year]["mtbi_items"]
+        # From (T-5)Q2 through TQ1, with Q1 at offset zero.
+        quarters = [f"{q // 4}Q{q % 4 + 1}" for q in range(4 * (int(year) - 5) + 1, 4 * int(year) + 1)]
+        _require(
+            mtbi["quarters"] == quarters
+            and not mtbi["allowed_exceptions"]
+            and 0 <= mtbi["largest_unit_gap_dollars"] <= mtbi["tolerance_dollars"] == 0.005,
+            f"MTBI reproduces FMLI within half a cent in the {year} window",
+        )
+        windows[year] = set(quarters)
+    all_quarters = sorted(set.union(*windows.values()))
+    _require(counts["quarters"] == all_quarters, "code 42 counts cover all CE quarters")
+    length = len(windows[YEARS[0]])
+    overlap = length - 4
+    _require(
+        all(len(windows[a] & windows[b]) == overlap for a, b in zip(YEARS, YEARS[1:])),
+        "consecutive CE windows share all but four quarters",
+    )
+    total = counts["unit_quarters"]
+    coded = counts["unit_quarters_with_a_utility_record_coded_42"]
+    rent_free = counts["rent_free_unit_quarters_with_a_utility_record_coded_42"]
+    rent_count, rent_total = f"{coded['rent_free']:,}", f"{total['rent_free']:,}"
+    neither = f"{rent_free['no_utility_coded_43_or_40']:,}"
+    other_count, other_total = f"{coded['owners_and_renters']:,}", f"{total['owners_and_renters']:,}"
+    items = [
+        (str(length), f"we pool the {length} quarters BLS pools"),
+        (str(overlap), f"consecutive targets share {overlap} of their {length} quarters"),
+        (str(len(all_quarters)), f"for every unit, within half a cent. Every unit in all {len(all_quarters)} quarters reproduces"),
+        (rent_count, f"utility coded 42 in {rent_count} of the {rent_total} rent-free unit-quarters"),
+        (rent_total, f"of the {rent_total} rent-free unit-quarters from {all_quarters[0]} through {all_quarters[-1]}"),
+        (neither, f"{neither} of those {rent_count} report no utility coded 43 or 40"),
+        (other_count, f"Owners and renters report a utility coded 42 in {other_count} of {other_total} unit-quarters"),
+        (other_total, f"of {other_total} unit-quarters"),
+        ("80", "files already apply BLS's 80 percent rule"),
+        ("80", "we write 80 percent of UCC 790210 plus UCC 190904"),
+    ]
+    for year in ("2024", "2025"):
+        affected = sum(quarter >= "2023Q2" for quarter in windows[year])
+        items.append((str(affected), f"{affected} of the {length} behind the {year} thresholds"))
+
+    def internet_range(years):
+        amounts = [years[year]["band"]["pooled"]["internet"] for year in YEARS]
+        return tuple(str(Decimal(str(v)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for v in (min(amounts), max(amounts)))
+
+    main = components["runs"][MAIN_RUN]["years"]
+    low, high = internet_range({year: main[year]["with_in_kind"] for year in YEARS})
+    bls_low, bls_high = internet_range(components["bls"]["years"])
+    return {
+        "items": items,
+        "benefits": [
+            (low, rf"home internet of \${low} to \${high} per unit"),
+            (high, rf"\${high} per unit across the seven thresholds"),
+            (bls_low, rf"against \${bls_low} to \${bls_high} in BLS's band"),
+            (bls_high, rf"\${bls_high} in BLS's band"),
+        ],
+        "band": [
+            ("47", "an inclusive 47th–53rd percentile band"),
+            ("53", "47th–53rd percentile band from the midpoint"),
+            (str(ANCHOR_SHARE), f"formula of @sec-national with $s={ANCHOR_SHARE}$"),
+        ],
+        "national": [
+            ("47", "survey-weighted 47th–53rd percentile band"),
+            ("53", "47th–53rd percentile band of reference-unit FCSUti"),
+            ("1.2", "The multiplier of 1.2 allows for other basic goods and services"),
+            (str(ANCHOR_SHARE), f"The corrected series sets $s$ at {ANCHOR_SHARE}"),
+        ],
+    }
