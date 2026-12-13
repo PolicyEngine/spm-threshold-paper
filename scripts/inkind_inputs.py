@@ -52,6 +52,8 @@ import re
 from pathlib import Path
 from statistics import mean, stdev, variance
 
+import replication_text
+
 TENURES = ("owner_with_mortgage", "owner_without_mortgage", "renter")
 YEARS = tuple(str(year) for year in range(2019, 2026))
 REPLICATION = "ce_inkind_replication_2019_2025.json"
@@ -396,12 +398,215 @@ def load_inkind(data_dir: Path, current_dir: Path) -> dict:
                         f"{run} {stage} gap {label}",
                     )
     _check_uncertainty_receipt(uncertainty, replication, components, manifest)
+    _check_item_level(components, replication, uncertainty)
     return {
         "replication": replication,
         "components": components,
         "uncertainty": uncertainty,
         "provenance": provenance,
     }
+
+
+# ItemSteps, home_class, tag_records and build_detailed_items at ca4d551.
+# These are the author's Table 1 rule and treatment pairs. Recheck the
+# corresponding defaults and filters before updating either fingerprint.
+ITEM_RULES = (
+    "spm_calculator/ce_detailed_items.py",
+    "9b03f40f5232541dbb248a157d4f94071a478a7dc12d856271727a16b5fef2f9",
+    {
+        "Clothing": "FMLI's apparel summary",
+        "Renters' utilities": "Current residence only",
+        "Food prepared on trips (UCC 190904)": "In food at home, at full value from 2024Q2",
+        "Rent-free units' utilities coded as a rented vacation property (code 42)": "The unit's own home",
+        "Rent-free units' records for a property neither owned nor rented": "The unit's own home",
+        "Insurance covering several properties": "Classed by the most current property it names",
+        "Records whose property reference names no property": "Kept",
+        "Housing items without a property code, from 2024Q2": "Kept for every tenure",
+        "One reason to leave per record": "Accounting only; moves no threshold",
+    },
+)
+# ItemSamplePolicy, load_member_roles and build_item_sample at ca4d551.
+SAMPLE_RULES = (
+    "spm_calculator/ce_item_sample.py",
+    "afeca36564bfe1afc9d23b92000de1fb6c26516c08eef46ffb93ca67fa950358",
+    {
+        "Adults and children": "From member roles; members under 18 outside an adult role count as children",
+        "Rent-free units (tenure code 5)": "In, with owners without mortgages",
+        "Student housing (tenure code 6) and owners with no mortgage status (code 3)": "Out",
+    },
+)
+SWITCHES = {
+    "apparel_groupings", "apparel_ten_codes", "cross_tenure_kept", "current_residence_off",
+    "food_all_quarters", "food_fmli", "food_no_190904", "former_home_kept", "home_equity_kept",
+    "insurance_least_current", "no_property_code_cross_tenure", "other_lodging_kept",
+    "other_property_kept", "pay_kept", "rent_free_unowned_code_dropped",
+    "rent_free_vacation_code_dropped", "renter_utilities_garner2021", "tenure5_excluded",
+    "tenure5_pooled_only", "tenure5_renter", "unit_rule_fmli", "unresolved_property_dropped",
+    "vacation_kept",
+}
+CUMULATIVE = (
+    "broad", "written_definition", "home_equity", "cross_tenure", "current_residence", "sample", "food_at_home",
+)
+
+
+def _same(actual: float, expected: float, label: str) -> None:
+    """Absolute precision for comparisons on unrounded receipt values."""
+    _require(math.isclose(actual, expected, abs_tol=1e-9, rel_tol=0), f"{label}: {actual} != {expected}")
+
+
+def _check_draws(draws, thresholds, label):
+    _require(len(draws) == 5, f"five implicates {label}")
+    for tenure in TENURES:
+        _same(mean(draw[tenure] for draw in draws), thresholds[tenure], f"implicate mean {label} {tenure}")
+
+
+def _check_switches(item, runs):
+    switches = item["leave_one_out"]
+    keys = (row["key"] for row in replication_text.ALTERNATIVES)
+    named = {name for kind, name in keys if kind == "leave_one_out"}
+    _require(set(switches) == SWITCHES == named, "leave_one_out inventory")
+    apparel = item["definition_run_apparel"]
+    _require(
+        apparel["run"] == DEFINITION_RUN and set(apparel["variants"]) == {"apparel_groupings", "apparel_ten_codes"},
+        "definition_run_apparel variants",
+    )
+    for name, variant in switches.items():
+        changed = 0
+        for group in ("item_steps", "sample_policy"):
+            _require(variant[group].keys() == item[group].keys(), f"switch fields {name} {group}")
+            changed += sum(variant[group][k] != v for k, v in item[group].items())
+        _require(changed == 1, f"one changed field in {name}")
+
+    for variants, base, effect in (
+        (switches, MAIN_RUN, "main_effect_percent"),
+        (apparel["variants"], DEFINITION_RUN, "run_effect_percent"),
+    ):
+        for name, variant in variants.items():
+            _require(set(variant["years"]) == set(YEARS), f"switch years {name}")
+            for year, row in variant["years"].items():
+                label = f"{name} {year}"
+                _check_draws(row["with_in_kind_by_implicate"], row["with_in_kind"], label)
+                unmoved = name == "no_property_code_cross_tenure"
+                if unmoved:
+                    _require(row["records_tagged_unlike_main"] == 0, f"no records retagged {label}")
+                for stage in STAGES:
+                    for tenure in TENURES:
+                        original = runs[base]["years"][year][stage]["thresholds"][tenure]
+                        changed = row[stage][tenure]
+                        if unmoved:
+                            _same(changed, original, f"unchanged threshold {label} {stage} {tenure}")
+                        # The receipt measures the inverse change on the variant's base.
+                        _same(_growth(changed, original), row[effect][stage][tenure], f"{effect} {label} {stage} {tenure}")
+
+    def size(name):
+        return mean(
+            abs(row["main_effect_percent"]["with_in_kind"][t])
+            for row in switches[name]["years"].values() for t in TENURES
+        )
+
+    _require(item["leave_one_out_ranking"] == sorted(switches, key=size, reverse=True), "leave_one_out ranking")
+
+
+def _check_path(item, runs):
+    path = item["cumulative"]
+    _require(tuple(path["order"]) == CUMULATIVE and set(path["years"]) == set(YEARS), "cumulative order and years")
+    anchors = {"broad": "fcsuti", "home_equity": DEFINITION_RUN, "food_at_home": MAIN_RUN}
+    for year, rows in path["years"].items():
+        _require(set(rows) == set(CUMULATIVE), f"cumulative stages {year}")
+        previous = None
+        for name in CUMULATIVE:
+            row = rows[name]
+            _check_draws(row["with_in_kind_by_implicate"], row["with_in_kind"], f"{year} {name}")
+            for stage in STAGES:
+                for tenure in TENURES:
+                    value = row[stage][tenure]
+                    label = f"cumulative {name} {year} {stage} {tenure}"
+                    if name in anchors:
+                        reference = runs[anchors[name]]["years"][year][stage]["thresholds"][tenure]
+                        difference = _growth(reference, value)
+                        _same(difference, 0, label)
+                        if name == "home_equity":
+                            stored = item["home_equity_stage_less_fcsuti_bls_definition_percent"]
+                            _same(difference, stored[year][stage][tenure], label)
+                    if previous is not None:
+                        _same(_growth(previous[stage][tenure], value), row["effect_percent"][stage][tenure], label)
+            previous = row
+
+
+def _check_utility_counts(counts):
+    groups = {"owners_and_renters", "rent_free", "student_housing"}
+    for key in ("unit_quarters", "unit_quarters_with_utility_records",
+                "unit_quarters_with_a_utility_record_coded_42", "utility_records_coded_42"):
+        split = counts[key]
+        _require(
+            split.keys() == groups | {"all"} and all(type(v) is int and v >= 0 for v in split.values())
+            and sum(split[group] for group in groups) == split["all"], f"code 42 {key}",
+        )
+    # A unit with both codes is in each marginal count.
+    split = counts["rent_free_unit_quarters_with_a_utility_record_coded_42"]
+    both = split["utilities_coded_43_and_40"]
+    a, b = split["a_utility_coded_43"], split["a_utility_coded_40"]
+    _require(
+        all(type(v) is int and v >= 0 for v in split.values())
+        and both <= min(a, b) and a + b - both + split["no_utility_coded_43_or_40"]
+        == counts["unit_quarters_with_a_utility_record_coded_42"]["rent_free"],
+        "code 42 rent-free split",
+    )
+
+
+def _check_diagnostics(item, uncertainty):
+    off = item["all_rules_off_check"]
+    gaps = off["largest_relative_difference_from_fcsuti"]
+    _require(set(gaps) == set(YEARS) and all(0 <= g <= off["tolerance"] for g in gaps.values()), "all rules off")
+    grocery = item["grocery_allocation_check"]
+    _require(0 <= grocery["largest_unit_gap_dollars"] <= grocery["tolerance_dollars"], "grocery allocation")
+    for year in YEARS:
+        written = item["written_stage_check"][year]
+        # The bound includes the residual from reproducing each CE summary.
+        for part, error in written["largest_unit_error_dollars"].items():
+            residual = written["largest_unit_residual_dollars"][part]
+            _require(
+                written["largest_unit_excess_over_bound_dollars"][part] <= 0
+                and 0 <= residual <= written["reproduction_tolerance_dollars"]
+                and math.isfinite(error) and error >= 0,
+                f"written stage {part} {year}",
+            )
+    for group in ("bls_definition", "item_level"):
+        check = uncertainty["checks"][group + "_runs"]
+        expected = sorted(name for name in UNCERTAINTY_RUNS if name.endswith(group))
+        _require(sorted(check["runs"]) == expected and check["with_home_internet_matches_components_receipt"] is True,
+                 f"uncertainty {group} runs")
+        for metric in ("amounts", "with_in_kind", "threshold_identity"):
+            _require(0 <= check[metric + "_largest_relative_gap"] <= check[metric + "_tolerance"],
+                     f"uncertainty {group} {metric}")
+        if group == "item_level":
+            _require(0 <= check["all_rules_off_largest_relative_gap_from_fcsuti"] <= check["all_rules_off_tolerance"],
+                     "uncertainty all rules off")
+
+
+def _check_item_level(components, replication, uncertainty):
+    """Check item-level rules, switches, cumulative runs and independent diagnostics."""
+    try:
+        item, runs = components["item_level"], components["runs"]
+        _require(item["main_run"] == MAIN_RUN and all(
+            runs[MAIN_RUN][field] == item[field] for field in ("item_steps", "sample_policy")
+        ), "main run and settings")
+        _require(components["inputs"]["ce_bundles"] == replication["ce_bundles"], "component CE bundles")
+        documented = {row["rule"]: row["main"] for row in replication_text.TABLE1_ROWS}
+        for path, digest, pairs in (ITEM_RULES, SAMPLE_RULES):
+            _require(
+                all(receipt["code_sha256"][path] == digest for receipt in (components, uncertainty))
+                and pairs.items() <= documented.items(), f"item rules at {path}",
+            )
+        for year in YEARS:
+            stage = runs[MAIN_RUN]["years"][year]["with_in_kind"]
+            _check_draws(stage["thresholds_by_implicate"], stage["thresholds"], f"{MAIN_RUN} {year}")
+        _check_switches(item, runs)
+        _check_path(item, runs)
+        _check_utility_counts(item["utility_code_42_counts"])
+        _check_diagnostics(item, uncertainty)
+    except (KeyError, TypeError, AttributeError, ZeroDivisionError) as error:
+        raise ValueError(f"invalid item-level receipt: {error}") from error
 
 
 def _check_uncertainty_receipt(uncertainty: dict, replication: dict, components: dict, manifest: dict) -> None:
