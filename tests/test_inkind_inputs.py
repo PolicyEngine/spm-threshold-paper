@@ -1350,7 +1350,11 @@ class ReceiptTieProperties(unittest.TestCase):
             for tenure in TENURES:
                 for year, lift in entry["lifts"][tenure].items():
                     self.assertGreater(lift["standard_error"], 0, f"{run} {tenure} {year}")
-                    self.assertGreater(lift["estimate"], 0, f"{run} {tenure} {year}")
+                    # Re-estimating the band can move a threshold down.
+                    row = self.inputs["components"]["runs"][run]["years"][year]
+                    base = row["without_in_kind"]["thresholds"][tenure]
+                    expected = 100 * (row["with_in_kind"]["thresholds"][tenure] / base - 1)
+                    self.assertAlmostEqual(lift["estimate"], expected, places=9)
 
     def test_cpi_vintage_matches_bls_page(self):
         INKIND.check_cpi_vintage(2.699)
