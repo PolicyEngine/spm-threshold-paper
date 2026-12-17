@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 SERIES_LABELS = {
     "package": "Replication",
     "fcsuti": "Replication, FCSUti index",
-    "fcsuti_bls_definition": "Garner–Munoz restrictions, FCSUti index",
+    "fcsuti_bls_definition": "Published definitions, FCSUti index",
 }
 AMOUNT_LABELS = {
     "imputed_total": "All imputed benefits",
@@ -57,7 +57,6 @@ def dollar_change(value: float) -> str:
 def growth_tables(figures: dict) -> str:
     headers = ["Series", "With mortgage", "Without mortgage", "Renter"]
     rows = [
-        ["CPI-U", *([f"{figures['cpi_u_growth']:.2f}%"] * 3)],
         ["BLS FCSUti price index", *([f"{figures['fcsuti_price_growth']:.2f}%"] * 3)],
         ["BLS thresholds", *(f"{figures['bls'][t]['growth']:.2f}%" for t in TENURES)],
     ]

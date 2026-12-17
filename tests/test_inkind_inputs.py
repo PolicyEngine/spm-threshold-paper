@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 DRAWS = 2000
@@ -446,7 +447,7 @@ class ComponentReceiptChecks(unittest.TestCase):
     Other-separate terms, run on copies of the committed receipts that
     reseal the edited component receipt with every hash that records it."""
 
-    SCHEMA_LABEL = re.escape("component receipt schema 3 with both accountings of the Other share")
+    SCHEMA_LABEL = re.escape("component receipt schema 5 with both accountings of the Other share")
 
     @staticmethod
     def load_edited(edit):
@@ -493,12 +494,12 @@ class ComponentReceiptChecks(unittest.TestCase):
 
         return edit
 
-    def test_module_reads_schema_3_with_both_accountings(self):
-        self.assertEqual(INKIND.COMPONENTS_SCHEMA, 3)
+    def test_module_reads_schema_5_with_both_accountings(self):
+        self.assertEqual(INKIND.COMPONENTS_SCHEMA, 5)
         self.assertEqual(set(INKIND.ACCOUNTINGS), {"other_spread", "other_separate"})
 
     def test_earlier_schemas_are_rejected(self):
-        for version in (1, 2):
+        for version in range(1, 5):
             with self.subTest(version=version):
 
                 def edit(components):
@@ -559,7 +560,7 @@ class ComponentReceiptChecks(unittest.TestCase):
     def test_a_level_gap_missing_a_tenure_is_rejected(self):
         """A level gap that lacks a tenure under one accounting fails with the
         schema message, not a KeyError from the reader that prints the gaps."""
-        for run in ("package", "package_bls_definition"):
+        for run in INKIND.RUNS:
             for accounting in ("other_spread", "other_separate"):
                 for tenure in INKIND.TENURES:
                     with self.subTest(run=run, accounting=accounting, tenure=tenure):
@@ -637,12 +638,12 @@ class HomeInternetReceiptChecks(unittest.TestCase):
     test can fail."""
 
     REPLICATION_LABEL = re.escape("replication receipt schema 2 with its three stages")
-    UNCERTAINTY_LABEL = re.escape("replicate receipt schema 3 with home internet")
+    UNCERTAINTY_LABEL = re.escape("replicate receipt schema 5 with home internet")
     INTERNET_LABEL = re.escape("home internet from UCC 690114, priced with CUUR0000SEEE03, in FCSUti")
 
     def test_module_reads_the_three_stage_schemas(self):
         self.assertEqual(
-            (INKIND.REPLICATION_SCHEMA, INKIND.COMPONENTS_SCHEMA, INKIND.UNCERTAINTY_SCHEMA), (2, 3, 3)
+            (INKIND.REPLICATION_SCHEMA, INKIND.COMPONENTS_SCHEMA, INKIND.UNCERTAINTY_SCHEMA), (2, 5, 5)
         )
         self.assertEqual(INKIND.STAGES, ("without_home_internet", "without_in_kind", "with_in_kind"))
         self.assertEqual((INKIND.INTERNET_UCC, INKIND.INTERNET_CPI_SERIES), (690114, "CUUR0000SEEE03"))
@@ -697,7 +698,7 @@ class HomeInternetReceiptChecks(unittest.TestCase):
                     load_resealed({INKIND.REPLICATION: edit})
 
     def test_earlier_replicate_schemas_are_rejected(self):
-        for version in (1, 2):
+        for version in range(1, 5):
             with self.subTest(version=version):
 
                 def edit(uncertainty, version=version):
@@ -759,6 +760,224 @@ class HomeInternetReceiptChecks(unittest.TestCase):
 
                 with self.assertRaisesRegex(ValueError, re.escape(label)):
                     load_resealed({INKIND.REPLICATION: edit})
+
+
+class MethodEvidenceTests(unittest.TestCase):
+    """Change the parsed receipts directly, bypassing the independent byte pins."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = REPO / "data/inkind"
+        inputs = INKIND.load_inkind(data, REPO / "data/current")
+        cls.components = inputs["components"]
+        cls.replication = inputs["replication"]
+        cls.uncertainty = inputs["uncertainty"]
+        cls.manifest = {name: sha for sha, name in map(str.split, (data / "SHA256SUMS").read_text().splitlines())}
+
+    def check_rules(self):
+        INKIND._check_item_level(self.components, self.replication, self.uncertainty)
+
+    def test_internet_and_share_sources_are_pinned_even_when_receipts_agree(self):
+        from contextlib import ExitStack
+
+        for path in (
+            "spm_calculator/ce_internet.py", "spm_calculator/ce_bls_shares.py",
+            "spm_calculator/equivalence_scale.py", "scripts/compare_ce_inkind_bls_shares.py",
+        ):
+            with self.subTest(path=path), ExitStack() as stack:
+                for receipt in (self.replication, self.components, self.uncertainty):
+                    if path in receipt["code_sha256"]:
+                        stack.enter_context(patch.dict(receipt["code_sha256"], {path: "0" * 64}))
+                with self.assertRaisesRegex(ValueError, "source " + re.escape(path)):
+                    self.check_rules()
+
+    def test_internet_source_and_annualization(self):
+        internet = self.replication["home_internet"]
+        for key, value in (("mtbi", "different quarter"), ("annualization", "six-month cost times two")):
+            with self.subTest(key=key), patch.dict(internet, {key: value}):
+                with self.assertRaisesRegex(ValueError, "MTBI source and annualization"):
+                    self.check_rules()
+
+    def test_bls_row_selection_and_equal_dollars(self):
+        for year, wrong in (("2024", "internet_total_row"), ("2025", "internet_oop_row")):
+            checks = self.components["bls"]["years"][year]["checks"]
+            with self.subTest(year=year), patch.dict(checks, internet_row=wrong):
+                with self.assertRaisesRegex(ValueError, f"BLS shared internet row {year}"):
+                    self.check_rules()
+        with patch.dict(checks["shared_component_spread_dollars"], internet=0.01):
+            with self.assertRaisesRegex(ValueError, "BLS shared internet row 2025"):
+                self.check_rules()
+
+    def test_published_definition_removals(self):
+        check = self.components["definition_check"]["2023"]
+        for field, key, value in (
+            ("units_with_amount_removed", "vacation_utilities", 0),
+            ("units_with_amount_removed", "vacation_home_principal", 0),
+            ("units_with_negative_amount", "vacation_utilities", 1),
+            ("units_with_negative_amount", "vacation_home_principal", 1),
+            ("units_with_negative_amount", "meals_as_pay", 1),
+            ("units_with_utilities_below_zero", "after", 1),
+        ):
+            with self.subTest(field=field, key=key), patch.dict(check[field], {key: value}):
+                with self.assertRaisesRegex(ValueError, "vacation-home removals 2023"):
+                    self.check_rules()
+
+    def test_published_definition_limitations(self):
+        original = self.components["limitations"]
+        for old, new, message in (
+            ("250913 and 250914", "250912 and 250914", "retained vacation-home fuels"),
+            ("250913 and 250914", "250913 and 250915", "retained vacation-home fuels"),
+            ("250914 stays for renters too)", "250914 stays for renters too), plus 250915",
+             "retained vacation-home fuels"),
+            ("they keep whatever shelter", "they drop whatever shelter", "retained vacation-home fuels"),
+            ("vacation-home utility summaries leave out", "vacation-home utility summaries include",
+             "retained vacation-home fuels"),
+            ("250914 stays for renters", "250914 leaves for renters", "retained vacation-home fuels"),
+            ("hold 190904 in FMLI", "hold 190905 in FMLI", "summary and item-level food"),
+            ("80 percent, inside GROCER", "90 percent, inside GROCER", "summary and item-level food"),
+            ("inside GROCER, from 2024Q2", "inside GROCER, from 2024Q1", "summary and item-level food"),
+            ("stay for every tenure", "leave for every tenure", "cross-tenure rule"),
+        ):
+            edited = [line.replace(old, new) for line in original]
+            with self.subTest(old=old, new=new), patch.dict(self.components, limitations=edited):
+                self.assertNotEqual(edited, original)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.check_rules()
+
+    def test_every_cumulative_stage_uses_its_reported_food_and_utility_rules(self):
+        stages = self.components["item_level"]["cumulative"]["stages"]
+        with patch.dict(stages, broad="the fcsuti_item_level run"):
+            with self.assertRaisesRegex(ValueError, "cumulative stage settings"):
+                self.check_rules()
+        for name, stage in stages.items():
+            if name == "broad":
+                continue
+            steps = stage["item_steps"]
+            wrong = "fmli" if name == "food_at_home" else "from_2024q2"
+            with self.subTest(stage=name, rule="food"), patch.dict(steps, food_at_home=wrong):
+                with self.assertRaisesRegex(ValueError, f"cumulative food at home {name}"):
+                    self.check_rules()
+            wrong = "garner2021" if steps["renter_utilities"] == "current_only" else "current_only"
+            with self.subTest(stage=name, rule="utilities"), patch.dict(steps, renter_utilities=wrong):
+                with self.assertRaisesRegex(ValueError, f"cumulative renters' utilities {name}"):
+                    self.check_rules()
+            for field in ("former_home", "other_property"):
+                with self.subTest(stage=name, rule=field), patch.dict(steps, {field: not steps[field]}):
+                    with self.assertRaisesRegex(ValueError, f"cumulative current residence {name}"):
+                        self.check_rules()
+
+    def test_joint_steps_precede_the_final_food_change(self):
+        stages = self.components["item_level"]["cumulative"]["stages"]
+        for name, group, field, wrong in (
+            ("home_equity", "item_steps", "cross_tenure", True),
+            ("cross_tenure", "item_steps", "cross_tenure", False),
+            ("current_residence", "sample_policy", "tenure5", "owner_without_mortgage"),
+            ("sample", "sample_policy", "unit_rule", "fmli"),
+            ("sample", "sample_policy", "tenure5", "exclude"),
+        ):
+            with self.subTest(stage=name, field=field), patch.dict(stages[name][group], {field: wrong}):
+                with self.assertRaisesRegex(ValueError, "cumulative"):
+                    self.check_rules()
+
+    def test_cross_tenure_current_home_exception_in_documented_rules(self):
+        rule = "Owners' rent and renter utilities; renters' owned-home items"
+        row, = [r for r in INKIND.replication_text.TABLE1_ROWS if r["rule"] == rule]
+        self.assertEqual(row["main"], "Excluded unless coded as the current home")
+        with patch.dict(row, main="Excluded"):
+            with self.assertRaisesRegex(ValueError, "item rules at spm_calculator/ce_detailed_items"):
+                self.check_rules()
+        steps = self.components["item_level"]["item_steps"]
+        for field, value in (
+            ("cross_tenure", False), ("current_residence", False), ("no_property_code", "cross_tenure"),
+            ("rent_free_unowned", "other_property"),
+        ):
+            with self.subTest(field=field), patch.dict(steps, {field: value}):
+                with self.assertRaisesRegex(ValueError, "cross-tenure rule and current-home exception"):
+                    INKIND._check_definitions(self.components, self.replication, self.uncertainty)
+
+    def test_package_draws_match_even_if_imputation_mean_is_unchanged(self):
+        row = self.replication["results"]["2025"]
+        draws = row["with_in_kind_by_implicate"]
+        self.assertNotEqual(draws[0], draws[1])
+        swapped = [draws[1], draws[0], *draws[2:]]
+        with patch.dict(row, with_in_kind_by_implicate=swapped):
+            with self.assertRaisesRegex(ValueError, "imputation receipt implicate 0, package 2025"):
+                INKIND._check_uncertainty_receipt(
+                    self.uncertainty, self.replication, self.components, self.manifest
+                )
+
+    def test_written_maximum_with_zero_residual_and_unchanged_excess(self):
+        check = self.components["item_level"]["written_stage_check"]["2025"]
+        for part in ("clothing", "internet", "telephone", "utilities"):
+            self.assertEqual(check["largest_unit_residual_dollars"][part], 0)
+            self.assertLessEqual(check["largest_unit_excess_over_bound_dollars"][part], 0)
+            with self.subTest(part=part), patch.dict(check["largest_unit_error_dollars"], {part: 1.0}):
+                with self.assertRaisesRegex(ValueError, f"written stage {part} 2025"):
+                    self.check_rules()
+
+    def test_method_claims_reject_changed_rules_in_their_sections(self):
+        from test_paper_guard import guard_function
+
+        stated = guard_function(
+            "stated", has_number=guard_function("has_number", bounded=guard_function("bounded")),
+            normalized=guard_function("normalized"), phrase_misses=[],
+        )
+        claims = INKIND.method_claims(self.components)
+        paper = (REPO / "paper/index.qmd").read_text()
+        sections = dict(re.findall(r"^#+ .*?\{#sec-([\w-]+)[^}]*\}\n([\s\S]*?)(?=^#+ |\Z)", paper, re.M))
+        for section, original, wrong in (
+            ("definitions", "since April 2023", "since April 2024"),
+            ("definitions", "BLS derives food at home as 80", "BLS derives food at home as 90"),
+            ("unit", "q(1,2)=2.3", "q(1,2)=2.4"),
+            ("unit", "1.41, & A=2", "1.42, & A=2"),
+            ("unit", "$e(2,0)=1.41$", "$e(2,0)=1.42$"),
+            ("unit", "$e(2,0)=1.41$", "$q(2,0)=1.41$"),
+            ("items", "For every unit but rent-free ones", "For every unit"),
+            ("items", "Unless a record's property code", "If a record's property code"),
+            ("items", "we also remove what owners", "we also keep what owners"),
+            ("items", "neither to rent-free units nor", "both to rent-free units and"),
+            ("items", "four housing items", "five housing items"),
+            ("items", "the CE added in 2024Q2", "the CE added in 2024Q1"),
+            ("items", "as 80 percent of UCC", "as 99999 percent of UCC"),
+            ("items", "190904 at full value", "190904 at half value"),
+            ("items", "UCC 360110", "UCC 360120"),
+            ("items", "From 2021Q2", "From 2021Q3"),
+            ("items", "2025Q1 with the 2024 groupings", "2025Q1 with the 2025 groupings"),
+            ("benefits", "UCC 690114", "UCC 690116"),
+            ("benefits", "three-month total", "six-month total"),
+            ("benefits", "total by four", "total by two"),
+            ("benefits", "outside shelter", "inside shelter"),
+            ("benefits", "expenditures to FCSUti", "expenditures to utilities"),
+            ("terms", '"OOP Internet" through 2024', '"OOP Internet" through 2023'),
+            ("terms", '"Total Internet Share" in 2025', '"OOP Internet" in 2025'),
+            ("terms", "subtract them", "add them"),
+            ("terms", "row less the tenure's", "row plus the tenure's"),
+            ("terms", "subsidy less the tenure's", "subsidy plus the tenure's"),
+            ("terms", r"\$0.00001", r"\$0.001"),
+            ("published-run", "we remove rent", "we keep rent"),
+            ("published-run", "mortgage principal and utilities", "mortgage principal alone"),
+            ("published-run", "owners' summaries for owned and rented", "owners' summaries for rented"),
+            ("published-run", "renters' summaries for rented ones alone", "renters' summaries for both"),
+            ("published-run", "250913", "250912"),
+            ("published-run", "250914", "250915"),
+            ("published-run", "utility summaries omit", "utility summaries include"),
+            ("published-run", "we also keep those fuels", "we also drop those fuels"),
+            ("published-run", "From 2024Q2, we take", "From 2024Q1, we take"),
+            ("published-run", "80 percent of FMLI", "90 percent of FMLI"),
+            ("published-run", "which includes UCC 190904", "which excludes UCC 190904"),
+            ("path", "From the written-definition stage", "From the broad stage"),
+            ("path", "we restrict them to", "we exclude them from"),
+            ("path", "At every stage before the last", "At every stage including the last"),
+            ("path", "from 2024Q2 as 80", "from 2024Q1 as 80"),
+            ("path", "80 percent of FMLI", "90 percent of FMLI"),
+            ("path", "which includes UCC 190904", "which includes UCC 190905"),
+        ):
+            with self.subTest(original=original):
+                text = " ".join(sections[section].split())
+                self.assertEqual(text.count(original), 1)
+                self.assertTrue(all(stated(token, text, phrase) for token, phrase in claims[section]))
+                edited = text.replace(original, wrong)
+                self.assertFalse(all(stated(token, edited, phrase) for token, phrase in claims[section]))
 
 
 class GrowthAccountingProperties(unittest.TestCase):
@@ -1220,7 +1439,7 @@ class ReceiptTieProperties(unittest.TestCase):
             "ours_percent_of_threshold": "our internet share",
             "bls_percent_of_threshold": "BLS internet share",
         }
-        for run in ("package", "package_bls_definition"):
+        for run in INKIND.RUNS:
             for accounting in INKIND.ACCOUNTINGS:
                 for field, label in fields.items():
                     with self.subTest(run=run, accounting=accounting, field=field):
@@ -1256,7 +1475,7 @@ class ReceiptTieProperties(unittest.TestCase):
         ours = {accounting: [] for accounting in INKIND.ACCOUNTINGS}
         for year in INKIND.YEARS:
             published = years[year]["published_thresholds"]
-            for run in ("package", "package_bls_definition"):
+            for run in INKIND.RUNS:
                 entry = components["runs"][run]["years"][year]
                 band = entry["with_in_kind"]["band"]
                 self.assertGreater(band["pooled"]["internet"], 0, f"{run} {year}")
@@ -1350,7 +1569,11 @@ class ReceiptTieProperties(unittest.TestCase):
             for tenure in TENURES:
                 for year, lift in entry["lifts"][tenure].items():
                     self.assertGreater(lift["standard_error"], 0, f"{run} {tenure} {year}")
-                    self.assertGreater(lift["estimate"], 0, f"{run} {tenure} {year}")
+                    # Re-estimating the band can move a threshold down.
+                    row = self.inputs["components"]["runs"][run]["years"][year]
+                    base = row["without_in_kind"]["thresholds"][tenure]
+                    expected = 100 * (row["with_in_kind"]["thresholds"][tenure] / base - 1)
+                    self.assertAlmostEqual(lift["estimate"], expected, places=9)
 
     def test_cpi_vintage_matches_bls_page(self):
         INKIND.check_cpi_vintage(2.699)

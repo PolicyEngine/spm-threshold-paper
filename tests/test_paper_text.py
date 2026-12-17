@@ -964,6 +964,15 @@ class BlockWordsTests(unittest.TestCase):
     def test_reads_the_block_as_words(self):
         self.assertEqual(block_words(PAPER, "abstract"), words(ABSTRACT_LINES))
 
+    def test_article_abstract_tokens_include_unsigned_bounds_and_the_year_range(self):
+        source = (REPO / "paper/index.qmd").read_bytes().decode("utf-8-sig")
+        abstract = block_words(source, "abstract")
+        self.assertIsNotNone(abstract)
+        self.assertCountEqual(
+            [token.strip("(),.;:") for token in abstract.split() if re.search(r"\d", token)],
+            ["2019–2025", "2021", "2023", "21", "2.14", "1.44", "0.80"],
+        )
+
     def test_markup_that_renders_as_other_text_fails_closed(self):
         """Quarto and pandoc leave an HTML comment out of the rendered
         abstract, or show it as text inside a code span, after a backslash or
