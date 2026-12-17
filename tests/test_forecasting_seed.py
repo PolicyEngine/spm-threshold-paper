@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SEED = REPO / "forecasting"
-# The seed's copies of these tables at db25f11, as forecasting/README.md
+# The seed's copies of these tables at db25f11, as forecasting/SEED.md
 # records them.
 TABLE_SHA256 = {
     "inkind_accounting.md": "3d6d1b6d71184310204f9271a97b650c6f47918c3a2c15047a2af26a0c4c383a",

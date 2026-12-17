@@ -54,7 +54,7 @@ abstract: |
 
 <!--
 Seed for a separate forecasting paper, not rendered. The text is copied
-verbatim from paper/index.qmd at commit db25f11; README.md lists the
+verbatim from paper/index.qmd at commit db25f11; SEED.md lists the
 source line ranges. Cross-references to the replication paper's
 sections and tables, here @sec-inkind and @tbl-inkind-growth, do not
 resolve. tables/inkind_growth.md holds the full db25f11 table that
