@@ -168,6 +168,9 @@ def article_claims(inputs, figures, errors, count_word):
     joint = bounds(stats["joint"], decline=True)
     tie("intro", "When we then remove cross-tenure items, keep shelter and utilities for the current residence "
         "alone and move to our sample, we lower every threshold by {} to {} points of BLS's threshold", *joint)
+    # article_statistics takes both the joint and the food steps from with_in_kind.
+    tie("published-run", "We measure the steps from this run to the main run with home internet and the {} included",
+        "benefits")
     tie("published-run", "When we remove cross-tenure items, keep shelter and utilities for the current residence "
         "alone and move to the member-file sample with rent-free units, we lower every threshold by {} to {} "
         "points of BLS's threshold (Appendix A)", *joint)
@@ -240,7 +243,8 @@ def article_claims(inputs, figures, errors, count_word):
     tie(section, "and shift by {} to {} points when we count them as renters", *bounds(switches["tenure5_renter"].values(), signed=True))
     tie("terms", "with men's suits from 2021Q2, the main run's thresholds rise by {} to {} points",
         *bounds(switches["apparel_groupings"].values()))
-    tie(section, "In the main run and the published-definitions run, we take {} from FMLI's apparel summary", "clothing")
+    tie(section, "In the main run and the published-definitions run, we take {} from FMLI's apparel summary, "
+        "which omits some of what Garner and Munoz count as apparel", "clothing")
     tie(section, "When we add every code the CE's groupings list under apparel that the summary omits, "
         "with men's suits from 2021Q2, the main run's thresholds rise "
         "by {} to {} points and the published-definitions run's rise by {} to {} points",
@@ -266,9 +270,12 @@ def article_claims(inputs, figures, errors, count_word):
     coefficient = other.split()[0]
     tie(section, r"+\overline{{SU}}_{{E,h}}+{}\,\overline{{FCSUti}}_E", coefficient)
     tie(section, r"BLS publishes the share of ${}\,\overline{{FCSUti}}_E$ as a separate Other share", coefficient)
-    tie(section, "Our clothing term falls short of BLS's in every cell, by {} to {} points",
-        *bounds(stats["terms"]["Clothing"], decline=True))
-    tie(section, "Our school lunch term falls short of BLS's by {} to {} points", *bounds(stats["terms"]["School lunch"], decline=True))
+    trailing = [stats["terms"][name] for name in ("Clothing", "School lunch")]
+    if not all(max(values) < 0 for values in trailing):
+        raise ValueError("clothing and school lunch band means must trail BLS's in every year")
+    tie(section, "Our clothing terms range from {} to {} points, and our school lunch terms from {} to {} points",
+        *(number(end, signed=True) for values in trailing for end in (min(values), max(values))))
+    tie(section, "We have not identified why our band means for clothing and {} trail BLS's in every year", "school lunch")
     rent = [figures["terms"][y, renter]["Rental assistance"] for y in ("2019", "2025")]
     if not min(rent) > 0 or not stats["bls_rent"][1] > stats["bls_rent"][0]:
         raise ValueError("rental assistance must exceed BLS's and BLS's amount must rise")
@@ -276,9 +283,8 @@ def article_claims(inputs, figures, errors, count_word):
     if not recent[0] < recent[1] < recent[2]:
         raise ValueError("BLS rental assistance must rise in both of the last two years")
     tie(section, "raised BLS's rental assistance in {} and {}", *YEARS[-2:])
-    tie(section, "For renters, our rental assistance term exceeds BLS's by {} points of BLS's threshold "
-        "in 2019 and {} points in 2025",
-        *(number(v) for v in rent))
+    tie(section, "For renters, we estimate a rental assistance term of {} points in 2019 and {} points in 2025",
+        *(number(v, signed=True) for v in rent))
     tie(section, r"rental assistance of \${} per renter in the band for 2019 and \${} for 2025",
         *(number(x, 0) for x in stats["our_rent"]))
     tie(section, r"BLS's amount rises from \${} to \${}", *(number(x, 0) for x in stats["bls_rent"]))

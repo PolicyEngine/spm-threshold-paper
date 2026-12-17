@@ -744,7 +744,7 @@ def _check_definitions(components, replication, uncertainty):
     housing = component_limitation(components, "The four shelter and utility UCCs")
     _require(
         steps["cross_tenure"] is True and steps["current_residence"] is True
-        and steps["no_property_code"] == "keep"
+        and steps["no_property_code"] == "keep" and steps["rent_free_unowned"] == "current"
         and "new in the 2024Q2 housing section (230143, 230144, 270906 and 270907), "
             "which carry no property code, stay for every tenure" in housing,
         "cross-tenure rule and current-home exception",
@@ -1862,7 +1862,7 @@ def method_claims(components):
     parent, reference = 1.8 + 0.5 * (2 - 1), 2 + 0.5 * 2
     example = (
         f"For example, one adult with two children has $q(1,2)={parent}^{{0.7}}/{reference:g}^{{0.7}}$, "
-        "while $q(2,2)=1$. Census sets the two-adult, no-child case at 1.41"
+        "while $q(2,2)=1$. Census sets the scale for two adults without children at $e(2,0)=1.41$"
     )
     # apparel_uccs at the ITEM_RULES fingerprint adds suits outside the
     # summary from 2021Q2 and takes 2025Q1's groupings from 2024.
@@ -1887,6 +1887,8 @@ def method_claims(components):
         (share, food_summary),
         (share, food_items),
         (first, food_items),
+        ("every", "For every unit but rent-free ones, we also remove records for a property the unit neither "
+                  "owns nor rents"),
         ("Unless", "Unless a record's property code marks the current home, we also remove what owners report "
                    "under rent and renter-utility codes and what renters report under owned-home codes"),
         ("2024Q2", "We apply that cross-tenure rule neither to rent-free units nor to the four housing items "

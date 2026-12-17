@@ -217,8 +217,9 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
             f"From reference year {census_years[0]}, we use the value Census assigns each SPM unit, which "
             f"every public CPS ASEC person file carries from the {census_years[0] + 1} file onward "
             "[@spmtechnical]. We sum those values over the SPM units in each CPS ASEC household. "
-            "In those years, we give each imputed participant the sum of a participating CPS ASEC household "
-            "in its cell, which we draw with probability proportional to its survey weight"
+            "In those years, we draw a participating CPS ASEC household from each imputed participant's cell, "
+            "with probability proportional to the household's survey weight, and give the participant that "
+            "household's sum"
         )
         and states(
             f"For reference years {lunch_years[0]}–{census_years[0] - 1}, Census publishes SPM-unit "

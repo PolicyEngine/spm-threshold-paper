@@ -883,7 +883,10 @@ class MethodEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "item rules at spm_calculator/ce_detailed_items"):
                 self.check_rules()
         steps = self.components["item_level"]["item_steps"]
-        for field, value in (("cross_tenure", False), ("current_residence", False), ("no_property_code", "cross_tenure")):
+        for field, value in (
+            ("cross_tenure", False), ("current_residence", False), ("no_property_code", "cross_tenure"),
+            ("rent_free_unowned", "other_property"),
+        ):
             with self.subTest(field=field), patch.dict(steps, {field: value}):
                 with self.assertRaisesRegex(ValueError, "cross-tenure rule and current-home exception"):
                     INKIND._check_definitions(self.components, self.replication, self.uncertainty)
@@ -923,7 +926,9 @@ class MethodEvidenceTests(unittest.TestCase):
             ("definitions", "BLS derives food at home as 80", "BLS derives food at home as 90"),
             ("unit", "q(1,2)=2.3", "q(1,2)=2.4"),
             ("unit", "1.41, & A=2", "1.42, & A=2"),
-            ("unit", "no-child case at 1.41", "no-child case at 1.42"),
+            ("unit", "$e(2,0)=1.41$", "$e(2,0)=1.42$"),
+            ("unit", "$e(2,0)=1.41$", "$q(2,0)=1.41$"),
+            ("items", "For every unit but rent-free ones", "For every unit"),
             ("items", "Unless a record's property code", "If a record's property code"),
             ("items", "we also remove what owners", "we also keep what owners"),
             ("items", "neither to rent-free units nor", "both to rent-free units and"),
