@@ -1,6 +1,7 @@
 """Appendix C wording and receipt mutations without cloning the checkout."""
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -47,16 +48,38 @@ class ImputationPinTests(unittest.TestCase):
                 self.assertIn(phrase, self.text)
                 self.assertFalse(all(self.pins(self.text.replace(phrase, "…")).values()))
 
+    def test_each_figure_and_direction_is_required(self):
+        phrases = []
+        self.assertTrue(all(self.pins(self.text, phrases).values()))
+        for phrase in phrases:
+            start = self.text.index(phrase)
+            for match in re.finditer(r"\d+(?:[.,]\d+)*", phrase):
+                for replacement in ("99999", "+" + match[0], "−" + match[0]):
+                    with self.subTest(phrase=phrase, offset=match.start(), replacement=replacement):
+                        changed = self.text[:start + match.start()] + replacement + self.text[start + match.end():]
+                        self.assertFalse(all(self.pins(changed).values()))
+        for old, new in (
+            ("below 150 percent", "above 150 percent"),
+            ("rises 0.8 percent", "falls 0.8 percent"),
+            ("falls 30 percent", "rises 30 percent"),
+            ("falls 13 percent", "rises 13 percent"),
+        ):
+            with self.subTest(direction=old):
+                self.assertFalse(all(self.pins(self.text.replace(old, new)).values()))
+
     def test_each_stated_value_is_bound_to_its_claim(self):
         for words in (
             "We draw five implicates", "the five recipients", "fewer than five donors",
-            "For all four programs", "over 179 school days", "below 150 percent",
+            "For all four programs", "over an assumed 179 school days", "below 150 percent",
             "at 150 percent", "from the 2019 file", "2014–2017", "the 2018 CPS ASEC Bridge File",
             "2014 to 2019", "October 1, 2020", "six states whose WIC", "six more states",
             "12 states", "June and September 2020", "November 2020", "October 2022",
-            "from April 2020", "mid-January 2021", "2023–2025", "first enter our 2023 thresholds",
-            "We add no WIC from reference year 2020", "our 2025 window",
-            "on reference year 2022", "10,809 per assisted renter", "25 to 75 percent", "0.8 percent",
+            "from April 2020", "mid-January 2021", "2023–2025", "first add them in our 2023 thresholds",
+            "We add no WIC from reference year 2020", "our 2025 window", "we give these units none",
+            "we give each imputed CE recipient", "No public source we found holds those amounts",
+            "includes SNAP benefits", "money income excludes SNAP", "units other than the unit in the CE's sample",
+            "If we applied BLS's rule state by state", "We have not estimated the main run's thresholds that way",
+            "For reference year 2022", "10,809 per assisted renter", "25 to 75 percent", "0.8 percent",
             "6,159 renters", "3,120 report", "156 of those", "29 assisted renters",
             "30 percent", "16 percent", "13 percent", "10,809 we average five implicates",
         ):
@@ -93,6 +116,7 @@ class ImputationPinTests(unittest.TestCase):
             (diagnostics["wic"]["2020"], "ce_mean_amount_per_unit", 1, "WIC years"),
             (with_wic["sample_mean_in_kind_threshold_year_dollars"], "wic", 1, "2025 WIC window"),
             (with_wic["component_lift_percent"]["wic"], "renter", 1, "2025 WIC window"),
+            (rep, "limitations", [], "programs"),
             (rep, "limitations", [], "school lunch EBT"),
             (rep, "limitations", [], "WIC food cost"),
             (rent, "part_period_bounds", [0.30, 0.75], "rent sensitivities"),

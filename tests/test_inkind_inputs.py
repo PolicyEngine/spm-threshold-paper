@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 DRAWS = 2000
@@ -759,6 +760,122 @@ class HomeInternetReceiptChecks(unittest.TestCase):
 
                 with self.assertRaisesRegex(ValueError, re.escape(label)):
                     load_resealed({INKIND.REPLICATION: edit})
+
+
+class MethodEvidenceTests(unittest.TestCase):
+    """Change the parsed receipts directly, bypassing the independent byte pins."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = REPO / "data/inkind"
+        inputs = INKIND.load_inkind(data, REPO / "data/current")
+        cls.components = inputs["components"]
+        cls.replication = inputs["replication"]
+        cls.uncertainty = inputs["uncertainty"]
+        cls.manifest = {name: sha for sha, name in map(str.split, (data / "SHA256SUMS").read_text().splitlines())}
+
+    def check_rules(self):
+        INKIND._check_item_level(self.components, self.replication, self.uncertainty)
+
+    def test_internet_and_share_sources_are_pinned_even_when_receipts_agree(self):
+        from contextlib import ExitStack
+
+        for name in ("ce_internet.py", "ce_bls_shares.py"):
+            path = f"spm_calculator/{name}"
+            with self.subTest(path=path), ExitStack() as stack:
+                for receipt in (self.replication, self.components, self.uncertainty):
+                    if path in receipt["code_sha256"]:
+                        stack.enter_context(patch.dict(receipt["code_sha256"], {path: "0" * 64}))
+                with self.assertRaisesRegex(ValueError, "source " + re.escape(path)):
+                    self.check_rules()
+
+    def test_internet_source_and_annualization(self):
+        internet = self.replication["home_internet"]
+        for key, value in (("mtbi", "different quarter"), ("annualization", "six-month cost times two")):
+            with self.subTest(key=key), patch.dict(internet, {key: value}):
+                with self.assertRaisesRegex(ValueError, "MTBI source and annualization"):
+                    self.check_rules()
+
+    def test_bls_row_selection_and_equal_dollars(self):
+        for year, wrong in (("2024", "internet_total_row"), ("2025", "internet_oop_row")):
+            checks = self.components["bls"]["years"][year]["checks"]
+            with self.subTest(year=year), patch.dict(checks, internet_row=wrong):
+                with self.assertRaisesRegex(ValueError, f"BLS shared internet row {year}"):
+                    self.check_rules()
+        with patch.dict(checks["shared_component_spread_dollars"], internet=0.01):
+            with self.assertRaisesRegex(ValueError, "BLS shared internet row 2025"):
+                self.check_rules()
+
+    def test_published_definition_removals(self):
+        check = self.components["definition_check"]["2023"]
+        for field, key, value in (
+            ("units_with_amount_removed", "vacation_utilities", 0),
+            ("units_with_amount_removed", "vacation_home_principal", 0),
+            ("units_with_negative_amount", "vacation_utilities", 1),
+            ("units_with_negative_amount", "vacation_home_principal", 1),
+            ("units_with_negative_amount", "meals_as_pay", 1),
+            ("units_with_utilities_below_zero", "after", 1),
+        ):
+            with self.subTest(field=field, key=key), patch.dict(check[field], {key: value}):
+                with self.assertRaisesRegex(ValueError, "vacation-home removals 2023"):
+                    self.check_rules()
+
+    def test_package_draws_match_even_if_imputation_mean_is_unchanged(self):
+        row = self.replication["results"]["2025"]
+        draws = row["with_in_kind_by_implicate"]
+        self.assertNotEqual(draws[0], draws[1])
+        swapped = [draws[1], draws[0], *draws[2:]]
+        with patch.dict(row, with_in_kind_by_implicate=swapped):
+            with self.assertRaisesRegex(ValueError, "imputation receipt implicate 0, package 2025"):
+                INKIND._check_uncertainty_receipt(
+                    self.uncertainty, self.replication, self.components, self.manifest
+                )
+
+    def test_written_maximum_with_zero_residual_and_unchanged_excess(self):
+        check = self.components["item_level"]["written_stage_check"]["2025"]
+        for part in ("clothing", "internet", "telephone", "utilities"):
+            self.assertEqual(check["largest_unit_residual_dollars"][part], 0)
+            self.assertLessEqual(check["largest_unit_excess_over_bound_dollars"][part], 0)
+            with self.subTest(part=part), patch.dict(check["largest_unit_error_dollars"], {part: 1.0}):
+                with self.assertRaisesRegex(ValueError, f"written stage {part} 2025"):
+                    self.check_rules()
+
+    def test_method_claims_reject_changed_rules_in_their_sections(self):
+        from test_paper_guard import guard_function
+
+        stated = guard_function(
+            "stated", has_number=guard_function("has_number", bounded=guard_function("bounded")),
+            normalized=guard_function("normalized"), phrase_misses=[],
+        )
+        claims = INKIND.method_claims(self.components)
+        paper = (REPO / "paper/index.qmd").read_text()
+        sections = dict(re.findall(r"^#+ .*?\{#sec-([\w-]+)[^}]*\}\n([\s\S]*?)(?=^#+ |\Z)", paper, re.M))
+        for section, original, wrong in (
+            ("items", "as 80 percent of UCC", "as 99999 percent of UCC"),
+            ("items", "190904 at full value", "190904 at half value"),
+            ("items", "UCC 360110", "UCC 360120"),
+            ("items", "From 2021Q2", "From 2021Q3"),
+            ("items", "2025Q1 with the 2024 groupings", "2025Q1 with the 2025 groupings"),
+            ("benefits", "UCC 690114", "UCC 690116"),
+            ("benefits", "three-month total", "six-month total"),
+            ("benefits", "total by four", "total by two"),
+            ("benefits", "outside shelter", "inside shelter"),
+            ("benefits", "expenditures to FCSUti", "expenditures to utilities"),
+            ("terms", '"OOP Internet" through 2024', '"OOP Internet" through 2023'),
+            ("terms", '"Total Internet Share" in 2025', '"OOP Internet" in 2025'),
+            ("terms", "subtract them", "add them"),
+            ("terms", "row less the tenure's", "row plus the tenure's"),
+            ("terms", "subsidy less the tenure's", "subsidy plus the tenure's"),
+            ("terms", r"\$0.00001", r"\$0.001"),
+            ("published-run", "we remove rent", "we keep rent"),
+            ("published-run", "mortgage principal and utilities", "mortgage principal alone"),
+        ):
+            with self.subTest(original=original):
+                text = " ".join(sections[section].split())
+                self.assertEqual(text.count(original), 1)
+                self.assertTrue(all(stated(token, text, phrase) for token, phrase in claims[section]))
+                edited = text.replace(original, wrong)
+                self.assertFalse(all(stated(token, edited, phrase) for token, phrase in claims[section]))
 
 
 class GrowthAccountingProperties(unittest.TestCase):

@@ -92,6 +92,18 @@ ACCOUNTINGS = ("other_spread", "other_separate")
 # series CUUR0000SEEE03.
 INTERNET_UCC = 690114
 INTERNET_CPI_SERIES = "CUUR0000SEEE03"
+# read_internet_costs and expenditures_with_internet at ca4d551 sum MTBI
+# costs, annualize the quarter by four and add them to FCSUti alone.
+INTERNET_SOURCE = (
+    "spm_calculator/ce_internet.py",
+    "c0a1a928b708a418cacef585f07c53a5da84b551d6540733251d9c5ca0fc0f73",
+)
+# bls_band_components, separate_share_errors and apply_bls_paper_definition
+# at ca4d551 implement the internet row and vacation-home rules below.
+BLS_SHARES_SOURCE = (
+    "spm_calculator/ce_bls_shares.py",
+    "39727bf2cdd4b9f7690db5901a06c455aa6dbb98abfbd1ec0c8940e25fecc535",
+)
 # BLS's threshold for tenure h is s * (C + SU_h + 0.2 F), with F = C + sum_h
 # P_h SU_h. School lunch, WIC and broadband enter the shared term C; LIHEAP
 # and rental assistance enter SU_h. ``_imputed_terms`` gives each benefit its
@@ -419,10 +431,14 @@ ITEM_RULES = (
         "Food prepared on trips (UCC 190904)": "In food at home, at full value from 2024Q2",
         "Rent-free units' utilities coded as a rented vacation property (code 42)": "The unit's own home",
         "Rent-free units' records for a property neither owned nor rented": "The unit's own home",
-        "Insurance covering several properties": "Classed by the most current property it names",
-        "Records whose property reference names no property": "Kept",
-        "Housing items without a property code, from 2024Q2": "Kept for every tenure",
-        "One reason to leave per record": "Accounting only; moves no threshold",
+        "Insurance covering several properties": (
+            "First property it names, in the order current home, former home, vacation home, land or business property"
+        ),
+        "Records whose property reference names no property": "Included",
+        "Four housing items with no property code, from 2024Q2 (UCCs 230143, 230144, 270906, 270907)": (
+            "Included for every tenure"
+        ),
+        "Records with more than one reason for exclusion": "Each removed once",
     },
 )
 # ItemSamplePolicy, load_member_roles and build_item_sample at ca4d551.
@@ -430,9 +446,9 @@ SAMPLE_RULES = (
     "spm_calculator/ce_item_sample.py",
     "afeca36564bfe1afc9d23b92000de1fb6c26516c08eef46ffb93ca67fa950358",
     {
-        "Adults and children": "From member roles; members under 18 outside an adult role count as children",
-        "Rent-free units (tenure code 5)": "In, with owners without mortgages",
-        "Student housing (tenure code 6) and owners with no mortgage status (code 3)": "Out",
+        "Adults and children": "Reference persons, spouses and partners as adults; other members under 18 as children",
+        "Rent-free units (tenure code 5)": "Included, with owners without mortgages",
+        "Student housing (tenure code 6) and owners with no mortgage status (code 3)": "Excluded",
     },
 )
 SWITCHES = {
@@ -569,13 +585,15 @@ def _check_diagnostics(item, uncertainty):
                 "largest_unit_error_dollars", "largest_unit_residual_dollars", "largest_unit_excess_over_bound_dollars",
             )), f"written stage coverage and bounds {year}",
         )
-        # The bound includes the residual from reproducing each CE summary.
+        # The calculator scales each unit's residual by its own price and
+        # equivalence factors. Only a zero maximum leaves a common bound.
         for part, error in written["largest_unit_error_dollars"].items():
             residual = written["largest_unit_residual_dollars"][part]
             _require(
                 written["largest_unit_excess_over_bound_dollars"][part] <= 0
                 and 0 <= residual <= written["reproduction_tolerance_dollars"]
-                and math.isfinite(error) and error >= 0,
+                and math.isfinite(error) and error >= 0
+                and (residual > 0 or error <= written["tolerance_dollars"]),
                 f"written stage {part} {year}",
             )
     for group in ("bls_definition", "item_level"):
@@ -591,6 +609,40 @@ def _check_diagnostics(item, uncertainty):
                      "uncertainty all rules off")
 
 
+def _check_definitions(components, replication, uncertainty):
+    """Check the internet and published-definition rules behind the text."""
+    for (path, digest), receipts in (
+        (INTERNET_SOURCE, (replication, components, uncertainty)),
+        (BLS_SHARES_SOURCE, (components, uncertainty)),
+    ):
+        _require(all(receipt["code_sha256"].get(path) == digest for receipt in receipts), f"source {path}")
+    internet = replication["home_internet"]
+    _require(
+        internet["annualization"] == "three-month cost times four, with FMLI spending"
+        and internet["mtbi"] == "the MTBI file beside each FMLI file, same bundle and quarter",
+        "home internet MTBI source and annualization",
+    )
+    definitions = components["definition_check"]
+    _require(set(definitions) == set(YEARS), "published-definition years")
+    for year in YEARS:
+        row = definitions[year]
+        removed = row["units_with_amount_removed"]
+        negative = row["units_with_negative_amount"]
+        _require(
+            {"vacation_utilities", "vacation_home_principal"} <= removed.keys() == negative.keys()
+            and all(type(count) is int and 0 < count <= row["units"] for count in removed.values())
+            and all(count == 0 for count in negative.values())
+            and row["units_with_utilities_below_zero"]["after"] == 0,
+            f"published-definition vacation-home removals {year}",
+        )
+        checks = components["bls"]["years"][year]["checks"]
+        _require(
+            checks["internet_row"] == ("internet_total_row" if year == YEARS[-1] else "internet_oop_row")
+            and 0 <= checks["shared_component_spread_dollars"]["internet"] <= BLS_IDENTITY_TOLERANCE_DOLLARS,
+            f"BLS shared internet row {year}",
+        )
+
+
 def _check_item_level(components, replication, uncertainty):
     """Check item-level rules, switches, cumulative runs and independent diagnostics."""
     try:
@@ -599,6 +651,7 @@ def _check_item_level(components, replication, uncertainty):
             runs[MAIN_RUN][field] == item[field] for field in ("item_steps", "sample_policy")
         ), "main run and settings")
         _require(components["inputs"]["ce_bundles"] == replication["ce_bundles"], "component CE bundles")
+        _check_definitions(components, replication, uncertainty)
         documented = {row["rule"]: row["main"] for row in replication_text.TABLE1_ROWS}
         for path, digest, pairs in (ITEM_RULES, SAMPLE_RULES):
             _require(
@@ -675,6 +728,9 @@ def _check_uncertainty_receipt(uncertainty: dict, replication: dict, components:
                 )
                 for index, (draw, full) in enumerate(zip(draws, by_implicate, strict=True)):
                     _close(draw[0], full[tenure], f"full-sample threshold with benefits, implicate {index}, {label}")
+                    if run == "package":
+                        imputed = replication["results"][year]["with_in_kind_by_implicate"][index]
+                        _close(draw[0], imputed[tenure], f"imputation receipt implicate {index}, {label}")
                 _close(replicates["without_in_kind"][tenure][0], without[tenure], f"full-sample threshold without benefits {label}")
                 _close(entry["bls"]["thresholds"][tenure], published[tenure], f"BLS threshold in the uncertainty receipt {label}")
 
@@ -1648,21 +1704,55 @@ def method_claims(components):
     rent_count, rent_total = f"{coded['rent_free']:,}", f"{total['rent_free']:,}"
     neither = f"{rent_free['no_utility_coded_43_or_40']:,}"
     other_count, other_total = f"{coded['owners_and_renters']:,}", f"{total['owners_and_renters']:,}"
+    rent_phrase = (
+        f"From {all_quarters[0]} through {all_quarters[-1]}, rent-free units report a utility coded 42 "
+        f"in {rent_count} of {rent_total} unit-quarters"
+    )
+    grocery = item["grocery_allocation_check"]["quarters"]
+    _require(
+        grocery == ["2023Q2", "2023Q3", "2023Q4", "2024Q1"]
+        and item["item_steps"]["food_at_home"] == "from_2024q2",
+        "food-at-home quarters",
+    )
+    food_summary = (
+        f"For {grocery[0]} through {grocery[-1]}, BLS builds that summary as 80 percent of UCC 790210 plus UCC 190904"
+    )
+    food_items = (
+        f"{food_summary} [@cepumddictionary; @blspumderrata2023food]. From 2024Q2, when the grocery summary "
+        "replaces it, we build food at home the same way from the item records. We read that formula as "
+        "continuing after 2024Q1, so we count 190904 at full value from 2024Q2"
+    )
+    # apparel_uccs at the ITEM_RULES fingerprint adds suits outside the
+    # summary from 2021Q2 and takes 2025Q1's groupings from 2024.
+    for year, quarters in windows.items():
+        apparel = item["definition_check"][year]["mtbi_items"]["apparel"]
+        _require(
+            (apparel["records_outside_summary"].get("360110", 0) > 0) == (max(quarters) >= "2021Q2"),
+            f"men's suits outside FMLI's summary {year}",
+        )
+    suits = "From 2021Q2, the summary holds three UCCs alone. It omits men's suits (UCC 360110)"
+    groupings = f"We read {all_quarters[-1]} with the 2024 groupings"
     items = [
         (str(length), f"we pool the {length} quarters BLS pools"),
         (str(overlap), f"consecutive targets share {overlap} of their {length} quarters"),
-        (str(len(all_quarters)), f"for every unit, within half a cent. Every unit in all {len(all_quarters)} quarters reproduces"),
-        (rent_count, f"utility coded 42 in {rent_count} of the {rent_total} rent-free unit-quarters"),
-        (rent_total, f"of the {rent_total} rent-free unit-quarters from {all_quarters[0]} through {all_quarters[-1]}"),
-        (neither, f"{neither} of those {rent_count} report no utility coded 43 or 40"),
+        (str(len(all_quarters)), f"In all {len(all_quarters)} quarters, the totals match the summaries "
+                                 "for every unit within half a cent"),
+        (rent_count, rent_phrase),
+        (rent_total, rent_phrase),
+        (neither, f"In {neither} of those {rent_count}, the unit reports no utility coded 43 or 40"),
         (other_count, f"Owners and renters report a utility coded 42 in {other_count} of {other_total} unit-quarters"),
         (other_total, f"of {other_total} unit-quarters"),
-        ("80", "files already apply BLS's 80 percent rule"),
-        ("80", "we write 80 percent of UCC 790210 plus UCC 190904"),
+        ("80", food_summary),
+        ("80", food_items),
+        ("2024Q2", food_items),
+        ("2021Q2", suits),
+        ("360110", suits),
+        (all_quarters[-1], groupings),
+        ("2024", groupings),
     ]
-    for year in ("2024", "2025"):
+    for year, prefix in (("2024", "Those quarters make up"), ("2025", "thresholds and")):
         affected = sum(quarter >= "2023Q2" for quarter in windows[year])
-        items.append((str(affected), f"{affected} of the {length} behind the {year} thresholds"))
+        items.append((str(affected), f"{prefix} {affected} of the {length} behind the {year} thresholds"))
 
     def internet_range(years):
         amounts = [years[year]["band"]["pooled"]["internet"] for year in YEARS]
@@ -1671,24 +1761,51 @@ def method_claims(components):
     main = components["runs"][MAIN_RUN]["years"]
     low, high = internet_range({year: main[year]["with_in_kind"] for year in YEARS})
     bls_low, bls_high = internet_range(components["bls"]["years"])
+    internet_means = (
+        rf"Across the seven target years, we estimate mean home internet spending of \${low} to \${high} "
+        rf"per unit in our band, against \${bls_low} to \${bls_high} in BLS's band"
+    )
+    internet_rows = (
+        f'We use the one that holds equal dollars across tenures: "OOP Internet" through {YEARS[-2]} '
+        f'and "Total Internet Share" in {YEARS[-1]}'
+    )
+    bound = f"{BLS_IDENTITY_TOLERANCE_DOLLARS:.5f}"
+    identities = (
+        rf"BLS's published shares, thresholds and tenure shares satisfy both identities within \${bound} "
+        f"in every year from {YEARS[0]} to {YEARS[-1]}"
+    )
     return {
         "items": items,
         "benefits": [
-            (low, rf"home internet of \${low} to \${high} per unit"),
-            (high, rf"\${high} per unit across the seven thresholds"),
-            (bls_low, rf"against \${bls_low} to \${bls_high} in BLS's band"),
-            (bls_high, rf"\${bls_high} in BLS's band"),
+            ("FCSUti", "BLS adds home internet service expenditures to FCSUti, outside shelter and utilities"),
+            (str(INTERNET_UCC), f"We sum each unit's MTBI records under UCC {INTERNET_UCC}, computer information services"),
+            ("four", "and multiply the three-month total by four, as we do for every component"),
+            *((value, internet_means) for value in (low, high, bls_low, bls_high)),
+        ],
+        "published-run": [
+            ("remove", "we start from each unit's FMLI summaries. From them, we remove rent and meals received "
+                       "as pay, other lodging, and vacation homes' mortgage principal and utilities"),
+        ],
+        "terms": [
+            (YEARS[-2], internet_rows),
+            (YEARS[-1], internet_rows),
+            ("subtract", "We treat that row as including broadband subsidies and subtract them to recover home internet spending"),
+            ("less", "With the Other share kept separate, we read BLS's home internet share for a tenure as that "
+                     "row less the tenure's own broadband row"),
+            ("add", "For broadband subsidies, we use each tenure's own mean on both sides. On each side, we therefore "
+                    "add the band's mean broadband subsidy less the tenure's own to the home internet term"),
+            *((value, identities) for value in (bound, YEARS[0], YEARS[-1])),
         ],
         "band": [
             ("47", "an inclusive 47th–53rd percentile band"),
-            ("53", "47th–53rd percentile band from the midpoint"),
+            ("53", "an inclusive 47th–53rd percentile band from the midpoint"),
             (str(ANCHOR_SHARE), f"formula of @sec-national with $s={ANCHOR_SHARE}$"),
         ],
         "national": [
             ("47", "survey-weighted 47th–53rd percentile band"),
-            ("53", "47th–53rd percentile band of reference-unit FCSUti"),
+            ("53", "survey-weighted 47th–53rd percentile band of reference-unit FCSUti"),
             ("1.2", r"B_{T,h}=s\left(1.2\,\overline{FCSUti}_{E}"),
-            ("1.2", "The multiplier of 1.2 allows for other basic goods and services"),
-            (str(ANCHOR_SHARE), f"The corrected series sets $s$ at {ANCHOR_SHARE}"),
+            ("1.2", "BLS multiplies the pooled FCSUti mean by 1.2 to allow for other basic goods and services"),
+            (str(ANCHOR_SHARE), f"BLS sets $s$ at {ANCHOR_SHARE} in the corrected series"),
         ],
     }

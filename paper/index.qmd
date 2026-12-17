@@ -5,7 +5,7 @@ author:
     affiliations:
       - name: PolicyEngine
     email: max@policyengine.org
-date: 2026-12-13
+date: 2026-12-16
 date-format: long
 bibliography: ../bibliography/references.bib
 format:
@@ -29,62 +29,68 @@ abstract: |
   Supplemental Poverty Measure (SPM) thresholds but has not published its
   code. We rebuild its 2019–2025 thresholds from public Consumer Expenditure
   (CE) Interview files. We apply BLS's written food, shelter and utilities
-  definitions to the CE's item-level expenditure records, apart from
-  restaurant alcohol, which the Interview has counted with meals out since
-  April 2023. We take clothing from the CE's apparel summary, which leaves
-  out some items BLS's 2021 definitions paper counts as apparel. We add home
-  internet and impute the five in-kind benefits BLS adds to spending. Our
-  thresholds come within −2.14 to +1.44 percent of BLS's published
-  thresholds across all 21 tenure-years, with a mean absolute deviation of
-  0.80 percent. We separate what BLS documents from what we read into its
-  documents or assume, and we rerun the thresholds under each alternative
-  the files allow.
+  definitions to the CE's item-level expenditure records. Where BLS's sources
+  differ on renters' utilities, we count them at the current residence
+  alone. We take clothing from the CE's apparel summary, which omits some
+  items BLS's 2021 definitions paper counts as apparel. CE respondents have
+  reported restaurant alcohol within meals out since April 2023, so our food
+  away from home includes it. We add home internet and impute the five
+  in-kind benefits BLS adds to spending. Across all 21 tenure-years, our
+  thresholds range from 2.14 percent below BLS's published thresholds to 1.44
+  percent above them, with a mean absolute deviation of 0.80 percent. We
+  separate what BLS documents from what we read into its documents or
+  assume, and we rerun the thresholds under alternatives to many of those
+  choices.
 ---
 
 # Introduction {#sec-intro}
 
 We rebuild the Supplemental Poverty Measure (SPM) thresholds of the Bureau
 of Labor Statistics (BLS) for 2019 through 2025 from public Consumer
-Expenditure (CE) Interview files. Our thresholds come within −2.14 to +1.44
-percent of the ones BLS publishes across all 21 tenure-years, with a mean
-absolute deviation of 0.80 percent. They run above BLS's in 8 of the 21
-cells, and the mean signed gap is −0.37 percent.
+Expenditure (CE) Interview files. Across all 21 tenure-years, our thresholds
+range from 2.14 percent below the ones BLS publishes to 1.44 percent above
+them, with a mean absolute deviation of 0.80 percent. Ours exceed BLS's in
+8 of the 21 cells and trail them by 0.37 percent on average.
 
 We build food, shelter and utilities from each consumer unit's item-level
 expenditure records and apply the definitions BLS's public papers give for
-them. Two parts of our build fall outside those definitions. We take
-clothing from the CE's apparel summary, which leaves out some of the codes
-that Garner and Munoz [-@garner2021, fn. 1] count, and from April 2023 the
-Interview counts restaurant alcohol with meals out, so no run can remove
-it. Following BLS's methods page, we add home internet and impute the
-five in-kind benefits BLS adds to spending, from the Current Population
+them. In three places, we depart from one of those papers. Garner
+and Munoz [-@garner2021, fn. 1] count renters' utilities at every property
+but a rented vacation home, while Garner [-@garner2020, slide 40] lists
+shelter and utilities for the primary residence only. We follow the slide.
+We take clothing from the apparel summary in the CE's family-level (FMLI)
+file, which omits some of the codes Garner and Munoz count. Since April
+2023, CE respondents have reported restaurant alcohol within meals out, and
+the public files hold no separate amount, so our food away from home
+includes it. Following BLS's methods page, we add home internet and impute
+the five in-kind benefits BLS adds to spending, from the Current Population
 Survey Annual Social and Economic Supplement (CPS ASEC) and program data.
 
-Out-of-pocket spending on its own falls short of BLS's thresholds in every
-cell, by 4.17 to 7.28 percent. When we add home internet, our thresholds
-rise by 1.84 to 3.24 percent, and when we then add the imputed benefits,
-they rise by a further 2.02 to 4.40 percent.
+With out-of-pocket spending alone, our thresholds fall short of BLS's in
+every cell, by 4.17 to 7.28 percent. When we add home internet, our
+thresholds rise by 1.84 to 3.24 percent, and when we then add the imputed
+benefits, they rise by a further 2.02 to 4.40 percent.
 
-A second run applies the exclusions BLS's public papers define to the CE's
-family-level summaries instead of its item records. Its thresholds exceed
-BLS's in all 21 cells, by 0.45 to 2.76 percent, with a mean absolute
-deviation of 1.29 percent. Its clothing, like the main run's, comes from the
-apparel summary, which leaves out some of what Garner and Munoz count as
-apparel.
-Between the two runs sit our readings of which property a record belongs
-to and our sample assumptions, and together they lower every threshold by
-0.84 to 3.95 points of BLS's threshold.
+In a second run, the published-definitions run, we apply the exclusions
+BLS's public papers define to the CE's family-level summaries instead of
+its item records. FMLI holds no home-equity summary, so we take home equity
+from the item records. We again take clothing from FMLI's apparel summary,
+which omits some of what Garner and Munoz count as apparel. This run's
+thresholds exceed BLS's in all 21 cells, by 0.45 to 2.76 percent, with a
+mean absolute deviation of 1.29 percent. When we then remove cross-tenure
+items, keep shelter and utilities for the current residence alone and move
+to our sample, we lower every threshold by 0.84 to 3.95 points of BLS's
+threshold.
 
-BLS's documents leave several choices open, and @tbl-documented separates
-what BLS documents from what we read into its documents and what we assume.
-We rerun the thresholds under each alternative the files let us build,
-including the reversal of each exclusion BLS documents. One
-alternative at a time, the largest shift reaches 3.10 points of BLS's
-threshold: when we keep other lodging, which BLS documents as excluded, the
-2020 threshold for owners without mortgages rises by that much. For the
-same tenure, the 2024 threshold falls by 3.09 points when we apply the 80
-percent food rule to every quarter of the 2024 and 2025 pools, and the 2020
-threshold rises by 2.32 points when we exclude rent-free units.
+BLS's documents leave several choices open. @tbl-documented separates what
+BLS documents from what we read into its documents and what we assume. We
+vary one choice at a time, including the reversal of each exclusion BLS
+documents. We estimate the largest shift when we keep other lodging, which
+BLS documents as excluded: the 2020 threshold for owners without mortgages
+rises by 3.10 points of BLS's threshold. For the same tenure, the 2024
+threshold falls by 3.09 points when we apply the 80 percent food rule to
+every quarter of the 2024 and 2025 pools. The tenure's 2020 threshold rises
+by 2.32 points when we exclude rent-free units.
 
 # How BLS builds the thresholds {#sec-production}
 
@@ -92,78 +98,81 @@ threshold rises by 2.32 points when we exclude rent-free units.
 
 BLS estimates a national threshold for a reference unit of two adults and
 two children in each of three housing tenures: owners with a mortgage,
-owners without one, and renters [@blsspmhome]. Under the method the SPM
-Interagency Technical Working Group approved in September 2020, which BLS
-introduced in 2021 and applies from a revised set of 2019 thresholds
-onward, BLS pools five years of CE Interview quarters for target year $T$,
-from $(T-5)$Q2 through $T$Q1 [@burnsfox2021; @blsspmhome].
+owners without one, and renters [@blsspmhome]. The SPM Interagency
+Technical Working Group approved the method we describe here in September
+2020. BLS introduced it in 2021 and applies it from a revised set of 2019
+thresholds onward [@burnsfox2021; @blsspmhome]. For target year $T$, BLS pools five years of
+CE Interview quarters, from $(T-5)$Q2 through $T$Q1 [@blsspmhome].
 
 BLS sums each consumer unit's spending on food, clothing, shelter,
 utilities, telephone and internet (FCSUti) for units with any number of
 children [@blsspmhome]. Owners' shelter includes mortgage principal
-payments [@blsspmthresholdsxlsx, fn. 2; @garner2021, fn. 1]. Before it estimates the
-thresholds, BLS adds the value of five in-kind benefits to each unit's
-out-of-pocket spending: school lunches; the Special Supplemental Nutrition
-Program for Women, Infants, and Children (WIC); the Low Income Home Energy
-Assistance Program (LIHEAP); broadband subsidies; and rental assistance
-[@blsspmhome]. It adds no benefits from the Supplemental Nutrition
-Assistance Program (SNAP): because SNAP benefits arrive by electronic
-benefit transfer (EBT), BLS assumes that households use them like cash or
-credit to buy food, so reported food spending already includes them
-[@blsspmhome]. For the same reason, BLS adds WIC only
-where a state has not fully implemented WIC EBT [@blsspmhome]. BLS includes
-broadband subsidies in its 2023–2025 thresholds [@blsspmthresholdsxlsx].
+payments [@blsspmthresholdsxlsx, fn. 2; @garner2021, fn. 1]. Before it
+estimates the thresholds, BLS adds the value of five in-kind benefits to
+each unit's out-of-pocket spending: school lunches; the Special
+Supplemental Nutrition Program for Women, Infants, and Children (WIC); the
+Low Income Home Energy Assistance Program (LIHEAP); broadband subsidies;
+and rental assistance [@blsspmhome]. BLS includes broadband subsidies in
+its 2023–2025 thresholds [@blsspmthresholdsxlsx].
+
+Households receive Supplemental Nutrition Assistance Program (SNAP)
+benefits by electronic benefit transfer (EBT). BLS assumes that households
+use them like cash or credit to buy food, so reported food spending already
+includes them, and BLS adds no SNAP benefits [@blsspmhome]. For the same
+reason, BLS adds WIC only where a state has not fully implemented WIC EBT
+[@blsspmhome].
 
 BLS scales each unit's spending to the reference unit with the
-three-parameter equivalence scale [@betson1996; @garner2021] and carries it
-to threshold-year dollars with a composite FCSUti price index, which it
-processes as an annual average [@blsspmhome]. Let $E$ denote the pooled,
-survey-weighted 47th–53rd percentile band of reference-unit FCSUti across
-all tenures, and $SU$ shelter and utilities without telephone or internet.
-For tenure $h$, BLS sets the threshold at
+three-parameter equivalence scale [@betson1996; @garner2021]. It carries
+spending to threshold-year dollars with a composite FCSUti price index,
+which it processes as an annual average [@blsspmhome]. Let $E$ denote the
+pooled, survey-weighted 47th–53rd percentile band of reference-unit FCSUti
+across all tenures, and $SU$ shelter and utilities without telephone or
+internet. For tenure $h$, BLS sets the threshold at
 
 $$
 B_{T,h}=s\left(1.2\,\overline{FCSUti}_{E}
 -\overline{SU}_{E}+\overline{SU}_{E,h}\right).
 $$
 
-The multiplier of 1.2 allows for other basic goods and services, and the
-tenure's own shelter-and-utilities mean in place of the pooled one sets
-the three thresholds apart. BLS reissued its 2019–2024 thresholds in July
-2026, and its methods page says the reissued thresholds incorporate
-refinements to the estimation and corrections to its computer code
-[@blsspmhome; @bls2026corrected]. The corrected series sets $s$ at 0.82,
-where the earlier series used 0.83 [@blsspmhome; @creamer2026revising]. We
-compare our thresholds with that corrected series, including its revised
-2019 set, and with the 2025 thresholds BLS published in August 2026
-[@bls2026corrected; @bls2025thresholds].
+BLS multiplies the pooled FCSUti mean by 1.2 to allow for other basic goods
+and services. It then replaces the pooled shelter-and-utilities mean with
+each tenure's own mean to set the three thresholds apart. BLS reissued its
+2019–2024 thresholds in July 2026, and its methods page says the reissued
+thresholds incorporate refinements to the estimation and corrections to its
+computer code [@blsspmhome; @bls2026corrected]. BLS sets $s$ at 0.82 in the
+corrected series, where it used 0.83 in the earlier series [@blsspmhome;
+@creamer2026revising]. We compare our thresholds with that corrected
+series, including its revised 2019 set, and with the 2025 thresholds BLS
+published in August 2026 [@bls2026corrected; @bls2025thresholds].
 
 ## What BLS's definitions count {#sec-definitions}
 
-Garner and Munoz [-@garner2021, fn. 1] define the items. They restrict
-shelter to the consumer unit's primary residence and count owners'
-utilities for the primary residence only and renters' utilities for every
-property but a rented vacation home. They leave rent received as pay out of
-renters' shelter and meals received as pay out of food, and they count no
-alcoholic beverages. They count as clothing "all the goods and services identified
-as 'apparel' by the CE Division" and name no variable or item code.
+Garner and Munoz [-@garner2021, fn. 1] restrict shelter to the consumer
+unit's primary residence. They count owners' utilities for the primary
+residence only and renters' utilities for every property but a rented
+vacation home. They leave rent received as pay out of renters' shelter and
+meals received as pay out of food, and they count no alcoholic beverages.
+They count as clothing "all the goods and services identified as 'apparel'
+by the CE Division" and name no variable or item code.
 
 Slide 40 of Garner [-@garner2020], from a 2020 expert meeting on changes
-under consideration for 2021, lists four exclusions as already incorporated:
-home-equity loans and lines of credit, vacation homes' shelter and
-utilities, other lodging such as housing away at school, and food or rent
-received as pay. The same slide marks eight additional refinements, from
-floor repair and replacement to clothing storage, and no public BLS source
-we found says BLS adopted them.
+under consideration for 2021, lists four exclusions as already
+incorporated: home-equity loans and lines of credit, vacation homes'
+shelter and utilities, other lodging such as housing away at school, and
+food or rent received as pay. The slide lists shelter and utilities for the
+primary residence only. It also marks eight additional refinements, from
+floor repair and replacement to clothing storage. No public BLS source we
+found says BLS adopted them.
 
-BLS's methods page says the CE Interview has asked about food and nonfood
-groceries together since April 2023, and that for its 2024 and 2025
-thresholds BLS derives food at home as 80 percent of item code 790210,
-total grocery purchases [@blsspmhome]. The CE's errata apply the same 80
-percent to the public files of 2023Q2 through 2024Q1 [@blspumderrata2023food].
-The methods page names neither the quarters the rule covers nor item code
-190904, food the unit prepares on trips, which the CE's own
-food-at-home summary includes [@cepumddictionary].
+BLS's methods page says that since April 2023 the CE Interview has asked
+about food and nonfood groceries together. It says that for its 2024 and
+2025 thresholds, BLS derives food at home as 80 percent of item code
+790210, total grocery purchases [@blsspmhome]. In its CE errata, BLS
+applies the same 80 percent to the public files of 2023Q2 through 2024Q1
+[@blspumderrata2023food]. The methods page names neither the quarters the
+rule covers nor item code 190904, food the unit prepares on trips, which
+the CE's own food-at-home summary includes [@cepumddictionary].
 
 Schild [-@schild2023] describes the units BLS leaves out of its sample:
 units in student housing, units that occupy their homes without paying
@@ -191,31 +200,31 @@ e(A,C)=
 \end{cases}
 $$
 
-Census sets the two-adult, no-child case at 1.41 [@spmtechnical] and
-assigns adults and children to composition roles under its resource-unit
-definition, so age counts alone do not fix those roles. For example, one
+Census sets the two-adult, no-child case at 1.41 [@spmtechnical]. It
+assigns members to adult and child roles under its resource-unit
+definition, so age alone does not fix a member's role. For example, one
 adult with two children has $q(1,2)=2.3^{0.7}/3^{0.7}$, while $q(2,2)=1$.
-Writing the housing portion of the threshold as share $a_{T,h}$ and the
-local relative housing-cost index as $g$, Census computes
+Let $a_{T,h}$ denote the housing share of the threshold and $g$ the local
+relative housing-cost index. Census computes
 
 $$
 B_{T,h}^{\mathrm{unit}}
 =B_{T,h}\,q(A,C)\left[(1-a_{T,h})+a_{T,h}g\right].
 $$
 
-The index $g$ adjusts only the housing portion. A unit whose resources fall
-below the result is in SPM poverty; a unit at the threshold is not. Census
-groups counties into metropolitan statistical areas and its residual
-metropolitan and nonmetropolitan areas for the index [@spmtechnical], and
-@tbl-current-release gives the published 2025 inputs
+Census applies the index $g$ only to the housing portion. It counts a unit
+as poor under the SPM only if the unit's resources fall below the result.
+Census groups counties into metropolitan statistical areas and its
+residual metropolitan and nonmetropolitan areas for the index
+[@spmtechnical], and @tbl-current-release gives the published 2025 inputs
 [@bls2025thresholds; @blsspmshares].
 
 ::: {#tbl-current-release}
 {{< include tables/current_release.md >}}
 
 BLS's published 2025 reference-family thresholds and shelter-and-utilities
-shares. We add the shelter and utilities components of BLS's shares workbook
-and leave out telephone and internet.
+shares. For each share, we add the shelter and utilities components of
+BLS's shares workbook and leave out telephone and internet.
 :::
 
 # Building the thresholds from public files {#sec-method}
@@ -229,84 +238,90 @@ unit's expenditures by Universal Classification Code (UCC), the CE's item
 code [@cepumddictionary]. For each target year, we pool the 20 quarters BLS
 pools, so consecutive targets share 16 of their 20 quarters.
 
-Before we apply any rule, we check that each quarter's MTBI records
-reproduce every FMLI summary the rules touch, for every unit, within half a
-cent. Every unit in all 44 quarters reproduces. We then class each shelter,
-utility and repair record by the property the CE's expenditure files say it
-was for: the current home, a former home, a vacation home, another rented
-unit, land or business property, or a property the unit neither owns nor
-rents [@cepumddictionary].
+Before we apply any rule, we sum each unit's MTBI records and compare the
+totals with every FMLI summary the rules touch. In all 44 quarters, the
+totals match the summaries for every unit within half a cent. We then class
+each shelter, utility and repair record by the property the CE's
+expenditure files name for it: the current home, a former home, a vacation
+home, another rented unit, land or business property, or a property the
+unit neither owns nor rents [@cepumddictionary]. We keep records whose
+property reference names no property we can class, and our item-code rules
+still apply to them.
 
-We apply BLS's written definitions to those records. Each record takes at
-most one reason to leave, so no dollar leaves twice:
+We apply BLS's written definitions to those records, and we remove each
+record at most once:
 
-- Meals and rent received as pay leave food and shelter (UCCs 800700 and
-  800710), as Garner and Munoz [-@garner2021] and Garner [-@garner2020]
-  document.
-- Other lodging leaves shelter: lodging on out-of-town trips and housing
-  while at school (UCCs 210210 and 210310) [@garner2020].
-- Vacation homes' shelter, mortgage principal and utilities leave
+- We remove meals and rent received as pay from food and shelter (UCCs
+  800700 and 800710), as Garner and Munoz [-@garner2021] and Garner
+  [-@garner2020] document.
+- We remove other lodging from shelter: lodging on out-of-town trips and
+  housing while at school (UCCs 210210 and 210310) [@garner2020].
+- We remove vacation homes' shelter, mortgage principal and utilities
   [@garner2021; @garner2020].
-- Home-equity loans and lines of credit leave, their interest (UCCs 220313
-  and 880110) and principal (830203 and 880120) [@garner2020].
+- We remove interest (UCCs 220313 and 880110) and principal (UCCs 830203
+  and 880120) on home-equity loans and lines of credit [@garner2020;
+  @cepumddictionary].
 
 We read "primary residence" as the current residence the CE's property
-codes name. Under that reading, records for a home the unit left during the
-reference period leave, and so do records for another rented unit and for
-land or business property.
-We also remove what one tenure reports under another's item codes: owners'
-rent and renter-utility codes, and renters' owned-home codes. We count
-renters' utilities for the current residence only, as owners'. Garner and
-Munoz [-@garner2021, fn. 1] count renters' utilities for every property but
-a rented vacation home, while Garner [-@garner2020, slide 40] lists shelter
-and utilities for the primary residence only.
+codes name. Under that reading, we remove records for a home the unit left
+during the reference period, for another rented unit and for land or
+business property. We also remove what one tenure reports under another's
+item codes: owners' rent and renter-utility codes, and renters' owned-home
+codes. Following Garner [-@garner2020, slide 40], we count renters'
+utilities for the current residence only, as we do owners'. Garner and
+Munoz [-@garner2021, fn. 1] count them for every property but a rented
+vacation home.
 
 Units that occupy their homes without paying rent report most of their
 utilities under two property codes, 42 ("Rented Vacation Property") and 43
-("Property not owned or rented by CU"). We assume both name the unit's own home,
-which departs from the first code's label. A rent-free unit reports a
-utility coded 42 in 710 of the 3,528 rent-free unit-quarters from 2014Q2
-through 2025Q1, and 650 of those 710 report no utility coded 43 or 40
-("Rented sample unit"). Owners and renters report a utility coded 42 in 816
-of 237,938 unit-quarters. Neither the CE's 2015 questionnaire nor its
-dictionary says which code a unit that neither owns nor rents gives its own
-home [@cecapi2015utilities; @cepumddictionary], and some of the records coded
-42 may belong to real vacation homes.
+("Property not owned or rented by CU"). We treat both as the unit's own
+home, although the CE labels code 42 a rented vacation property. From
+2014Q2 through 2025Q1, rent-free units report a utility coded 42 in 710 of
+3,528 unit-quarters. In 650 of those 710, the unit reports no utility coded
+43 or 40 ("Rented sample unit"). Owners and renters report a utility coded
+42 in 816 of 237,938 unit-quarters. Neither the CE's 2015 questionnaire nor
+its dictionary says which code a unit that neither owns nor rents gives its
+own home [@cecapi2015utilities; @cepumddictionary]. Some of the records
+coded 42 may belong to real vacation homes.
 
-For food at home, we keep FMLI's summary through 2024Q1, whose 2023Q2–2024Q1
-files already apply BLS's 80 percent rule. From 2024Q2, when the grocery
-summary replaces it, we write 80 percent of UCC 790210 plus UCC 190904,
-as FMLI's 2023Q2–2024Q1 summary does [@cepumddictionary;
-@blspumderrata2023food]. We carry 190904 at full value after 2024Q1, our
-reading of that summary.
+For food at home, we use FMLI's summary through 2024Q1. For 2023Q2 through
+2024Q1, BLS builds that summary as 80 percent of UCC 790210 plus UCC
+190904 [@cepumddictionary; @blspumderrata2023food]. From 2024Q2, when the
+grocery summary replaces it, we build food at home the same way from the
+item records. We read that formula as continuing after 2024Q1, so we count
+190904 at full value from 2024Q2 as well.
 
-We take clothing from FMLI's apparel summary, an assumption of ours that
-departs from Garner and Munoz [-@garner2021, fn. 1]. The CE's Interview groupings list the item codes
-under "Apparel and services" for each collection year [@cestubs], and the
-apparel summary leaves some of them out in every quarter we read. Through
-2021Q1 it leaves out men's, boys' and women's shirts and sweaters (UCCs
-360420, 370125 and 380315). From 2021Q2 it sums three UCCs alone and leaves
-out men's suits (UCC 360110) and the ten codes the groupings list under
-"Other apparel products and services", among them watches, jewelry and
-clothing storage.
+We take clothing from FMLI's apparel summary. The CE's Interview groupings
+list the item codes under "Apparel and services" for each collection year
+[@cestubs], and in every quarter we read, the apparel summary omits some of
+them. Through 2021Q1, it omits men's, boys' and women's shirts and sweaters
+(UCCs 360420, 370125 and 380315). From 2021Q2, the summary holds three UCCs
+alone. It omits men's suits (UCC 360110) and the ten codes the groupings
+list under "Other apparel products and services", among them watches,
+jewelry and clothing storage. Five of the eight refinements on Garner's
+slide 40 fall among those ten. The CE's dictionary ends men's suits at
+2021Q1 and its 2022–2024 groupings omit them, but the item records hold
+them through 2025Q1 [@cepumddictionary; @cestubs]. We read 2025Q1 with the
+2024 groupings, the latest BLS publishes. Garner and Munoz
+[-@garner2021, fn. 1] count all the CE's apparel, so here we depart from
+their definition.
 
-From 2023Q2, food away from home includes restaurant
-alcohol (UCC 790400), because the Interview asks about dining out with
-alcohol included and the files carry no separate amount [@ceimprovements]. Those
-quarters make up 4 of the 20 behind the 2024 thresholds and 8 of the 20
-behind the 2025 thresholds.
+From 2023Q2, our food away from home includes restaurant alcohol (UCC
+790400). CE respondents report dining out with alcohol included, and the
+files hold no separate amount [@ceimprovements]. Those quarters make up 4
+of the 20 behind the 2024 thresholds and 8 of the 20 behind the 2025
+thresholds.
 
 ## Estimation sample {#sec-sample}
 
 We count adults and children from the CE's member file. We count reference
-persons, spouses and unmarried partners as adults at any age, every other
-member under 18 as a child, and a member with no age as an adult, an
-assumption of ours. We leave out student housing and owners who
-do not report mortgage status, as Schild [-@schild2023] describes, and no
-unit in these files reports the latter. We include rent-free units with
-owners without mortgages, the group that holds them in the Census Bureau's
-SPM tables [@p60-290, Table 4]. That departs from the sample Schild
-[-@schild2023] describes.
+persons, spouses and unmarried partners as adults at any age, and every
+other member under 18 as a child. We assume that a member with no age is
+an adult. Of the three groups Schild [-@schild2023] describes, we leave out
+units in student housing (tenure code 6) and owners with tenure code 3,
+which marks mortgage status as not reported. No unit in these files has tenure code 3. Unlike Schild's
+sample, ours includes rent-free units. We group them with owners without
+mortgages, as the Census Bureau does in its SPM tables [@p60-290, Table 4].
 
 ## Home internet and the five imputed benefits {#sec-benefits}
 
@@ -314,51 +329,54 @@ BLS adds home internet service expenditures to FCSUti, outside shelter and
 utilities [@blsspmhome], and names no item code for them. We sum each
 unit's MTBI records under UCC 690114, computer information services
 [@cepumddictionary], and multiply the three-month total by four, as we do
-for every component. In our band, we estimate home internet of \$527 to
-\$889 per unit across the seven thresholds, against \$547 to \$878 in BLS's
-band.
+for every component. Across the seven target years, we estimate mean home
+internet spending of \$527 to \$889 per unit in our band, against \$547 to
+\$878 in BLS's band.
 
-We follow BLS's methods page in imputing the five benefits [@blsspmhome],
-and Appendix C sets out where our models depart from it. We fit weighted logistic regressions on CPS ASEC households
-to assign participation in school lunch, WIC, LIHEAP and broadband
-subsidies to CE units [@cpsasec], value school lunch and WIC from Census
-and program data, and assign LIHEAP and broadband amounts by predictive
-mean matching. We impute rental assistance as the gap between a market rent drawn from a
-censored model of CE renters' rents and the rent the unit pays. We draw
-five implicates, each with fresh model parameters [@rubin1987], and add no
-WIC from reference year 2020, an assumption of ours. Appendix C sets out
-the models. We add every benefit to FCSUti, and LIHEAP and rental
-assistance to shelter and utilities as well. We add the benefits before we
-estimate the thresholds, so they can change which units fall in the
-percentile band, and a tenure's threshold can fall when we add a benefit
-although no unit's spending falls.
+We follow BLS's methods page in imputing the five benefits [@blsspmhome].
+We fit weighted logistic regressions on CPS ASEC households to assign
+participation in school lunch, WIC, LIHEAP and broadband subsidies to CE
+units [@cpsasec]. We value school lunch and WIC from Census and program
+data and assign LIHEAP and broadband amounts by predictive mean matching.
+We impute rental assistance as the gap between a market rent, drawn from a
+censored model of CE renters' rents, and the rent the unit pays. We draw
+five implicates, each with fresh model parameters [@rubin1987]. From
+reference year 2020, the year of the statutory deadline for statewide WIC
+EBT, we add no WIC in any state. Appendix C sets out the models and where
+they differ from BLS's.
+
+We add every benefit to FCSUti, and LIHEAP and rental assistance to shelter
+and utilities as well. We add the benefits before we rank units, so the
+units in the percentile band can differ with and without them. A tenure's
+threshold can therefore fall when we add a benefit, although no unit's
+spending falls.
 
 ## Prices, pooling and the percentile band {#sec-band}
 
 We carry each unit's spending and benefits to threshold-year dollars with
 BLS's published annual FCSUti index [@blsspmhome; @blsspmthresholdsxlsx].
-Each interview takes the index of its collection year, our reading, since
-BLS names no index year for any quarter. We scale each unit to the
-reference unit, rank units of every tenure together, and take an inclusive
-47th–53rd percentile band from the midpoint of the weighted cumulative
-distribution, a convention of ours, since BLS publishes none. We then
-apply the formula of @sec-national with $s=0.82$.
+BLS names no index year for any quarter, so we give each interview the
+index of its collection year. We scale each unit to the reference unit and
+rank units of every tenure together. BLS publishes no percentile
+convention, so we take an inclusive 47th–53rd percentile band from the
+midpoint of the weighted cumulative distribution. We then apply the
+formula of @sec-national with $s=0.82$.
 
 ## What BLS documents and what we assume {#sec-documented}
 
 @tbl-documented lists each rule of the main run with its source, and we
-sort the rules into five classes. We call a rule documented when a public
-BLS or Census source states it, and our reading when we apply a source that
-leaves room. We call it our assumption when we fill a step no source
-settles or depart from a source. A data limit marks a source the files do
-not let us apply, and a construction step marks one any build needs and no
-source specifies.
+sort the rules into five classes. We class a rule as documented when a
+public BLS or Census source states it, and as our reading when we apply a
+source that leaves room. We class it as our assumption when we fill a step
+no source settles or depart from a source. We class it as a data limit
+when the files do not let us apply a source, and as a construction step
+when any build needs it and no source specifies it.
 
 ::: {#tbl-documented}
 {{< include tables/documented.md >}}
 
-What BLS documents and what we assume. For each rule, we give the main run's
-treatment, whose rule it is, the public source and the alternative we test.
+What BLS documents and what we assume. For each rule, we list the main
+run's treatment, its class, the public source and the alternative we test.
 @tbl-alternatives reports each alternative's effect.
 :::
 
@@ -366,126 +384,135 @@ treatment, whose rule it is, the public source and the alternative we test.
 
 ## The main run {#sec-main}
 
-Our main run comes within −2.14 to +1.44 percent of BLS's published
-thresholds across the 21 tenure-years, with a mean absolute deviation of
-0.80 percent (@tbl-main-levels). Our renter thresholds exceed BLS's in
-every year, by 0.15 to 1.44 percent, and our thresholds for owners with a
-mortgage trail BLS's in every year, by 0.16 to 0.79 percent. For owners
-without mortgages, ours fall short of BLS's by 0.68 to 2.14 percent in six
-years and exceed it by 0.43 percent in 2023. In 2025 we estimate thresholds
-of \$41,835 for renters, \$41,257 for owners with a mortgage and \$34,094
-for owners without one, against BLS's \$41,701, \$41,323 and \$34,326.
+Across the 21 tenure-years, our main run's thresholds range from 2.14
+percent below BLS's published thresholds to 1.44 percent above them, with a
+mean absolute deviation of 0.80 percent (@tbl-main-levels). Our renter
+thresholds exceed BLS's in every year, by 0.15 to 1.44 percent. Our
+thresholds for owners with a mortgage trail BLS's in every year, by 0.16 to
+0.79 percent. For owners without mortgages, ours fall short of BLS's by
+0.68 to 2.14 percent in six years and exceed BLS's by 0.43 percent in 2023.
+For example, in 2025 we estimate thresholds of \$41,835 for renters,
+\$41,257 for owners with a mortgage and \$34,094 for owners without one,
+against BLS's \$41,701, \$41,323 and \$34,326.
 
 ::: {#tbl-main-levels}
 {{< include tables/main_levels.md >}}
 
-Our main run's thresholds against BLS's published thresholds. We give our
-threshold with home internet and the five imputed benefits, the mean of five
-implicates, and BLS's, in dollars for the reference family. We then give the
-signed gap from BLS's threshold in percent at three stages: out-of-pocket
-spending, with home internet, and with home internet and the benefits.
+Our main run's thresholds against BLS's published thresholds. For the
+reference family, we show our threshold with home internet and the five
+imputed benefits, as the mean of five implicates, beside BLS's, in dollars.
+We then show the signed gap from BLS's threshold in percent at three
+stages: out-of-pocket spending alone, with home internet, and with home
+internet and the benefits.
 :::
 
-Every cell rises at each stage. Out-of-pocket spending on its own falls
-short of BLS's thresholds by 4.17 to 7.28 percent. When we add home
-internet, our thresholds rise by 1.84 to 3.24 percent of the stage before
-and still fall short by 1.86 to 5.18 percent. When we add the imputed
-benefits, they rise by a further 2.02 to 4.40 percent. Across the five implicates, each threshold's
-standard deviation runs from 0.07 to 0.68 points of BLS's threshold.
+With out-of-pocket spending alone, our thresholds fall short of BLS's by
+4.17 to 7.28 percent. When we add home internet, our thresholds rise by
+1.84 to 3.24 percent of the stage before and still fall short by 1.86 to
+5.18 percent. When we add the imputed benefits, they rise by a further 2.02
+to 4.40 percent. Across the five implicates, we estimate standard
+deviations of 0.07 to 0.68 points of BLS's threshold.
 
 ## The published-definitions run {#sec-published-run}
 
-The published-definitions run exceeds BLS's thresholds in all 21 cells, by
-0.45 to 2.76 percent, with a mean absolute deviation of 1.29 percent
-(@tbl-definitions). From each unit's family-file summaries, it removes rent
-and meals received as pay, other lodging, and vacation homes' mortgage
-principal and utilities, and it removes home-equity interest and principal.
-It keeps the CE's own counts of adults and children and leaves rent-free
-units out, the sample Schild [-@schild2023] describes. It adds home
-internet and the five imputed benefits and uses the main run's price index
-and percentile band.
+Under the published definitions, our thresholds exceed BLS's in all 21
+cells, by 0.45 to 2.76 percent, with a mean absolute deviation of 1.29
+percent (@tbl-definitions). In this run, we start from each unit's FMLI
+summaries. From them, we remove rent and meals received as pay, other
+lodging, and vacation homes' mortgage principal and utilities. FMLI holds
+no home-equity summary, so we take home-equity interest and principal from
+the item records and remove them as well. We use FMLI's counts of adults
+and children and, following Schild [-@schild2023], leave rent-free units
+out. We add home internet and the five imputed benefits and use the main
+run's price index and percentile band.
+
+In this run, we depart from Garner and Munoz [-@garner2021, fn. 1] in
+three ways. We take clothing from FMLI's apparel summary, which omits some
+of what they count as apparel. From 2023Q2, our food away from home
+includes restaurant alcohol, which they do not count. FMLI's summaries
+carry no property code, so we keep the shelter they hold on former homes,
+other rented units and land or business property, and the utilities owners
+report for such property under renters' item codes. FMLI's vacation-home
+utility summaries omit coal, wood and other fuels (UCCs 250913 and 250914),
+so we also keep those fuels for vacation homes.
 
 ::: {#tbl-definitions}
 {{< include tables/definitions_comparison.md >}}
 
-Signed gap from BLS's published thresholds in percent, with home internet and
-the five imputed benefits: the published-definitions run, then the main run.
-Both runs take clothing from FMLI's apparel summary, which leaves out some of
-what Garner and Munoz count as apparel.
+Signed gap from BLS's published thresholds in percent, with home internet
+and the five imputed benefits, first under the published definitions and
+then in the main run. In both runs, we take clothing from FMLI's apparel
+summary, which omits some of what Garner and Munoz count as apparel.
 :::
 
-The run departs from Garner and Munoz [-@garner2021, fn. 1] in three ways.
-Its clothing is FMLI's apparel summary, which leaves out codes the CE
-groups under apparel. From 2023Q2 its food away from home includes
-restaurant alcohol, which the footnote leaves out. And since FMLI's
-summaries carry no property code, the run keeps whatever shelter they hold
-on former homes, other rented units and land or business property, and the
-utilities owners report for such property.
-
-Without home internet or the benefits, the published-definitions run falls
-short of BLS by 2.79 to 4.84 percent in every cell. Between it and the main
-run, we take three steps: we remove cross-tenure items, keep the current
-residence alone, and move to the member-file sample with rent-free units.
-Together they lower every threshold by 0.84 to 3.95 points of BLS's
-threshold. When we then write food at home ourselves from 2024Q2, no
-threshold moves by more than 0.04 percent. Appendix A follows each step.
+Without home internet or the benefits, our published-definitions
+thresholds fall short of BLS's by 2.79 to 4.84 percent in every cell. Here
+too we take clothing from FMLI's apparel summary, which omits some of what
+Garner and Munoz count as apparel. From this run to the main run, we take
+three joint steps: we remove cross-tenure items, keep shelter and utilities
+for the current residence alone, and move to the member-file sample with
+rent-free units. When we take all three, we lower every threshold by 0.84
+to 3.95 points of BLS's threshold. When we then build food at home from
+the item records from 2024Q2, thresholds change by −0.02 to +0.04 percent.
+Appendix A sets out each step.
 
 ## What the alternatives change {#sec-alternatives}
 
-One alternative at a time, the largest shift reaches 3.10 points of BLS's
-threshold and exceeds the main run's largest gap of 2.14 percent
-(@tbl-alternatives). When we reverse any of BLS's four documented
-exclusions, every threshold rises: by 0.65 to 3.10 points when we keep
-other lodging, 0.28 to 2.46 for home-equity loans and lines, 0.25 to 1.72
-for vacation homes, and 0.09 to 2.06 for meals and rent received as pay.
+When we vary one choice at a time, we estimate a largest shift of 3.10
+points of BLS's threshold, which exceeds the main run's largest gap of
+2.14 percent (@tbl-alternatives). When we reverse any of BLS's four
+documented exclusions, every threshold rises: by 0.65 to 3.10 points when
+we keep other lodging, 0.28 to 2.46 for home-equity loans and lines, 0.25
+to 1.72 for vacation homes, and 0.09 to 2.06 for meals and rent received as
+pay. When we deflate with a composite of price indexes for food, apparel,
+shelter, fuels and utilities, telephone and internet in place of BLS's
+published FCSUti index, thresholds shift by −0.91 to +0.34 points.
 
 ::: {#tbl-alternatives}
 {{< include tables/alternatives.md >}}
 
-What each tested alternative changes, with home internet and the five imputed
-benefits. For each alternative, we give the cells it covers; the range, mean
-absolute deviation and count above BLS of the changed run's signed gaps; and
-the range of its shift, the changed run's gap less the main run's, in points
-of BLS's threshold. We re-estimate the percentile band under each
-alternative. The two clothing rows marked as on the published-definitions run
-shift that run, whose clothing, like the main run's, comes from FMLI's apparel
-summary and leaves out some of what Garner and Munoz count as apparel.
+What each tested alternative changes, with home internet and the five
+imputed benefits. For each alternative, we give the cells it covers; the
+range, mean absolute deviation and count above BLS of the changed run's
+signed gaps; and the range of its shift in points of BLS's threshold. We
+re-estimate the percentile band under each alternative. We measure each
+shift as the changed run's gap less the main run's, except in the two
+clothing rows on the published-definitions run, where we subtract that
+run's gap. In both baseline runs, we take clothing from FMLI's apparel
+summary, which omits some of what Garner and Munoz count as apparel.
 :::
 
-Among our readings, the food quarters matter most. When we apply the 80
-percent rule to every quarter of the 2024 and 2025 pools, where we keep
-FMLI's food at home before April 2023, those six thresholds fall by 0.96 to
-3.09 points. Thresholds rise by 0.21 to 1.76 points when we turn the
-property-code rules off and by 0.06 to 1.22 when we keep former homes, and
-they shift by −0.01 to +0.89 when we keep other property. No threshold moves
-by more than 0.18 points when we count renters' utilities at every property
-but a vacation home, as Garner and Munoz do, or keep cross-tenure items.
+Among our readings, we estimate the largest shifts when we vary the
+quarters the 80 percent food rule covers. In the main run, the rule covers
+quarters from April 2023 only. When we apply it to every quarter of the
+2024 and 2025 pools, those six thresholds fall by 0.96 to 3.09 points.
+Thresholds rise by 0.21 to 1.76 points when we ignore property codes for
+tenure codes 1–4 and by 0.06 to 1.22 when we keep former homes. They shift
+by −0.01 to +0.89 when we keep other property and by −0.04 to +0.18 when
+we keep cross-tenure items. They shift by −0.03 to +0.06 when we count
+renters' utilities at every property but a rented vacation home, as Garner
+and Munoz do.
 
-Among our assumptions, rent-free units matter most. Thresholds rise by 0.46
-to 2.32 points when we exclude them, as in the sample Schild [-@schild2023]
-describes, and shift by −0.25 to +0.75 points when we count them as
-renters. When we add every code the CE groups under apparel, the main run's
-thresholds rise by 0.56 to 1.93 points and the published-definitions run's
-by 0.42 to 1.85. Thresholds fall by 0.01 to 0.88 points when we drop
-records whose property reference names no property we can class, and move
-by no more than 0.04 when we take the CE's own adult and child counts. When
-we deflate with a composite of price indexes for food, apparel, shelter,
-fuels and utilities, telephone and internet in place of BLS's FCSUti index,
-thresholds shift by −0.91 to +0.34 points.
+Among our assumptions, we estimate the largest shifts when we change how we
+treat rent-free units. Thresholds rise by 0.46 to 2.32 points when we
+exclude them, as in the sample Schild [-@schild2023] describes, and shift
+by −0.25 to +0.75 points when we count them as renters. When we add every
+code the CE's groupings list under apparel that the summary omits, with
+men's suits from 2021Q2, the main run's thresholds rise by 0.56 to 1.93 points. When we make the
+same change in the published-definitions run, where we also take clothing
+from FMLI's apparel summary, its thresholds rise by 0.42 to 1.85 points.
+Thresholds fall by 0.01 to 0.88 points when we drop records whose property
+reference names no property we can class. They shift by −0.04 to +0.04
+points when we use FMLI's adult and child counts.
 
-Under every alternative that moves a cell by more than 0.10 points, the
-threshold for owners without mortgages moves most. Taken together, our
-steps on cross-tenure items, the current residence and the sample lower
-every threshold by 0.84 to 3.95 points (Appendix A). We have not rerun the main run with each interview at
-its reference period's index, with another percentile convention, or with
-other imputation models.
+Whenever we estimate a shift above 0.10 points under an alternative, we
+estimate the largest one for owners without mortgages.
 
 ## Where the remaining gap sits {#sec-terms}
 
 BLS computes each component's share of each threshold from band means and
 publishes the shares, together with each tenure's share of the band
-[@blsspmshares; @bls2025thresholds]. The 2019–2024 shares reproduce the
-thresholds BLS reissued in July 2026. Let $C$ sum the components common to
+[@blsspmshares; @bls2025thresholds]. Let $C$ sum the components common to
 every tenure and $P_h$ denote tenure $h$'s share of the band, so that
 $\overline{FCSUti}_E=\overline{C}_E+\sum_h P_h\,\overline{SU}_{E,h}$. Each
 threshold then satisfies
@@ -496,85 +523,119 @@ $$
 
 and a component's share times $B_{T,h}/s$ gives its band mean in dollars.
 BLS publishes the share of $0.2\,\overline{FCSUti}_E$ as a separate Other
-share. For each component, $s$ times our band mean less BLS's, as a
-percent of BLS's threshold, gives its term in the gap, and the terms sum to
-the gap (@tbl-terms).
+share.
+
+Besides its broadband subsidy row, BLS publishes two internet rows. We use
+the one that holds equal dollars across tenures: "OOP Internet" through
+2024 and "Total Internet Share" in 2025. We treat that row as including
+broadband subsidies and subtract them to recover home internet spending.
+With the Other share kept separate, we read BLS's home internet share for a
+tenure as that row less the tenure's own broadband row. With these
+readings, BLS's published shares, thresholds and tenure shares satisfy both
+identities within \$0.00001 in every year from 2019 to 2025.
+
+For each component, we take $s$ times our band mean less BLS's, as a
+percent of BLS's threshold, as its term in the gap. The terms sum to the
+gap (@tbl-terms). For broadband subsidies, we use each tenure's own
+mean on both sides. On each side, we therefore add the band's mean
+broadband subsidy less the tenure's own to the home internet term.
 
 ::: {#tbl-terms}
 {{< include tables/gap_terms.md >}}
 
 The main run's gap by term, in points of BLS's threshold, across the seven
-thresholds of each tenure. We keep the 0.2 × FCSUti term (Other) separate, as
-BLS publishes it, and the terms sum to the gap in @tbl-main-levels.
+years for each tenure. We keep the 0.2 × FCSUti term (Other) separate, as
+BLS publishes it. For each tenure-year, the terms sum to the gap in
+@tbl-main-levels.
 :::
 
-Our clothing term falls short of BLS's in every cell, by 0.19 to 0.88
-points; when we add every code the CE groups under apparel, the main run's
-thresholds rise by 0.56 to 1.93 points (@sec-alternatives). Our school
-lunch term falls short of BLS's by 0.12 to 0.41 points. For renters, our
-rental-assistance term adds 1.34 points to the gap in 2019 and 0.01 points
-in 2025. We estimate rental assistance of \$1,102 per renter in the band
-for 2019 and \$1,250 for 2025, while BLS's amount rises from \$630 to
-\$1,243. Shelter terms range from −1.32 points for owners without mortgages
-in 2020 to +1.32 points for renters in 2024. We have not identified why
-our clothing and school lunch terms trail BLS's, or what raised BLS's
-rental assistance in 2024 and 2025.
+Our shelter terms range from −1.32 points for owners without mortgages in
+2020 to +1.32 points for renters in 2024. Our clothing spending falls short
+of BLS's in every cell, by 0.19 to 0.88 points of BLS's threshold. When we
+add every code the CE's groupings list under apparel that the summary
+omits, with men's suits from 2021Q2, the main run's thresholds rise by 0.56 to 1.93 points
+(@sec-alternatives). Our school lunch values fall short of BLS's by 0.12 to
+0.41 points. We have not identified why our clothing and school lunch
+terms trail BLS's.
+
+For renters, our rental assistance exceeds BLS's by 1.34 points of BLS's
+threshold in 2019 and 0.01 points in 2025. We estimate rental assistance
+of \$1,102 per renter in the band for 2019 and \$1,250 for 2025, while
+BLS's amount rises from \$630 to \$1,243. We have not identified what
+raised BLS's rental assistance in 2024 and 2025.
 
 # Discussion {#sec-discussion}
 
-BLS's public documents fix the thresholds' structure: the pooling window,
-the band, the formula, the price index, and four exclusions from food,
-shelter and utilities. Where they leave a choice
-open, a single alternative shifts a threshold by up to 3.09 points of BLS's
-threshold, and the largest shifts come from which quarters take the 80
-percent food rule and whether rent-free units enter the sample. Taken
-together, our readings of the primary residence and our sample lower
-thresholds by 0.84 to 3.95 points.
+In its public documents, BLS specifies the thresholds' structure: the
+pooling window, the band, the formula, the price index, and four
+exclusions from food, shelter and utilities. Where BLS leaves a choice open
+and we vary that choice alone, we estimate shifts of up to 3.09 points of
+BLS's threshold. We estimate the largest such shifts when we vary the
+quarters the 80 percent food rule covers and whether rent-free units enter
+the sample. When we remove cross-tenure items, keep the current residence
+alone and move to our sample, we lower thresholds by 0.84 to 3.95 points.
+
+We depart from BLS's written definitions in three places. We count
+renters' utilities at the current residence alone, following Garner's
+slide 40. We take clothing from a summary that omits apparel codes Garner and
+Munoz [-@garner2021, fn. 1] count, and our clothing alternatives add those
+codes back. Since April 2023, CE respondents have reported restaurant
+alcohol within meals out, and the public files hold no separate amount for
+us to remove. We also depart from the sample Schild [-@schild2023]
+describes, since we include rent-free units.
 
 BLS does not say whether it builds the thresholds from internal or
-public-use files. In the public-use files, BLS replaces the highest values
-of rent, mortgage payments and property values with the mean of the
-topcoded values, which keeps means for the whole sample but not for
-subgroups such as a percentile band [@blscepumddisclosure]. From April 2023
-the Interview records restaurant alcohol inside meals out, and we take
-clothing from a summary that leaves out apparel codes Garner and Munoz
-[-@garner2021, fn. 1] count. We test each choice one at a time, apart from
-the path in Appendix A, and we have tested no alternative to the imputation
-models, the percentile convention or the index year of each interview
-quarter.
+public-use files. In the public-use files, BLS replaces values above each
+topcode with the mean of the values it replaces [@blscepumddisclosure].
+BLS notes that a five-quarter release's means for the total sample stay
+the same after that replacement, while means estimated by characteristic,
+such as a percentile band's, can change.
+
+Apart from the joint steps in Appendix A, we vary one choice at a time in
+the threshold comparisons. In those comparisons, we hold the imputation
+models, the percentile convention and the index year of each interview
+quarter fixed. We test alternative rental models separately, on reference
+year 2022 (Appendix C).
 
 # Appendix A: from the CE's summaries to the main run {#sec-path .unnumbered}
 
-Out-of-pocket spending from the CE's own summaries, before home internet
-or benefits, comes within −2.16 to +1.29 percent of BLS's thresholds, with
-a mean absolute deviation of 1.22 percent. The summaries hold items BLS's
-definitions leave out, and those items roughly offset the missing home
-internet and benefits. With both added, the summaries exceed BLS in all 21
-cells, by 2.86 to 7.06 percent (@tbl-path).
+We follow one path from the CE's own summaries to the main run. If we took
+the stages in a different order, we would attribute the joint effect
+differently among them. With
+out-of-pocket spending from the CE's own summaries alone, before home
+internet or benefits, our thresholds range from 2.16 percent below BLS's to
+1.29 percent above them, with a mean absolute deviation of 1.22 percent.
+The summaries hold items BLS's definitions leave out, worth roughly as much
+as the missing home internet and benefits. When we add both, our
+thresholds exceed BLS's in all 21 cells, by 2.86 to 7.06 percent
+(@tbl-path).
 
 ::: {#tbl-path}
 {{< include tables/path.md >}}
 
-One path from the CE's own summaries to the main run. For each stage, we give
-the range, mean absolute deviation and count above BLS of the signed gaps
-across the 21 tenure-years, and the stage's effect on our thresholds in
-percent of the stage before. Every stage takes clothing from FMLI's apparel
-summary, which leaves out some of what Garner and Munoz count as apparel.
+One path from the CE's own summaries to the main run. For each stage, we
+give the range, mean absolute deviation and count above BLS of the signed
+gaps across the 21 tenure-years, and the stage's effect on our thresholds
+in percent of the stage before. At every stage, we take clothing from
+FMLI's apparel summary, which omits some of what Garner and Munoz count as
+apparel.
 :::
 
-From there, we remove spending at each stage, and we give each effect as a
-percent of the stage before. Thresholds fall by 1.43 to 4.09 percent when we
-apply BLS's written definitions for pay, other lodging and vacation homes,
-and by 0.23 to 1.85 percent when we remove home equity. That stage yields
-the published-definitions run, whose clothing, like the main run's, comes
-from FMLI's apparel summary and leaves out some of what Garner and Munoz
-count as apparel. Thresholds then fall by 0.06 to 1.23 percent
-when we remove cross-tenure items, by 0.20 to 1.35 percent when we keep the
-current residence alone, and by 0.41 to 2.40 percent when we move to the
-member-file sample with rent-free units. When we write food at home
-ourselves from 2024Q2, they move by −0.02 to +0.04 percent, and that stage
-yields the main run.
-In a different order, the stages would split the joint effect differently.
+From there, we remove spending at each stage and give each effect as a
+percent of the stage before. Thresholds fall by 1.43 to 4.09 percent when
+we apply BLS's written definitions for pay, other lodging and vacation
+homes, and by 0.23 to 1.85 percent when we remove home equity. After those
+two stages, we reach the published-definitions run, with clothing from
+FMLI's apparel summary, which omits some of what Garner and Munoz count as
+apparel. Thresholds then fall by 0.06 to 1.23 percent when we remove
+cross-tenure items, by 0.20 to 1.35 percent when we keep shelter and
+utilities for the current residence alone, and by 0.41 to 2.40 percent
+when we move to the member-file sample with rent-free units. Through the
+cross-tenure stage, we count renters' utilities at every property but a
+rented vacation home, and at the current-residence stage we restrict them
+to the current residence. When we build food at home from the item records
+from 2024Q2, thresholds change by −0.02 to +0.04 percent, and we reach the
+main run.
 
 # Appendix B: standard errors {#sec-standard-errors .unnumbered}
 
@@ -583,157 +644,167 @@ CE's 44 replicate weights [@blscese; @spmcalculator2026se]. Under each
 replicate weight, we rerun the whole estimator, from the sample's weights
 to the percentile band, with and without the imputed benefits. We apply
 BLS's published FCSUti index in every replicate and hold each implicate's
-imputed amounts fixed. We combine the replicate variance with
-the variance across implicates by Rubin's rules [@rubin1987]. Garner
-[-@garner2010] estimated the standard errors of earlier BLS thresholds by
-balanced repeated replication with the CE's 44 replicate weights, and
-Garner and Gudrais [-@garnergudrais2018] base theirs on the same
-replicates. BLS's methods page and workbooks do not say how its current
-replicates treat the percentile band or the imputed benefits.
+imputed amounts fixed. We combine the replicate variance with the variance
+across implicates by Rubin's rules [@rubin1987]. Garner [-@garner2010]
+estimated the standard errors of earlier BLS thresholds by balanced
+repeated replication with the CE's 44 replicate weights, and Garner and
+Gudrais [-@garnergudrais2018] base theirs on the same replicates. BLS's
+methods page and workbooks do not say how BLS treats the percentile band or
+the imputed benefits in its replicates.
 
-With the benefits, we estimate standard errors of \$194 to \$656, or 0.63 to
-2.35 percent of our thresholds (@tbl-standard-errors). They run 0.76 to 1.02
-times BLS's published standard errors for renters, 0.82 to 1.13 times for
-owners with a mortgage, and 0.96 to 1.92 times for owners without one. The
-benefits' lift to each threshold runs 4.5 to 8.4 standard errors for
-renters, 6.4 to 9.2 for owners with a mortgage, and 1.2 to 3.1 for owners
-without one. We use many of the same CE interviews as BLS, so
-neither set of standard errors measures the sampling error in the gap
-between our thresholds and BLS's.
+With the benefits, we estimate standard errors of \$194 to \$656, or 0.63
+to 2.35 percent of our thresholds (@tbl-standard-errors). Ours equal 0.76
+to 1.02 times BLS's published standard errors for renters, 0.82 to 1.13
+times for owners with a mortgage, and 0.96 to 1.92 times for owners
+without one. When we add the benefits, each threshold rises by 4.5 to 8.4
+standard errors for renters, 6.4 to 9.2 for owners with a mortgage, and
+1.2 to 3.1 for owners without one. We use many of the same CE interviews
+as BLS, so we cannot read the sampling error in the gap between our
+thresholds and BLS's from either set of standard errors.
 
 ::: {#tbl-standard-errors}
 {{< include tables/standard_errors.md >}}
 
-Standard errors of the main run's thresholds by balanced repeated replication,
-in dollars, without and with the five imputed benefits, against BLS's
-published standard errors, and the benefits' lift to each threshold in
-percent, with its standard error in parentheses.
+Standard errors of the main run's thresholds by balanced repeated
+replication, in dollars, without and with the five imputed benefits,
+against BLS's published standard errors. We also give the rise in each
+threshold when we add the benefits, in percent, with its standard error in
+parentheses.
 :::
 
 We estimate the models' parameter covariances without accounting for
-either survey's strata or clusters, and since we fix each implicate's
-imputed amounts, the replicate variance leaves out sampling variation in
-the rental model's fit and in the CPS ASEC donor samples. BLS imputes
-missing CE income five times, and we use the mean of the five as each
-unit's income, so our standard errors also leave out the spread across
-them. For most units interviewed in both 2015Q1 and 2015Q2, or in both
-2016Q4 and 2017Q1, BLS leaves a different set of replicate weights blank in
-the two quarters. Replicates for the 2019–2021 thresholds, whose windows
-span at least one of those pairs, can then miss part of the correlation
-between a unit's interviews.
+either survey's strata or clusters. Since we fix each implicate's imputed
+amounts, our replicate variance leaves out sampling variation in the rental
+model's fit and in the CPS ASEC donor samples. BLS imputes missing CE
+income five times, and we use the mean of the five as each unit's income,
+so our standard errors also leave out the spread across them. For most
+units interviewed in both 2015Q1 and 2015Q2, or in both 2016Q4 and 2017Q1,
+BLS leaves a different set of replicate weights blank in the two quarters.
+For the 2019–2021 thresholds, whose windows span at least one of those
+pairs, we can therefore miss part of the correlation between a unit's
+interviews.
 
 # Appendix C: imputation models {#sec-imputation .unnumbered}
 
 As BLS describes, we fit weighted logistic regressions on CPS ASEC
 households and use them to assign participation in free or reduced-price
 school lunch, WIC, LIHEAP and broadband subsidies to CE consumer units
-[@blsspmhome; @cpsasec]. We assign each CE interview to its collection
-year, and first-quarter interviews to the year before. For each of those
+[@blsspmhome; @cpsasec]. We assign first-quarter interviews to the year
+before and every other interview to its collection year. For each of those
 reference years, we use donors from the following year's CPS ASEC. For all
 four programs, we use covariates that both surveys measure: income
 relative to the official poverty threshold; receipt of SNAP, public
 assistance, Supplemental Security Income and housing assistance; tenure;
-and household size. We also use counts of children under 5, children aged
-5–18, members 65 and older and earners, along with the reference person's
-age, sex, race, Hispanic origin and education. We add state or region
-indicators where the CE identifies them. We scale the survey weights to
-average one and add a ridge penalty of one to every slope, in these models
-and in the amount and rent regressions below. Garner and Gudrais
-[-@garnergudrais2018] list the covariates of BLS's earlier models. Their
-list includes marital status, employment status, disability, single
-parenthood, Medicaid and urban residence, which ours omits, and they pool
-five years of CPS ASEC households with state fixed effects, where we fit
-each reference year separately. The school lunch model covers households
-with a member aged 5–18. The WIC model covers the CPS ASEC WIC universe as
-BLS defines it: households with a woman aged 15 to 45, or with a child
-under 5 and a woman aged 15 or older [@blsspmhome]. For the 2025
-thresholds, BLS's methods page also lets the WIC model assign participation
-to CE units that have a child under 5 but no woman aged 15 or older
-[@blsspmhome], and we do the same. We assign every interview in our 2025
-window to reference year 2020 or later, and we add no WIC from reference
-year 2020 on, so these units take none.
+and household size. For the CE, we divide before-tax income, which
+includes SNAP benefits, by the poverty threshold. The CPS ASEC's money
+income excludes SNAP [@cepumd; @cpsasec]. We also use counts of
+children under 5, children aged 5–18, members 65 and older and earners,
+along with the reference person's age, sex, race, Hispanic origin and
+education. We add state or region indicators where the CE identifies them.
+We scale the survey weights to average one and add a ridge penalty of one
+to every slope, in these models and in the amount and rent regressions
+below.
+
+Garner and Gudrais [-@garnergudrais2018] list the covariates of BLS's
+earlier models. Their list includes marital status, employment status,
+disability, single parenthood, Medicaid and urban residence, which ours
+omits. They pool five years of CPS ASEC households with state fixed
+effects, where we fit each reference year separately. We fit the school
+lunch model to households with a member aged 5–18. We fit the WIC model to
+the CPS ASEC WIC universe as BLS defines it: households with a woman aged
+15 to 45, or with a child under 5 and a woman aged 15 or older
+[@blsspmhome]. For the 2025 thresholds, BLS also lets its WIC model assign
+participation to CE units that have a child under 5 but no woman aged 15
+or older [@blsspmhome], and we do the same. Every interview in our 2025
+window falls in reference year 2020 or later, and we add no WIC from
+reference year 2020 on, so we give these units none.
 
 We assign LIHEAP and broadband amounts by predictive mean matching. We run
 a weighted regression of log amounts on the covariates among CPS ASEC
-recipients, and each imputed CE recipient takes the amount of one of the
+recipients, and we give each imputed CE recipient the amount of one of the
 five recipients nearest it in predicted value. Households report their
-LIHEAP amounts. For broadband, households report the months they received a
-subsidy, and Census values each month at the program's monthly benefit for
-their area, from 2021 until the Affordable Connectivity Program ended in
-June 2024 [@spmtechnical]. BLS includes imputed broadband subsidies in its
-2023–2025 thresholds, from data that start in 2022
-[@blsspmthresholdsxlsx]. We impute them from reference year 2022 too, so
-they first enter our 2023 thresholds.
+LIHEAP amounts. For broadband, households report the months they received
+a subsidy, and Census values each month at the program's monthly benefit
+for their area, from 2021 until the Affordable Connectivity Program ended
+in June 2024 [@spmtechnical]. BLS includes imputed broadband subsidies in
+its 2023–2025 thresholds, from data that start in 2022
+[@blsspmthresholdsxlsx]. We impute them from reference year 2022 too, so we
+first add them in our 2023 thresholds.
 
 BLS assigns each imputed participant a free or reduced-price lunch from the
 unit's before-tax income and values it with amounts the Census Bureau
-supplies [@blsspmhome]. We do not have those amounts. From reference year
-2018, we use the value Census assigns each SPM unit, which every public CPS
-ASEC person file carries from the 2019 file onward [@spmtechnical]. In those
-years, each imputed participant receives the value Census assigns a
-participating CPS ASEC household in its cell. We form cells by state, SNAP
-receipt, income group and number of school-age children, top-coded at four,
-and scale the value to the unit's children aged 5–18. We split the income
-groups at 150 percent of the official poverty line. When a cell has fewer
-than five donors, or the CE withholds the unit's state, we widen it in
-steps: from state to region, then across numbers of children, then across
-regions, and last to all donors. Census applies its pandemic-year methods in
-those values, and BLS says it follows them [@blsspmhome; @spmtechnical]. For
-reference years 2014–2017, Census publishes SPM-unit values in research
+supplies [@blsspmhome]. No public source we found holds those amounts.
+From reference year 2018, we use the value Census assigns each SPM unit,
+which every public CPS ASEC person file carries from the 2019 file onward
+[@spmtechnical]. In those years, we give each imputed participant the
+value Census assigns a participating CPS ASEC household in its cell. We
+form cells by state, SNAP receipt, income group and number of school-age
+children, top-coded at four, and scale the value to the unit's children
+aged 5–18. We split the income groups at 150 percent of the official
+poverty line. When a cell has fewer than five donors, or the CE withholds
+the unit's state, we widen it in steps: from state to region, then across
+numbers of children, then across regions, and last to all donors. Census
+applies its pandemic-year methods in those values, and BLS says it follows
+them [@blsspmhome; @spmtechnical].
+
+For reference years 2014–2017, Census publishes SPM-unit values in research
 files, and for 2017 also in the 2018 CPS ASEC Bridge File, while the CPS
 ASEC family records carry its traditional valuation, `F_MV_SL`
 [@spmtechnical]. We read none of these. For those years, we value each CPS
 ASEC donor's reported lunches at USDA's reimbursement and donated-food
-rates over 179 school days, a count of ours. We use the free rate below 150
+rates over an assumed 179 school days. We use the free rate below 150
 percent of the poverty line and otherwise choose the free or reduced-price
 rate with equal probability, as BLS's methods page describes for CE units
-[@blsspmhome]. We then
-carry those donor values to CE units through the same cells.
+[@blsspmhome]. We then carry those donor values to CE units through the
+same cells.
 
 Following Census [@spmtechnical], we count every child under 5 in each
-participating unit, plus one mother if the unit has a child aged 0 or 1. We
-count that mother only when the unit has a woman aged 15 or older, so in the
-units we add to the WIC universe for 2025, we count the children alone. If
-the unit has no child under 5, we count one pregnant woman. Where the CE
+participating unit, plus one mother if the unit has a child aged 0 or 1.
+We count that mother only when the unit has a woman aged 15 or older, so in
+the units we add to the WIC universe for 2025, we count the children alone.
+If the unit has no child under 5, we count one pregnant woman. Where the CE
 reports the unit's state, we value each participant's WIC at twelve times
 the average monthly WIC food cost per person in that state, for the fiscal
 year that matches the unit's reference year. The Census Bureau's SPM team
 compiled these state averages from the WIC program data of USDA's Food and
-Nutrition Service (FNS) and provided them to us, and we publish their table
-as received in the calculator's repository [@spmcalculator2026wictable].
+Nutrition Service (FNS) and provided them to us. We publish their table as
+received in the calculator's repository [@spmcalculator2026wictable].
 Census values WIC with state averages [@spmtechnical], and BLS assigns the
 WIC values the Census Bureau supplies [@blsspmhome]. Census valued WIC at
 USDA's national average until its September 2021 report, when it adopted
-state averages and recomputed its 2019 estimates with them [@burnsfox2021].
-We apply the state averages in every reference year in which we add WIC,
-2014 to 2019.
+state averages and recomputed its 2019 estimates with them
+[@burnsfox2021]. We apply the state averages in every reference year in
+which we add WIC, 2014 to 2019.
 
-We add no WIC from reference year 2020, the year of the statutory deadline.
-Congress required every WIC state agency to implement EBT throughout the
-state by October 1, 2020, unless the Secretary of Agriculture exempted it
-[@usc1786]. We assign interviews from April 2020 to March 2021 to reference
-year 2020, and their reference periods center on mid-February 2020 to
-mid-January 2021. So we also drop WIC for reference periods before the
-deadline, including in six states whose WIC agencies implemented EBT
-statewide between June and September 2020, from Hawaii to Illinois
-[@fnswicebt2022]. The WIC agencies of six more states and the District of
-Columbia did so after the deadline, from Utah in November 2020 to Georgia
-in October 2022 [@fnswicebt2022]. For earlier reference years, we take each
-state's statewide date from FNS and add no WIC when the unit's state had
-fully implemented WIC EBT by the midpoint of its three-month reference
-period. When the CE withholds a unit's state, we draw that status with
-probability equal to the weighted share of known-state units in the same
-region, collection year and collection quarter whose states had done so.
-Where that cell has no known-state unit, as when the CE also withholds the
-region, we count the state as having done so and add no WIC. If a unit with
-a withheld state takes WIC, we value each participant's WIC at twelve times
-a weighted mean monthly food cost per person. We average over the cell's
-known-state units whose states had not fully implemented WIC EBT, weighting
-each unit by its survey weight and taking its state's cost for the fiscal
-year that matches the cell's reference year. Applying BLS's rule state by
-state in every reference year would add WIC in the 12 states and the
-District whose statewide dates fall in June 2020 or later, each until its
-date; we have not rerun the main run that way.
+We add no WIC from reference year 2020, the year of the statutory
+deadline. Congress required every WIC state agency to implement EBT
+throughout the state by October 1, 2020, unless the Secretary of
+Agriculture exempted it [@usc1786]. We assign interviews from April 2020
+to March 2021 to reference year 2020, and their reference periods center
+on mid-February 2020 to mid-January 2021. So we also drop WIC for
+reference periods before the deadline, including in six states whose WIC
+agencies implemented EBT statewide between June and September 2020, from
+Hawaii to Illinois [@fnswicebt2022]. The WIC agencies of six more states
+and the District of Columbia did so after the deadline, from Utah in
+November 2020 to Georgia in October 2022 [@fnswicebt2022]. For earlier
+reference years, we take each state's statewide date from FNS and add no
+WIC when the unit's state had fully implemented WIC EBT by the midpoint of
+its three-month reference period. When the CE withholds a unit's state, we
+draw that status with probability equal to the weighted share of
+known-state units in the same region, collection year and collection
+quarter whose states had done so. Where that cell has no known-state unit,
+as when the CE also withholds the region, we count the state as having
+done so and add no WIC.
+
+When we impute WIC to a unit whose state the CE withholds, we value each
+participant's WIC at twelve times a weighted mean monthly food cost per
+person. We average over the cell's known-state units whose states had not
+fully implemented WIC EBT, weighting each unit by its survey weight and
+taking its state's cost for the fiscal year that matches the cell's
+reference year. If we applied BLS's rule state by state in every reference
+year, we would add WIC in the 12 states and the District whose statewide
+dates fall in June 2020 or later, each until its date. We have not
+estimated the main run's thresholds that way.
 
 For rental assistance, BLS fits a limited dependent variable model that
 treats assisted renters' rents as censored from above, and it values the
@@ -743,69 +814,72 @@ logistic regression for paying market rent, then, among the renters who
 do, a regression of log rent on building characteristics and the first
 step's Mills ratio, with state and year effects. They predict a market rent
 for each assisted unit and count a subsidy where that rent exceeds the rent
-paid. We take each unit's monthly rent paid as one third of its three-month
-rent total in the CE's RNT file, which matches its spending on rent of the
-dwelling (UCC 210110). In the 2015 CE Interview questionnaire, BLS asks for
-each month's rent [@cecapi2015], but it releases only the three-month total
-in the public RNT file [@cepumd]. We fit a weighted Tobit model of log
-monthly rent on CE renters in each reference year, and treat the rents of
-units that report government-reduced rent or public housing as censored
-from above at the rent they pay. We condition on bedrooms, bathrooms,
-building type, urbanicity, population size, state or region and interview
-quarter. We leave unassisted renters who pay under \$50 a month, and
-assisted renters who report no rent, out of the fit. We draw a market rent
-from the fitted distribution above each assisted unit's paid rent and value
-its benefit at twelve times the difference, so every assisted unit receives
-a positive benefit.
+paid. We take each unit's monthly rent paid as one third of its
+three-month rent total in the CE's RNT file, which matches its spending on
+rent of the dwelling (UCC 210110). That total includes rent for rented
+units other than the unit in the CE's sample, which we remove from shelter
+in our item-level runs. In the 2015 CE Interview questionnaire, BLS asks for
+each month's rent [@cecapi2015], but it releases only the three-month
+total in the public RNT file [@cepumd]. We fit a weighted Tobit model of
+log monthly rent on CE renters in each reference year, and treat the rents
+of units that report government-reduced rent or public housing as
+censored from above at the rent they pay. We condition on bedrooms,
+bathrooms, building type, urbanicity, population size, state or region and
+interview quarter. We leave unassisted renters who pay under \$50 a month,
+and assisted renters who report no rent, out of the fit. We draw a market
+rent from the fitted distribution above each assisted unit's paid rent and
+value its benefit at twelve times the difference, so every assisted unit
+receives a positive benefit.
 
-We draw five implicates, each with a fresh draw of every model's parameters
-from their estimated sampling distribution [@rubin1987], so that the spread
-across implicates measures imputation uncertainty. We carry each unit's
-benefits to threshold-year dollars with the price factor we apply to its
-out-of-pocket spending.
+We draw five implicates, each with a fresh draw of every model's
+parameters from their estimated sampling distribution [@rubin1987], so
+that the spread across implicates measures imputation uncertainty. We
+carry each unit's benefits to threshold-year dollars with the price factor
+we apply to its out-of-pocket spending.
 
 We take reported rents as exact in the rental model. Garner and Gudrais
-[-@garnergudrais2018] pool the window's years, condition their first step
-on program participation and household characteristics, and assign each
-assisted unit its predicted rent; we fit each reference year separately on
-unit characteristics and draw each market rent. The public files do not
-identify rent-controlled units, and our market-rent sample keeps units
-that receive rent as pay. We test two of these choices on reference year
-2022, for which we estimate rental assistance of \$10,809 per assisted
-renter across the CE. A unit that paid rent for only part of the three
-months shows a low monthly rent. If we replace a renter's rent paid with
-the rent it reports at its next interview, wherever the rent paid is 25 to
-75 percent of that later rent, we estimate that the amount rises 0.8
-percent. Of the 6,159 renters, 3,120 report rent at a next interview, and
-we replace the rent of 156 of those, including 29 assisted renters. If we
-instead give each assisted unit its predicted market rent, as Garner and
-Gudrais [-@garnergudrais2018] do, and set negative benefits to zero, we
-estimate that the amount falls 30 percent at the log model's median and 16
-percent at its mean. If we fit the same model to rent in dollars and use
-its linear prediction, we estimate that the amount falls 13 percent. For
-these three, we fix each model's parameters at their point estimates,
-while for our base estimate of \$10,809 we average five implicates and draw
-new parameters for each.
+[-@garnergudrais2018] pool the window's years and condition their first
+step on program participation and household characteristics. They assign
+each assisted unit its predicted rent. We fit each reference year
+separately on unit characteristics and draw each market rent. The public
+files do not identify rent-controlled units, and we keep units that receive
+rent as pay in our market-rent sample.
+
+For reference year 2022, we test how we measure rent paid and how we
+predict market rent. For that year, we estimate rental assistance of
+\$10,809 per assisted renter across the CE. When a renter pays rent for
+only part of the three months, one third of its total understates its
+monthly rent. If we replace a renter's rent paid with the rent it reports
+at its next interview, wherever the rent paid is 25 to 75 percent of that
+later rent, we estimate that rental assistance per assisted renter rises
+0.8 percent. Of the 6,159 renters, 3,120 report rent at a next interview,
+and we replace the rent of 156 of those, including 29 assisted renters. If
+we instead give each assisted unit its predicted market rent, as Garner
+and Gudrais [-@garnergudrais2018] do, and set negative benefits to zero,
+we estimate that the amount falls 30 percent at the log model's median and
+16 percent at its mean. If we fit the same model to rent in dollars and
+use its linear prediction, we estimate that the amount falls 13 percent.
+For the three tests, we fix each model's parameters at their point
+estimates, while for our base estimate of \$10,809 we average five
+implicates and draw new parameters for each.
 
 Our school lunch donors report free or reduced-price lunches, while Census
-also values paid lunches and, for respondents who report EBT benefits but no
-SNAP, summer Pandemic EBT [@spmtechnical; @shrider2023]. BLS says it values
-school lunches by the traditional method before and after the COVID-19
-period [@blsspmhome], and we use Census's SPM-unit values for every
-reference year from 2018; from reference year 2023, Census estimates those
+also values paid lunches and, for respondents who report EBT benefits but
+no SNAP, summer Pandemic EBT [@spmtechnical; @shrider2023]. BLS says it
+values school lunches by the traditional method before and after the
+COVID-19 period [@blsspmhome]. We use Census's SPM-unit values for every
+reference year from 2018. From reference year 2023, Census estimates those
 values with its fall 2022 method [@spmtechnical]. Census accounts for
 Pandemic EBT in its 2020 and 2021 values and for summer Pandemic EBT in its
-2022 values [@spmtechnical; @shrider2023]. States paid those benefits on EBT
-cards, so under BLS's reasoning for SNAP, reported food spending may already
-include them. The CE and CPS ASEC also measure income differently: the CE's
-before-tax income, which we divide by the poverty threshold, includes SNAP
-benefits, and the CPS ASEC's money income does not [@cepumd; @cpsasec].
+2022 values [@spmtechnical; @shrider2023]. States paid those benefits on
+EBT cards, so under BLS's reasoning for SNAP, reported food spending may
+already include them.
 
 # Data and code availability {#sec-availability .unnumbered}
 
 The [paper repository](https://github.com/PolicyEngine/spm-threshold-paper)
 holds the manuscript, table generators, verification tests and recorded
-inputs, and the companion calculator [@spmcalculator2026] holds the
+inputs, and the companion calculator [@spmcalculator2026code] holds the
 estimators. We keep three receipts from the calculator, with their
 provenance and checksums, in the paper repository's [`data/inkind`
 folder](https://github.com/PolicyEngine/spm-threshold-paper/tree/master/data/inkind):
@@ -817,20 +891,22 @@ components](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae5
 and the [replicate-weight standard
 errors](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/spm_calculator/data/current/ce_replicate_uncertainty_2019_2025.json),
 both at commit `ca4d551834fe1ae594a972118cfd5829d5b97c26`
-[@spmcalculator2026inkind; @spmcalculator2026se]. Before each render, the
-paper's guard recomputes every estimate in the tables and text from the
-receipts' thresholds, band means and replicate thresholds, and checks the
-receipts' hashes. For the rental-assistance tests in Appendix C,
-`scripts/rent_sensitivity.py` reruns the calculator's rental model at
-commit `83afa0c` for reference year 2022 and writes
-`data/rent_sensitivity/rent_model_sensitivity_2022.json`. Its base case
-reproduces the imputation receipt's 2022 rental assistance per assisted
-renter.
+[@spmcalculator2026inkind; @spmcalculator2026se]. Before each render, we
+check the receipts' hashes and recompute each threshold gap and standard
+error from the receipts' thresholds and replicate thresholds. We also
+rebuild the home internet term from its band means and check that the
+component terms sum to each gap. `scripts/check_paper.py` holds these
+checks. For the rental-assistance tests in Appendix C, we rerun the
+calculator's rental model with `scripts/rent_sensitivity.py` at commit
+`83afa0c` for reference year 2022, which writes
+`data/rent_sensitivity/rent_model_sensitivity_2022.json`. In its base case,
+we reproduce the imputation receipt's 2022 rental assistance per assisted
+renter, and before each render we check the three tests against that file.
 
 We read the published 2025 thresholds and shares in @tbl-current-release
 from an artifact of the calculator's 1.0.0 release candidate at commit
-`78bae15f76152c6076dd909a09f6b63dc2ec8c34`, which records them as
-published values. The candidate's content digest is:
+`78bae15f76152c6076dd909a09f6b63dc2ec8c34` [@spmcalculator2026], which
+records them as published values. The candidate's content digest is:
 
 ```{.text .small}
 3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173
@@ -846,10 +922,10 @@ To verify the tables, clone the paper repository and run
 `python3 -B scripts/check_paper.py` and
 `python3 -B -m unittest discover -s tests -v`. Quarto 1.9.36 and TeX Live
 2026 render HTML and PDF with `quarto render --to html` and
-`quarto render --to pdf`. Regenerating the receipts themselves requires the
-pinned calculator, the public CE Interview releases for 2014 through 2024,
-which hold quarters through 2025Q1, and the CPS ASEC public-use files for
-2015 through 2025.
+`quarto render --to pdf`. To regenerate the receipts, use the pinned
+calculator commits, the public CE Interview releases for 2014 through
+2024, which hold quarters through 2025Q1, and the CPS ASEC public-use files
+for 2015 through 2025.
 
 # References {.unnumbered}
 

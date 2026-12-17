@@ -7,51 +7,56 @@ from inkind_inputs import TENURES, YEARS
 CAPTIONS = {
     "documented": (
         "documented", "documented.md",
-        "What BLS documents and what we assume. For each rule, we give the main run's treatment, whose "
-        "rule it is, the public source and the alternative we test. @tbl-alternatives reports each "
+        "What BLS documents and what we assume. For each rule, we list the main run's treatment, its "
+        "class, the public source and the alternative we test. @tbl-alternatives reports each "
         "alternative's effect.",
     ),
     "main": (
         "main-levels", "main_levels.md",
-        "Our main run's thresholds against BLS's published thresholds. We give our threshold with home "
-        "internet and the five imputed benefits, the mean of five implicates, and BLS's, in dollars for "
-        "the reference family. We then give the signed gap from BLS's threshold in percent at three "
-        "stages: out-of-pocket spending, with home internet, and with home internet and the benefits.",
+        "Our main run's thresholds against BLS's published thresholds. For the reference family, we "
+        "show our threshold with home internet and the five imputed benefits, as the mean of five "
+        "implicates, beside BLS's, in dollars. We then show the signed gap from BLS's threshold in "
+        "percent at three stages: out-of-pocket spending alone, with home internet, and with home "
+        "internet and the benefits.",
     ),
     "published-run": (
         "definitions", "definitions_comparison.md",
-        "Signed gap from BLS's published thresholds in percent, with home internet and the five imputed "
-        "benefits: the published-definitions run, then the main run. Both runs take clothing from "
-        "FMLI's apparel summary, which leaves out some of what Garner and Munoz count as apparel.",
+        "Signed gap from BLS's published thresholds in percent, with home internet and the five "
+        "imputed benefits, first under the published definitions and then in the main run. In both "
+        "runs, we take clothing from FMLI's apparel summary, which omits some of what Garner and "
+        "Munoz count as apparel.",
     ),
     "alternatives": (
         "alternatives", "alternatives.md",
         "What each tested alternative changes, with home internet and the five imputed benefits. For "
         "each alternative, we give the cells it covers; the range, mean absolute deviation and count "
-        "above BLS of the changed run's signed gaps; and the range of its shift, the changed run's gap "
-        "less the main run's, in points of BLS's threshold. We re-estimate the percentile band under "
-        "each alternative. The two clothing rows marked as on the published-definitions run shift that "
-        "run, whose clothing, like the main run's, comes from FMLI's apparel summary and leaves out "
-        "some of what Garner and Munoz count as apparel.",
+        "above BLS of the changed run's signed gaps; and the range of its shift in points of BLS's "
+        "threshold. We re-estimate the percentile band under each alternative. We measure each shift "
+        "as the changed run's gap less the main run's, except in the two clothing rows on the "
+        "published-definitions run, where we subtract that run's gap. In both baseline runs, we take "
+        "clothing from FMLI's apparel summary, which omits some of what Garner and Munoz count as "
+        "apparel.",
     ),
     "terms": (
         "terms", "gap_terms.md",
-        "The main run's gap by term, in points of BLS's threshold, across the seven thresholds of each "
-        "tenure. We keep the 0.2 × FCSUti term (Other) separate, as BLS publishes it, and the terms sum "
-        "to the gap in @tbl-main-levels.",
+        "The main run's gap by term, in points of BLS's threshold, across the seven years for each "
+        "tenure. We keep the 0.2 × FCSUti term (Other) separate, as BLS publishes it. For each "
+        "tenure-year, the terms sum to the gap in @tbl-main-levels.",
     ),
     "path": (
         "path", "path.md",
-        "One path from the CE's own summaries to the main run. For each stage, we give the range, mean "
-        "absolute deviation and count above BLS of the signed gaps across the 21 tenure-years, and the "
-        "stage's effect on our thresholds in percent of the stage before. Every stage takes clothing "
-        "from FMLI's apparel summary, which leaves out some of what Garner and Munoz count as apparel.",
+        "One path from the CE's own summaries to the main run. For each stage, we give the range, "
+        "mean absolute deviation and count above BLS of the signed gaps across the 21 tenure-years, "
+        "and the stage's effect on our thresholds in percent of the stage before. At every stage, we "
+        "take clothing from FMLI's apparel summary, which omits some of what Garner and Munoz count "
+        "as apparel.",
     ),
     "standard-errors": (
         "standard-errors", "standard_errors.md",
         "Standard errors of the main run's thresholds by balanced repeated replication, in dollars, "
-        "without and with the five imputed benefits, against BLS's published standard errors, and the "
-        "benefits' lift to each threshold in percent, with its standard error in parentheses.",
+        "without and with the five imputed benefits, against BLS's published standard errors. We also "
+        "give the rise in each threshold when we add the benefits, in percent, with its standard "
+        "error in parentheses.",
     ),
 }
 

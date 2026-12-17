@@ -13,6 +13,7 @@ DATA = REPO / "data/inkind"
 sys.path.insert(0, str(REPO / "scripts"))
 try:
     import replication_text as text
+    from build_replication_tables import span as format_span
 finally:
     sys.path.pop(0)
 
@@ -24,7 +25,10 @@ STAGES = ("without_home_internet", "without_in_kind", "with_in_kind")
 
 
 def span(values, suffix="%"):
-    return f"{min(values):+.2f}{suffix} to {max(values):+.2f}{suffix}"
+    return " to ".join(
+        ("0.00" if round(value, 2) == 0 else f"{value:+.2f}") + suffix
+        for value in (min(values), max(values))
+    )
 
 
 def summary(gaps):
@@ -68,10 +72,35 @@ class ReplicationTableTests(unittest.TestCase):
         self.assertEqual(len(set(covered)), len(covered))
         self.assertCountEqual(covered, [a["key"] for a in text.ALTERNATIVES])
 
-    def test_alternatives_use_bls_points_and_the_named_base_and_cells(self):
-        rows = self.rows("alternatives", [
+    def alternatives(self):
+        return self.rows("alternatives", [
             "Alternative", "Cells", "Changed run's gaps", "Mean absolute deviation", "Above BLS", "Shift, points",
         ])
+
+    def test_apparel_and_property_labels_identify_the_variants(self):
+        rules = {row[0]: row[-1] for row in self.rows("documented", text.TABLE1_COLUMNS)}
+        self.assertIn("Every grouped apparel code the summary omits, with men's suits from 2021Q2", rules["Clothing"])
+        prop = "Property codes ignored for tenure codes 1–4"
+        self.assertEqual(rules["Primary residence"], prop)
+        labels = {spec["key"]: row[0] for row, spec in zip(self.alternatives(), text.ALTERNATIVES)}
+        grouped = "Clothing: every grouped apparel code, with men's suits from 2021Q2"
+        self.assertEqual(labels["leave_one_out", "apparel_groupings"], grouped)
+        self.assertEqual(labels["definition_run_apparel", "apparel_groupings"], grouped + ", published-definitions run")
+        self.assertEqual(labels["leave_one_out", "current_residence_off"], prop)
+
+    def test_span_preserves_mixed_sign_bounds_and_omits_zero_signs(self):
+        self.assertEqual(format_span([-0.0004, 0.0045], "", collapse=True), "0.00 to 0.00")
+        self.assertEqual(format_span([-1e-14, 0.75], ""), "0.00 to +0.75")
+        self.assertEqual(format_span([0.0, 0.001], collapse=True), "0.00%")
+        self.assertEqual(format_span([-0.123, -0.119], collapse=True), "-0.12%")
+        terms = self.rows("gap_terms", ["Term", *LABELS])
+        broadband = next(row for row in terms if row[0] == "Broadband subsidies")
+        self.assertEqual(broadband[2], "0.00 to 0.00")
+        rent_free = next(row for row in self.alternatives() if row[0] == "Rent-free units in the band only")
+        self.assertEqual(rent_free[-1], "0.00 to +0.75")
+
+    def test_alternatives_use_bls_points_and_the_named_base_and_cells(self):
+        rows = self.alternatives()
         self.assertEqual(len(rows), len(text.ALTERNATIVES))
         for row, spec in zip(rows, text.ALTERNATIVES):
             kind, name = spec["key"]
@@ -141,10 +170,10 @@ class ReplicationTableTests(unittest.TestCase):
             cells = [self.main[y]["level_gap_percent_of_bls"]["other_separate"][t] for y in YEARS]
             for row, (_, names) in zip(rows, text.TERM_ROWS):
                 values = [sum(c["terms"][name] for name in names) for c in cells]
-                if round(min(values), 2) == round(max(values), 2):
-                    self.assertEqual(float(row[col]), round(min(values), 2))
-                else:
-                    self.assertEqual(row[col], span(values, ""))
+                expected = span(values, "")
+                if f"{min(values):+.2f}" == f"{max(values):+.2f}":
+                    expected = expected.split(" to ")[0]
+                self.assertEqual(row[col], expected)
             self.assertEqual(rows[-1][col], span([c["total"] for c in cells], ""))
 
     def test_standard_errors_use_item_run_by_year_and_tenure(self):

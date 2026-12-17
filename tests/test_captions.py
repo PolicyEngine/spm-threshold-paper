@@ -37,7 +37,7 @@ class CaptionTests(unittest.TestCase):
         mutations = {
             "documented": "the public source",
             "main": "the mean of five implicates",
-            "published-run": "then the main run",
+            "published-run": "first under the published definitions and then in the main run",
             "alternatives": "less the main run's",
             "terms": "0.2 × FCSUti",
             "path": "percent of the stage before",

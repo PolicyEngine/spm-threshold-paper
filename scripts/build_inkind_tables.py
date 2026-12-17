@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 SERIES_LABELS = {
     "package": "Replication",
     "fcsuti": "Replication, FCSUti index",
-    "fcsuti_bls_definition": "Garner–Munoz restrictions, FCSUti index",
+    "fcsuti_bls_definition": "Published definitions, FCSUti index",
 }
 AMOUNT_LABELS = {
     "imputed_total": "All imputed benefits",

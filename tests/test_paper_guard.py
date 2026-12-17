@@ -1081,6 +1081,8 @@ class PaperGuardTests(unittest.TestCase):
         shared = f"Imputation and comparison with BLS components at commit {components}"
         split = f"Imputation at commit {replication}; comparison with BLS components at commit {components}"
         note, other_note = (shared, split) if one_commit else (split, shared)
+        code = original.index("@misc{spmcalculator2026code")
+        code = (code, original.index("\n}\n", code) + 3)
         inkind = original.index("@misc{spmcalculator2026inkind")
         inkind = (inkind, original.index("\n}\n", inkind) + 3)
         se = original.index("@misc{spmcalculator2026se")
@@ -1093,6 +1095,8 @@ class PaperGuardTests(unittest.TestCase):
             return original[:start] + original[start:end].replace(old, new) + original[end:]
 
         cases = (
+            ("stale calculator code commit", in_entry(code, f"Commit {components}", f"Commit {stale_components}")),
+            ("stale calculator code link", in_entry(code, f"tree/{components}", "tree/main")),
             ("stale components commit", in_entry(inkind, components, stale_components)),
             ("stale standard-error commit", in_entry(se, uncertainty, stale_uncertainty)),
             ("stale components link", in_entry(inkind, f"blob/{components}/", f"blob/{stale_components}/")),
@@ -1267,7 +1271,10 @@ class PaperGuardTests(unittest.TestCase):
         self.assertEqual(len(unread), 1, lines)
         self.assertIn(reason, unread[0])
         ties = [line for line in lines if line.startswith("abstract figure ")]
-        self.assertEqual(len(ties), 7, lines)
+        self.assertCountEqual(
+            [line.split(" in ", 1)[0] for line in ties],
+            [f"abstract figure {value}" for value in ("2019–2025", "2021", "2023", "five", "21", "2.14", "1.44", "0.80")],
+        )
         self.assertEqual([line for line in lines if line not in unread + ties], [ABSTRACT_INVENTORY])
 
     def test_abstract_number_check_counts_each_number(self):
@@ -1279,6 +1286,7 @@ class PaperGuardTests(unittest.TestCase):
             (".85 2,31 2. 31 10,000", ["85", "2,31", "2", "31", "10,000"]),
             ("(3.5): 3.5, 4 4 4", ["3.5", "3.5", "4", "4", "4"]),
             ("2024 2025's", ["2024", "2025's"]),
+            ("2019–2025 2.14 +1.44 −2.14 0.80 21", ["2019–2025", "2.14", "+1.44", "−2.14", "0.80", "21"]),
             (" ".join(marked_years), marked_years),
         ):
             with self.subTest(extra=extra):
@@ -1706,10 +1714,23 @@ class PaperGuardTests(unittest.TestCase):
                     self.assertEqual(sorted(failure_lines(result.stdout)), expected)
         self.install_article()
 
+    def test_appended_quarter_pair_fails_even_beside_a_correct_statement(self):
+        self.edit_article((), "# Appendix B: standard errors {#sec-standard-errors .unnumbered}\n", "2015Q1 and 2015Q2.")
+        result = self.run_guard()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(
+            failure_lines(result.stdout),
+            ["Appendix B names each changed replicate-weight quarter pair exactly once"],
+        )
+
     def test_availability_pins(self):
         for original, replacement, label in (
+            ("[@spmcalculator2026code]", "[@spmcalculator2026]", "availability cites the companion calculator"),
+            ("component terms sum to each gap", "component terms match BLS", "availability describes the pre-render checks"),
             ("We keep three receipts", "We keep four receipts", "availability names the receipt count"),
-            ("commit `83afa0c`", "commit `83afa0d`", "availability identifies the rent"),
+            ("`83afa0c`", "`83afa0d`", "availability identifies the rent"),
+            ("imputation receipt's 2022", "imputation receipt's 2021", "availability identifies the rent"),
+            ("[@spmcalculator2026]", "[@spmcalculator2026code]", "rolling reproducibility identity"),
             ("78bae15f76152c6076dd909a09f6b63dc2ec8c34", "obsolete", "rolling reproducibility identity"),
             ("3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173", "changed", "rolling reproducibility identity"),
             ("tree/master/data/inkind", "tree/old/data/inkind", "paper links each receipt"),

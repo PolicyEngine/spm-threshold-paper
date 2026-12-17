@@ -15,10 +15,10 @@ LABELS = [text.TENURE_LABELS[t] for t in TENURES]
 
 
 def span(values, suffix="%", collapse=False):
-    low, high = min(values), max(values)
-    if collapse and round(low, 2) == round(high, 2):
-        return f"{low:+.2f}{suffix}"
-    return f"{low:+.2f}{suffix} to {high:+.2f}{suffix}"
+    # Keep both ends when a range straddles zero even if both round to zero.
+    low, high = f"{min(values):+.2f}", f"{max(values):+.2f}"
+    bounds = (low,) if collapse and low == high else (low, high)
+    return " to ".join(("0.00" if value in ("-0.00", "+0.00") else value) + suffix for value in bounds)
 
 
 def summary(row):

@@ -43,7 +43,7 @@ push to master and every pull request. It fails when:
     ``abstract: |`` block alone, as Quarto and pandoc read it, in the
     sentence that states it. Every token in the abstract that holds a
     digit must be one of its tied figures, stated once and as a bare
-    number, or a year in ABSTRACT_YEARS, so a drifted figure, a flipped
+    number, or a registered year or year range, so a drifted figure, a flipped
     sign, a range with a numeral at either end or an added number fails
     even beside a correct copy. The guard fails every abstract tie, and
     says why, when it cannot read the block. It cannot when the
@@ -106,7 +106,7 @@ from inkind_inputs import (
 )
 from imputation_pins import check_imputation
 from captions import check_captions
-from replication_pins import article_claims, path_claims
+from replication_pins import article_claims, half_sample_pairs, path_claims
 from paper_text import block_problem, block_scalar_span, block_words
 
 REPO = Path(__file__).resolve().parent.parent
@@ -506,7 +506,7 @@ try:
     inkind_se = uncertainty_figures(inkind_inputs, published_standard_errors(DATA))
     components = inkind_inputs["components"]
     figures = replication_figures(components)
-    claims = article_claims(components, figures, inkind_se["runs"][MAIN_RUN])
+    claims = article_claims(inkind_inputs, figures, inkind_se["runs"][MAIN_RUN], count_word)
     claims["path"] = path_claims(path_figures(components, figures["published"]))
     # Last, so a resealed edit that a consistency check catches fails with
     # that check's label; only edits that pass every one reach the pins.
@@ -910,11 +910,9 @@ check("eleven-month CPI-U growth 2.63", abs(realized_2025 - 0.0263) < 0.0005)
 # parser cannot read the block (paper_text.block_scalar_span lists when),
 # every tie fails and the guard says why.
 ABSTRACT = front_matter_block("abstract")
-# Every figure an abstract tie checks, as the abstract writes it. The check
-# at the end of this file requires the abstract to state each one exactly
-# once, and no other number but the years in ABSTRACT_YEARS.
-ABSTRACT_FIGURES = [literal for literal, _ in claims["abstract"][:4]]
-ABSTRACT_YEARS = [literal for literal, _ in claims["abstract"][4:]]
+# Include years and year ranges. Spelled-out counts have their own phrase
+# ties but do not contribute a digit-bearing token to the inventory.
+ABSTRACT_NUMBERS = Counter(literal for literal, _ in claims["abstract"] if re.search(r"\d", literal))
 
 # Quarto merges the project's _quarto file, with its profile and .local
 # variants, paper/_metadata, and any metadata-files they or the paper name
@@ -1260,7 +1258,10 @@ rent_recorded = replication_receipt["imputation_diagnostics"]["rental_assistance
 inkind_pins = (
     (
         "bibliography cites the recorded calculator commits",
-        bib_field("spmcalculator2026inkind", "note") == inkind_bib_note(receipt_commits)
+        bib_field("spmcalculator2026code", "note") == f"Commit {receipt_commits[COMPONENTS]}"
+        and bib_field("spmcalculator2026code", "url")
+        == f"https://github.com/PolicyEngine/spm-calculator/tree/{receipt_commits[COMPONENTS]}"
+        and bib_field("spmcalculator2026inkind", "note") == inkind_bib_note(receipt_commits)
         and bib_field("spmcalculator2026inkind", "url") == CALCULATOR_DOC.format(receipt_commits[COMPONENTS])
         and bib_field("spmcalculator2026se", "note") == f"Commit {receipt_commits[UNCERTAINTY]}"
         and bib_field("spmcalculator2026se", "url") == CALCULATOR_DOC.format(receipt_commits[UNCERTAINTY])
@@ -1408,6 +1409,11 @@ for label, ok in check_captions(caption_sections, TABLES):
 check("CE income implicates", has_number(
     "BLS imputes missing CE income five times, and we use the mean of the five", text=normalized(STANDARD_ERRORS_SOURCE)
 ))
+check(
+    "Appendix B names each changed replicate-weight quarter pair exactly once",
+    re.findall(r"\b(\d{4}Q[1-4]) and (\d{4}Q[1-4])\b", normalized(STANDARD_ERRORS_SOURCE))
+    == half_sample_pairs(inkind_inputs["uncertainty"]),
+)
 for label, ok in check_imputation(inkind_inputs, rent_sensitivity, normalized(IMPUTATION_SOURCE), has_number, count_word):
     check(f"in-kind prose: {label}", ok)
 
@@ -1416,6 +1422,20 @@ for supporting_path in LINKED_SUPPORTING_PATHS:
     check(f"manuscript links fixed supporting document: {supporting_path}", pinned_links(supporting_path, availability))
 check("paper links each receipt at its recorded commit and the data/inkind folder", receipt_links(availability))
 check(
+    "availability cites the companion calculator's estimators",
+    has_number("the companion calculator [@spmcalculator2026code] holds the estimators", text=availability),
+)
+check(
+    "availability describes the pre-render checks",
+    has_number(
+        "Before each render, we check the receipts' hashes and recompute each threshold gap and standard "
+        "error from the receipts' thresholds and replicate thresholds. We also rebuild the home internet term "
+        "from its band means and check that the component terms sum to each gap. `scripts/check_paper.py` "
+        "holds these checks",
+        text=availability,
+    ),
+)
+check(
     "availability names the receipt count and calculator commits",
     has_number(f"We keep {count_word(len(receipt_commits))} receipts from the calculator", text=availability)
     and all(f"`{commit}`" in availability for commit in receipt_commits.values()),
@@ -1423,16 +1443,17 @@ check(
 check(
     "availability identifies the rent sensitivity script, source, year and receipt",
     has_ordered([
-        "`scripts/rent_sensitivity.py`", f"`{receipt_commits[REPLICATION][:7]}`",
+        "`scripts/rent_sensitivity.py`", f"at commit `{receipt_commits[REPLICATION][:7]}`",
         f"for reference year {rent_sensitivity['reference_year']}",
         "`data/rent_sensitivity/rent_model_sensitivity_2022.json`",
+        f"we reproduce the imputation receipt's {rent_sensitivity['reference_year']} rental assistance per assisted renter",
     ], text=availability),
 )
 check(
     "rolling reproducibility identity matches the sealed calculator commit and content",
     has_ordered([
         f"published {anchor_year} thresholds and shares in @tbl-current-release",
-        "calculator's 1.0.0 release candidate at commit", f"`{CALCULATOR_COMMIT}`",
+        "calculator's 1.0.0 release candidate at commit", f"`{CALCULATOR_COMMIT}` [@spmcalculator2026]",
         "which records them as published values", "candidate's content digest is", CONTENT_SHA256,
     ], text=availability),
 )
@@ -1534,9 +1555,8 @@ inkind_data_checks = (
 for label, ok in inkind_data_checks:
     check(f"in-kind data: {label}", ok)
 
-# The abstract states each figure its ties check exactly once and each year
-# in ABSTRACT_YEARS as often as that list names it, all written as bare
-# numbers, and no other number. Any token that holds a digit counts, so
+# The abstract states each figure and year as often as its ties require,
+# all written as bare numbers, and no other number. Any token that holds a digit counts, so
 # ".85", "2,31", "10,000" and the "31" of "2. 31" count. So a changed,
 # signed or added figure, a unit glued to a figure, a range with a numeral
 # at either end, or a rounded copy, fails even beside a correct copy; a
@@ -1545,17 +1565,15 @@ for label, ok in inkind_data_checks:
 # changed statement, fails as a second copy.
 # Each token minus any of ( ) , . ; : at its ends. Other punctuation stays,
 # so "2025's", "2025?" or a quoted "2025" fails the check.
-abstract_numbers = [token.strip("(),.;:") for token in re.findall(r"\S*\d\S*", ABSTRACT)]
+abstract_numbers = Counter(token.strip("(),.;:") for token in re.findall(r"\S*\d\S*", ABSTRACT))
 check(
     "abstract states exactly the numbers the guard lists, each as a bare number",
-    bool(ABSTRACT) and sorted(abstract_numbers) == sorted(ABSTRACT_FIGURES + ABSTRACT_YEARS),
+    bool(ABSTRACT) and abstract_numbers == ABSTRACT_NUMBERS,
 )
-if ABSTRACT and sorted(abstract_numbers) != sorted(ABSTRACT_FIGURES + ABSTRACT_YEARS):
-    numbers_stated = Counter(abstract_numbers)
-    numbers_listed = Counter(ABSTRACT_FIGURES + ABSTRACT_YEARS)
+if ABSTRACT and abstract_numbers != ABSTRACT_NUMBERS:
     failure_notes.append(
-        f"the abstract states {sorted((numbers_stated - numbers_listed).elements())} beyond the lists "
-        f"and lacks {sorted((numbers_listed - numbers_stated).elements())}"
+        f"the abstract states {sorted((abstract_numbers - ABSTRACT_NUMBERS).elements())} beyond the lists "
+        f"and lacks {sorted((ABSTRACT_NUMBERS - abstract_numbers).elements())}"
     )
 
 if failures:

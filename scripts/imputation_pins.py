@@ -14,7 +14,7 @@ INKIND_METHOD_SOURCE = (
     "1240e2707e666a42b2b46932cd23b259f1be43c03588c4c57dbd16e87553a729",
 )
 INKIND_METHOD_CONSTANTS = (
-    "over 179 school days",  # NSLP_SCHOOL_DAYS
+    "over an assumed 179 school days",  # NSLP_SCHOOL_DAYS
     "free rate below 150 percent of the poverty line",  # FREE_LUNCH_POVERTY_RATIO
     "split the income groups at 150 percent of the official poverty line",  # the same ratio, for cells
     # per_unit = participants * 12.0 * monthly in the WIC stage;
@@ -41,8 +41,8 @@ INKIND_METHOD_CONSTANTS = (
     # not finished WIC EBT by the midpoint of their own reference periods,
     # each looked up at the unit's reference year, which its cell (CE year
     # and collection quarter) fixes; per_unit then multiplies by 12.0
-    "If a unit with a withheld state takes WIC, we value each participant's WIC at twelve times a weighted mean "
-    "monthly food cost per person",
+    "When we impute WIC to a unit whose state the CE withholds, we value each participant's WIC at twelve times a "
+    "weighted mean monthly food cost per person",
     "We average over the cell's known-state units whose states had not fully implemented WIC EBT, weighting each "
     "unit by its survey weight and taking its state's cost for the fiscal year that matches the cell's reference year",
     # _wic_participants: n_lt5 children, plus a mother when n_infants > 0
@@ -56,11 +56,11 @@ INKIND_METHOD_CONSTANTS = (
     "universe for 2025, we count the children alone",
     "If the unit has no child under 5, we count one pregnant woman",
     # WIC_BROAD_UNIVERSE_FIRST_TARGET = 2025, and broad = narrow | n_lt5 >= 1
-    "For the 2025 thresholds, BLS's methods page also lets the WIC model assign participation to CE units that "
-    "have a child under 5 but no woman aged 15 or older",
+    "For the 2025 thresholds, BLS also lets its WIC model assign participation to CE units that have a child "
+    "under 5 but no woman aged 15 or older [@blsspmhome], and we do the same",
     "midpoint of its three-month reference period",  # 1.5 months in _wic_ebt_complete
     # reference_year = year where quarter >= 2, else year - 1
-    "We assign each CE interview to its collection year, and first-quarter interviews to the year before",
+    "We assign first-quarter interviews to the year before and every other interview to its collection year",
     # the same rule with the 1.5-month midpoint: reference year 2020 holds
     # the 2020 Q2-Q4 and 2021 Q1 interviews, April 2020 to March 2021, whose
     # midpoints run from 2020-02-15 to 2021-01-15; WIC_EBT_ALL_STATES_FROM_
@@ -71,7 +71,8 @@ INKIND_METHOD_CONSTANTS = (
     # load_ce_unit_inputs: rent_paid_monthly sums the unit's RNT QRT3MCMX and
     # divides by 3; tests/test_ce_inkind.py matches the sum to UCC 210110
     "We take each unit's monthly rent paid as one third of its three-month rent total in the CE's RNT file, "
-    "which matches its spending on rent of the dwelling (UCC 210110)",
+    "which matches its spending on rent of the dwelling (UCC 210110). That total includes rent for rented units "
+    "other than the unit in the CE's sample, which we remove from shelter in our item-level runs",
     # _weighted_logit and the amount and Tobit fits: w = weight / weight.mean(),
     # _penalty puts InKindConfig.ridge (1.0) on every slope and none on the intercept
     "We scale the survey weights to average one and add a ridge penalty of one to every slope",
@@ -123,8 +124,9 @@ INKIND_WIC_DATES_CONSTANTS = (
     "from Hawaii to Illinois [@fnswicebt2022]",
     "The WIC agencies of six more states and the District of Columbia did so after the deadline, from Utah in "
     "November 2020 to Georgia in October 2022 [@fnswicebt2022]",
-    "Applying BLS's rule state by state in every reference year would add WIC in the 12 states and the "
-    "District whose statewide dates fall in June 2020 or later, each until its date",
+    "If we applied BLS's rule state by state in every reference year, we would add WIC in the 12 states and the "
+    "District whose statewide dates fall in June 2020 or later, each until its date. We have not estimated the "
+    "main run's thresholds that way",
 )
 
 PARTICIPATION_NAMES = {
@@ -171,13 +173,21 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         method["components"].count("rental_assistance") == 1
         and set(program_keys) == set(PARTICIPATION_NAMES)
         and states(f"assign participation in {', '.join(programs[:-1])} and {programs[-1]} to CE consumer units")
-        and states(f"For all {count_word(len(programs))} programs"),
+        and states(f"For all {count_word(len(programs))} programs, we use covariates that both surveys measure")
+        and any("CE and CPS income concepts differ" in limitation for limitation in replication["limitations"])
+        and states(
+            "For the CE, we divide before-tax income, which includes SNAP benefits, by the poverty threshold. "
+            "The CPS ASEC's money income excludes SNAP [@cepumd; @cpsasec]"
+        ),
     )
     yield (
         "implicate, matching-neighbor and cell-donor counts",
         method["parameter_draws"] is True
         and states(f"We draw {draws} implicates, each with a fresh draw of every model's parameters")
-        and states(f"one of the {count_word(method['pmm_neighbors'])} recipients")
+        and states(
+            f"we give each imputed CE recipient the amount of one of the {count_word(method['pmm_neighbors'])} "
+            "recipients nearest it in predicted value"
+        )
         and states(f"fewer than {count_word(method['min_cell_donors'])} donors"),
     )
     yield (
@@ -191,6 +201,7 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         bool(census_years)
         and sources == ["usda_formula"] * (len(sources) - len(census_years)) + ["census_spm_schlunch"] * len(census_years)
         and states(
+            "No public source we found holds those amounts. "
             f"From reference year {census_years[0]}, we use the value Census assigns each SPM unit, which "
             f"every public CPS ASEC person file carries from the {census_years[0] + 1} file onward"
         )
@@ -199,7 +210,7 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
             f"values in research files, and for {census_years[0] - 1} also in the "
             f"{census_years[0]} CPS ASEC Bridge File"
         )
-        and states(f"we use Census's SPM-unit values for every reference year from {census_years[0]}"),
+        and states(f"We use Census's SPM-unit values for every reference year from {census_years[0]}"),
     )
     yield (
         "school lunch EBT caveat reaches 2022's summer Pandemic EBT",
@@ -223,7 +234,7 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         )
         and states(
             "The Census Bureau's SPM team compiled these state averages from the WIC program data of USDA's Food "
-            "and Nutrition Service (FNS) and provided them to us, and we publish their table as received in the "
+            "and Nutrition Service (FNS) and provided them to us. We publish their table as received in the "
             "calculator's repository [@spmcalculator2026wictable]"
         ),
     )
@@ -261,8 +272,8 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
             f"thresholds, from data that start in {broadband_start}"
         )
         and states(
-            f"We impute them from reference year {broadband_start} too, so they "
-            f"first enter our {broadband_start + 1} thresholds"
+            f"We impute them from reference year {broadband_start} too, so we "
+            f"first add them in our {broadband_start + 1} thresholds"
         )
         and states(f"We add no WIC from reference year {cutoff}"),
     )
@@ -273,8 +284,8 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         and wic_2025["sample_mean_in_kind_threshold_year_dollars"]["wic"] == 0
         and wic_2025["component_lift_percent"]["wic"] == dict.fromkeys(bls_years["2025"]["published_thresholds"], 0)
         and states(
-            "We assign every interview in our 2025 window to reference year 2020 or later, and we add no WIC "
-            f"from reference year {cutoff} on, so these units take none"
+            "Every interview in our 2025 window falls in reference year 2020 or later, and we add no WIC "
+            f"from reference year {cutoff} on, so we give these units none"
         ),
     )
 
@@ -288,14 +299,15 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
     yield (
         "rent sensitivities",
         states(
-            f"We test two of these choices on reference year {rent_sensitivity['reference_year']}, for which we "
-            f"estimate rental assistance of {dollars} per assisted renter across the CE"
+            f"For reference year {rent_sensitivity['reference_year']}, we test how we measure rent paid and how "
+            f"we predict market rent. For that year, we estimate rental assistance of {dollars} per assisted "
+            "renter across the CE"
         )
         and rent_variants["next_interview_rent"] > 0
         and states(
             "If we replace a renter's rent paid with the rent it reports at its next interview, wherever the rent "
             f"paid is {100 * low:.0f} to {100 * high:.0f} percent of that later rent, we estimate that "
-            f"the amount rises {rent_variants['next_interview_rent']:.1f} percent. Of the "
+            f"rental assistance per assisted renter rises {rent_variants['next_interview_rent']:.1f} percent. Of the "
             f"{sample['renters']:,} renters, {sample['renters_with_next_interview_rent']:,} report rent at a next interview, "
             f"and we replace the rent of {sample['part_period_renters']:,} of those, including "
             f"{sample['part_period_assisted']:,} assisted renters"
@@ -306,7 +318,7 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         in rent_sensitivity["limitations"]
         and method["parameter_draws"] is True
         and states(
-            "For these three, we fix each model's parameters at their point estimates, while for our base estimate "
+            "For the three tests, we fix each model's parameters at their point estimates, while for our base estimate "
             f"of {dollars} we average {draws} implicates and draw new parameters for each"
         )
         and all(rent_variants[name] < 0 for name in ("predicted_median", "predicted_mean", "levels_predicted"))
