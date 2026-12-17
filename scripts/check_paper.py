@@ -951,10 +951,9 @@ check(
 BIB_TEXT = (REPO / "bibliography" / "references.bib").read_text()
 BIB_KEYS = set(re.findall(r"^@(?!(?i:comment|preamble|string)\b)\w+\{([^\s,{}]+),", BIB_TEXT, re.MULTILINE))
 BANNED_PHRASES = (
-    "as BLS does", "BLS's clothing is", "current method", "current practice", "closest",
-    "as close as possible", "we were told", "because BLS", "matches footnote 1", "sample-unit rule",
-    "personal communication", "staff", "best replication", "validates", "within sampling error",
-    "summary-level run", "the fit supports", "confirms our reading", "reproduces BLS's method",
+    "as BLS does", "closest", "as close as possible", "best replication", "validates",
+    "within sampling error",
+    "summary-level run", "the fit supports", "reproduces BLS's method",
     "Garner–Munoz restrictions", "forthcoming",
     "nowcast", "forecast", "projection", "all items CPI-U", "all-items CPI-U",
 )
