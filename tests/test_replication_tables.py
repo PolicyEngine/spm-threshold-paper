@@ -62,7 +62,7 @@ class ReplicationTableTests(unittest.TestCase):
         self.assertEqual(rows, [[r[k] for k in keys] for r in text.TABLE1_ROWS])
         self.assertEqual(
             (self.tables / "documented.md").read_text().splitlines()[1],
-            "|:------------------|:--------------------------|:----------|:----------------------|:------------------------|",
+            "|:------------------|:----------------------|:----------------|:----------------------|:----------------------|",
         )
         covered = [key for r in text.TABLE1_ROWS for key in r["alternatives"]]
         self.assertEqual(len(set(covered)), len(covered))

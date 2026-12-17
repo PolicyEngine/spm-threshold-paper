@@ -29,7 +29,7 @@ def documented():
     fields = ("rule", "main", "class", "source", "alternative")
     rows = [[row[key] for key in fields] for row in text.TABLE1_ROWS]
     lines = markdown_table(text.TABLE1_COLUMNS, rows).splitlines()
-    lines[1] = "|:------------------|:--------------------------|:----------|:----------------------|:------------------------|"
+    lines[1] = "|:------------------|:----------------------|:----------------|:----------------------|:----------------------|"
     return "\n".join(lines) + "\n"
 
 

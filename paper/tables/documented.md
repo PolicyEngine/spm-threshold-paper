@@ -1,5 +1,5 @@
 | Rule | Main run | Class | Source | Alternative tested |
-|:------------------|:--------------------------|:----------|:----------------------|:------------------------|
+|:------------------|:----------------------|:----------------|:----------------------|:----------------------|
 | Pooling window | Interview quarters (T−5)Q2 through TQ1 | Documented | @blsspmhome; @blsspmthresholdsxlsx | None |
 | Reference unit, scale and band | Units with children; three-parameter scale; 47th–53rd percentile band; 1.2 × FCSUti; 82 percent | Documented | @blsspmhome | None |
 | Price index | BLS's published annual FCSUti index | Documented | @blsspmhome; @blsspmthresholdsxlsx | Composite of component price indexes weighted by CE spending |
