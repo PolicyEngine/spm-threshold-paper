@@ -780,8 +780,10 @@ class MethodEvidenceTests(unittest.TestCase):
     def test_internet_and_share_sources_are_pinned_even_when_receipts_agree(self):
         from contextlib import ExitStack
 
-        for name in ("ce_internet.py", "ce_bls_shares.py"):
-            path = f"spm_calculator/{name}"
+        for path in (
+            "spm_calculator/ce_internet.py", "spm_calculator/ce_bls_shares.py",
+            "spm_calculator/equivalence_scale.py", "scripts/compare_ce_inkind_bls_shares.py",
+        ):
             with self.subTest(path=path), ExitStack() as stack:
                 for receipt in (self.replication, self.components, self.uncertainty):
                     if path in receipt["code_sha256"]:
@@ -820,6 +822,72 @@ class MethodEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "vacation-home removals 2023"):
                     self.check_rules()
 
+    def test_published_definition_limitations(self):
+        original = self.components["limitations"]
+        for old, new, message in (
+            ("250913 and 250914", "250912 and 250914", "retained vacation-home fuels"),
+            ("250913 and 250914", "250913 and 250915", "retained vacation-home fuels"),
+            ("250914 stays for renters too)", "250914 stays for renters too), plus 250915",
+             "retained vacation-home fuels"),
+            ("they keep whatever shelter", "they drop whatever shelter", "retained vacation-home fuels"),
+            ("vacation-home utility summaries leave out", "vacation-home utility summaries include",
+             "retained vacation-home fuels"),
+            ("250914 stays for renters", "250914 leaves for renters", "retained vacation-home fuels"),
+            ("hold 190904 in FMLI", "hold 190905 in FMLI", "summary and item-level food"),
+            ("80 percent, inside GROCER", "90 percent, inside GROCER", "summary and item-level food"),
+            ("inside GROCER, from 2024Q2", "inside GROCER, from 2024Q1", "summary and item-level food"),
+            ("stay for every tenure", "leave for every tenure", "cross-tenure rule"),
+        ):
+            edited = [line.replace(old, new) for line in original]
+            with self.subTest(old=old, new=new), patch.dict(self.components, limitations=edited):
+                self.assertNotEqual(edited, original)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.check_rules()
+
+    def test_every_cumulative_stage_uses_its_reported_food_and_utility_rules(self):
+        stages = self.components["item_level"]["cumulative"]["stages"]
+        with patch.dict(stages, broad="the fcsuti_item_level run"):
+            with self.assertRaisesRegex(ValueError, "cumulative stage settings"):
+                self.check_rules()
+        for name, stage in stages.items():
+            if name == "broad":
+                continue
+            steps = stage["item_steps"]
+            wrong = "fmli" if name == "food_at_home" else "from_2024q2"
+            with self.subTest(stage=name, rule="food"), patch.dict(steps, food_at_home=wrong):
+                with self.assertRaisesRegex(ValueError, f"cumulative food at home {name}"):
+                    self.check_rules()
+            wrong = "garner2021" if steps["renter_utilities"] == "current_only" else "current_only"
+            with self.subTest(stage=name, rule="utilities"), patch.dict(steps, renter_utilities=wrong):
+                with self.assertRaisesRegex(ValueError, f"cumulative renters' utilities {name}"):
+                    self.check_rules()
+
+    def test_joint_steps_precede_the_final_food_change(self):
+        stages = self.components["item_level"]["cumulative"]["stages"]
+        for name, group, field, wrong in (
+            ("home_equity", "item_steps", "cross_tenure", True),
+            ("cross_tenure", "item_steps", "cross_tenure", False),
+            ("current_residence", "sample_policy", "tenure5", "owner_without_mortgage"),
+            ("sample", "sample_policy", "unit_rule", "fmli"),
+            ("sample", "sample_policy", "tenure5", "exclude"),
+        ):
+            with self.subTest(stage=name, field=field), patch.dict(stages[name][group], {field: wrong}):
+                with self.assertRaisesRegex(ValueError, "cumulative"):
+                    self.check_rules()
+
+    def test_cross_tenure_current_home_exception_in_documented_rules(self):
+        rule = "Owners' rent and renter utilities; renters' owned-home items"
+        row, = [r for r in INKIND.replication_text.TABLE1_ROWS if r["rule"] == rule]
+        self.assertEqual(row["main"], "Excluded unless coded as the current home")
+        with patch.dict(row, main="Excluded"):
+            with self.assertRaisesRegex(ValueError, "item rules at spm_calculator/ce_detailed_items"):
+                self.check_rules()
+        steps = self.components["item_level"]["item_steps"]
+        for field, value in (("cross_tenure", False), ("current_residence", False), ("no_property_code", "cross_tenure")):
+            with self.subTest(field=field), patch.dict(steps, {field: value}):
+                with self.assertRaisesRegex(ValueError, "cross-tenure rule and current-home exception"):
+                    INKIND._check_definitions(self.components, self.replication, self.uncertainty)
+
     def test_package_draws_match_even_if_imputation_mean_is_unchanged(self):
         row = self.replication["results"]["2025"]
         draws = row["with_in_kind_by_implicate"]
@@ -851,6 +919,16 @@ class MethodEvidenceTests(unittest.TestCase):
         paper = (REPO / "paper/index.qmd").read_text()
         sections = dict(re.findall(r"^#+ .*?\{#sec-([\w-]+)[^}]*\}\n([\s\S]*?)(?=^#+ |\Z)", paper, re.M))
         for section, original, wrong in (
+            ("definitions", "since April 2023", "since April 2024"),
+            ("definitions", "BLS derives food at home as 80", "BLS derives food at home as 90"),
+            ("unit", "q(1,2)=2.3", "q(1,2)=2.4"),
+            ("unit", "1.41, & A=2", "1.42, & A=2"),
+            ("unit", "no-child case at 1.41", "no-child case at 1.42"),
+            ("items", "Unless a record's property code", "If a record's property code"),
+            ("items", "we also remove what owners", "we also keep what owners"),
+            ("items", "neither to rent-free units nor", "both to rent-free units and"),
+            ("items", "four housing items", "five housing items"),
+            ("items", "the CE added in 2024Q2", "the CE added in 2024Q1"),
             ("items", "as 80 percent of UCC", "as 99999 percent of UCC"),
             ("items", "190904 at full value", "190904 at half value"),
             ("items", "UCC 360110", "UCC 360120"),
@@ -869,6 +947,21 @@ class MethodEvidenceTests(unittest.TestCase):
             ("terms", r"\$0.00001", r"\$0.001"),
             ("published-run", "we remove rent", "we keep rent"),
             ("published-run", "mortgage principal and utilities", "mortgage principal alone"),
+            ("published-run", "owners' summaries for owned and rented", "owners' summaries for rented"),
+            ("published-run", "renters' summaries for rented ones alone", "renters' summaries for both"),
+            ("published-run", "250913", "250912"),
+            ("published-run", "250914", "250915"),
+            ("published-run", "utility summaries omit", "utility summaries include"),
+            ("published-run", "we also keep those fuels", "we also drop those fuels"),
+            ("published-run", "From 2024Q2, we take", "From 2024Q1, we take"),
+            ("published-run", "80 percent of FMLI", "90 percent of FMLI"),
+            ("published-run", "which includes UCC 190904", "which excludes UCC 190904"),
+            ("path", "From the written-definition stage", "From the broad stage"),
+            ("path", "we restrict them to", "we exclude them from"),
+            ("path", "At every stage before the last", "At every stage including the last"),
+            ("path", "from 2024Q2 as 80", "from 2024Q1 as 80"),
+            ("path", "80 percent of FMLI", "90 percent of FMLI"),
+            ("path", "which includes UCC 190904", "which includes UCC 190905"),
         ):
             with self.subTest(original=original):
                 text = " ".join(sections[section].split())

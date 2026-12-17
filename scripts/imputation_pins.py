@@ -13,6 +13,11 @@ INKIND_METHOD_SOURCE = (
     "spm_calculator/ce_inkind.py",
     "1240e2707e666a42b2b46932cd23b259f1be43c03588c4c57dbd16e87553a729",
 )
+# build_household_donors sums SPM_SCHLUNCH once per SPM_ID within PH_SEQ.
+INKIND_DONOR_SOURCE = (
+    "spm_calculator/cps_asec.py",
+    "ac4a1ae3b28d34fa3dfbbe5879c88d0274a0e6e46423694bb48808d4f7cf2cc8",
+)
 INKIND_METHOD_CONSTANTS = (
     "over an assumed 179 school days",  # NSLP_SCHOOL_DAYS
     "free rate below 150 percent of the poverty line",  # FREE_LUNCH_POVERTY_RATIO
@@ -56,8 +61,8 @@ INKIND_METHOD_CONSTANTS = (
     "universe for 2025, we count the children alone",
     "If the unit has no child under 5, we count one pregnant woman",
     # WIC_BROAD_UNIVERSE_FIRST_TARGET = 2025, and broad = narrow | n_lt5 >= 1
-    "For the 2025 thresholds, BLS also lets its WIC model assign participation to CE units that have a child "
-    "under 5 but no woman aged 15 or older [@blsspmhome], and we do the same",
+    "For the 2025 thresholds, BLS also includes CE units that have a child under 5 but no woman aged 15 or "
+    "older in its WIC universe [@blsspmhome], and we do the same",
     "midpoint of its three-month reference period",  # 1.5 months in _wic_ebt_complete
     # reference_year = year where quarter >= 2, else year - 1
     "We assign first-quarter interviews to the year before and every other interview to its collection year",
@@ -80,10 +85,11 @@ INKIND_METHOD_CONSTANTS = (
     # ladder (state, snap, income, children) -> (region, ...) -> (region,
     # snap, income) -> (snap, income) -> all donors; a CE unit without a
     # state matches no state cell
-    "number of school-age children, top-coded at four",
+    "We form cells by state, SNAP receipt, income group and number of school-age children, top-coded at four, "
+    "and scale the value to the unit's children aged 5–18",
     "When a cell has fewer than five donors, or the CE withholds the unit's state, we widen it in steps: from "
     "state to region, then across numbers of children, then across regions, and last to all donors",
-    "twelve times the difference",  # 12.0 * benefit in the rental stage
+    "twelve times the difference, so we give every assisted unit a positive benefit",
 )
 # The calculator's bls_quarter_window(2025) runs from 2020Q2 to 2025Q1.
 INKIND_THRESHOLD_SOURCE = (
@@ -135,6 +141,11 @@ PARTICIPATION_NAMES = {
     "liheap": "LIHEAP",
     "broadband": "broadband subsidies",
 }
+
+
+def rental_tests(rent_sensitivity):
+    """All rental sensitivity tests, excluding the baseline they compare against."""
+    return rent_sensitivity["variants"].keys() - {"base"}
 
 
 def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_word):
@@ -199,16 +210,21 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
     yield (
         "Census school lunch values from their first reference year",
         bool(census_years)
+        and fingerprint(replication["code_sha256"], INKIND_DONOR_SOURCE)
         and sources == ["usda_formula"] * (len(sources) - len(census_years)) + ["census_spm_schlunch"] * len(census_years)
         and states(
             "No public source we found holds those amounts. "
             f"From reference year {census_years[0]}, we use the value Census assigns each SPM unit, which "
-            f"every public CPS ASEC person file carries from the {census_years[0] + 1} file onward"
+            f"every public CPS ASEC person file carries from the {census_years[0] + 1} file onward "
+            "[@spmtechnical]. We sum those values over the SPM units in each CPS ASEC household. "
+            "In those years, we give each imputed participant the sum of a participating CPS ASEC household "
+            "in its cell, which we draw with probability proportional to its survey weight"
         )
         and states(
             f"For reference years {lunch_years[0]}–{census_years[0] - 1}, Census publishes SPM-unit "
             f"values in research files, and for {census_years[0] - 1} also in the "
-            f"{census_years[0]} CPS ASEC Bridge File"
+            f"{census_years[0]} CPS ASEC Bridge File, while the CPS ASEC family records carry its traditional "
+            "valuation, `F_MV_SL` [@spmtechnical]. We do not use these values"
         )
         and states(f"We use Census's SPM-unit values for every reference year from {census_years[0]}"),
     )
@@ -291,6 +307,13 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
 
     # The guard separately checks the rent receipt's bytes, script, data source
     # and percent changes against its amounts.
+    tests = rental_tests(rent_sensitivity)
+    # scripts/rent_sensitivity.py reports a zero-benefit share only for
+    # point predictions. Both the base and next-interview run use draws.
+    predictions = {
+        name for name, row in rent_sensitivity["variants"].items()
+        if row["share_with_zero_benefit"] is not None
+    }
     rent_variants = {key: row["percent_vs_base"] for key, row in rent_sensitivity["variants"].items()}
     rent_base = rent_sensitivity["variants"]["base"]["dollars_per_assisted_renter"]
     dollars = f"\\${rent_base:,.0f}"
@@ -298,7 +321,9 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
     low, high = rent_sensitivity["part_period_bounds"]
     yield (
         "rent sensitivities",
-        states(
+        predictions == {"predicted_median", "predicted_mean", "levels_predicted"}
+        and tests == predictions | {"next_interview_rent"}
+        and states(
             f"For reference year {rent_sensitivity['reference_year']}, we test how we measure rent paid and how "
             f"we predict market rent. For that year, we estimate rental assistance of {dollars} per assisted "
             "renter across the CE"
@@ -318,14 +343,15 @@ def check_imputation(inputs, rent_sensitivity, section_text, has_number, count_w
         in rent_sensitivity["limitations"]
         and method["parameter_draws"] is True
         and states(
-            "For the three tests, we fix each model's parameters at their point estimates, while for our base estimate "
-            f"of {dollars} we average {draws} implicates and draw new parameters for each"
+            f"For that test and our base estimate of {dollars}, we average {draws} implicates and draw new "
+            f"parameters for each. In {count_word(len(predictions))} more tests, we predict market rent with "
+            "each model's parameters fixed at their point estimates"
         )
-        and all(rent_variants[name] < 0 for name in ("predicted_median", "predicted_mean", "levels_predicted"))
+        and all(rent_variants[name] < 0 for name in predictions)
         and states(
-            f"we estimate that the amount falls {-rent_variants['predicted_median']:.0f} percent at the log "
-            f"model's median and {-rent_variants['predicted_mean']:.0f} percent at its mean. If we fit the same "
-            "model to rent in dollars and use its linear prediction, we estimate that the amount falls "
+            f"we estimate that rental assistance per assisted renter falls {-rent_variants['predicted_median']:.0f} "
+            f"percent at the log model's median and {-rent_variants['predicted_mean']:.0f} percent at its mean. If "
+            "we fit the same model to rent in dollars and use its linear prediction, we estimate that it falls "
             f"{-rent_variants['levels_predicted']:.0f} percent"
         ),
     )

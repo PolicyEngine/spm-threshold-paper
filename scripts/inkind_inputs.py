@@ -104,6 +104,17 @@ BLS_SHARES_SOURCE = (
     "spm_calculator/ce_bls_shares.py",
     "39727bf2cdd4b9f7690db5901a06c455aa6dbb98abfbd1ec0c8940e25fecc535",
 )
+# VACATION_FUELS at ca4d551 matches the two UCCs absent from UTILOWN_UCCS
+# and UTILRNT_UCCS at the ITEM_RULES fingerprint.
+COMPARISON_SOURCE = (
+    "scripts/compare_ce_inkind_bls_shares.py",
+    "7503345845fafe0eece49fae208af40b81ecd4f28c850444c54abb431fb14603",
+)
+VACATION_FUELS = ("250913", "250914")
+EQUIVALENCE_SOURCE = (
+    "spm_calculator/equivalence_scale.py",
+    "95c797adca4811b0a2c4202e8471f6cd46fcd259bf46b34da74588ab08b41326",
+)
 # BLS's threshold for tenure h is s * (C + SU_h + 0.2 F), with F = C + sum_h
 # P_h SU_h. School lunch, WIC and broadband enter the shared term C; LIHEAP
 # and rental assistance enter SU_h. ``_imputed_terms`` gives each benefit its
@@ -428,6 +439,7 @@ ITEM_RULES = (
     {
         "Clothing": "FMLI's apparel summary",
         "Renters' utilities": "Current residence only",
+        "Owners' rent and renter utilities; renters' owned-home items": "Excluded unless coded as the current home",
         "Food prepared on trips (UCC 190904)": "In food at home, at full value from 2024Q2",
         "Rent-free units' utilities coded as a rented vacation property (code 42)": "The unit's own home",
         "Rent-free units' records for a property neither owned nor rented": "The unit's own home",
@@ -451,14 +463,32 @@ SAMPLE_RULES = (
         "Student housing (tenure code 6) and owners with no mortgage status (code 3)": "Excluded",
     },
 )
+# LEAVE_ONE_OUT in scripts/compare_ce_inkind_bls_shares.py at ca4d551.
+# Each name promises one specific change to the main run.
 SWITCHES = {
-    "apparel_groupings", "apparel_ten_codes", "cross_tenure_kept", "current_residence_off",
-    "food_all_quarters", "food_fmli", "food_no_190904", "former_home_kept", "home_equity_kept",
-    "insurance_least_current", "no_property_code_cross_tenure", "other_lodging_kept",
-    "other_property_kept", "pay_kept", "rent_free_unowned_code_dropped",
-    "rent_free_vacation_code_dropped", "renter_utilities_garner2021", "tenure5_excluded",
-    "tenure5_pooled_only", "tenure5_renter", "unit_rule_fmli", "unresolved_property_dropped",
-    "vacation_kept",
+    "apparel_groupings": ("item_steps", "apparel", "groupings"),
+    "apparel_ten_codes": ("item_steps", "apparel", "ten_codes"),
+    "cross_tenure_kept": ("item_steps", "cross_tenure", False),
+    "current_residence_off": ("item_steps", "current_residence", False),
+    "food_all_quarters": ("item_steps", "food_at_home", "all_quarters"),
+    "food_fmli": ("item_steps", "food_at_home", "fmli"),
+    "food_no_190904": ("item_steps", "food_at_home", "grocery_only_from_2023q2"),
+    "former_home_kept": ("item_steps", "former_home", False),
+    "home_equity_kept": ("item_steps", "home_equity", False),
+    "insurance_least_current": ("item_steps", "insurance_precedence", "least_current"),
+    "no_property_code_cross_tenure": ("item_steps", "no_property_code", "cross_tenure"),
+    "other_lodging_kept": ("item_steps", "other_lodging", False),
+    "other_property_kept": ("item_steps", "other_property", False),
+    "pay_kept": ("item_steps", "pay", False),
+    "rent_free_unowned_code_dropped": ("item_steps", "rent_free_unowned", "other_property"),
+    "rent_free_vacation_code_dropped": ("item_steps", "rent_free_vacation", "vacation"),
+    "renter_utilities_garner2021": ("item_steps", "renter_utilities", "garner2021"),
+    "tenure5_excluded": ("sample_policy", "tenure5", "exclude"),
+    "tenure5_pooled_only": ("sample_policy", "tenure5", "pooled_only"),
+    "tenure5_renter": ("sample_policy", "tenure5", "renter"),
+    "unit_rule_fmli": ("sample_policy", "unit_rule", "fmli"),
+    "unresolved_property_dropped": ("item_steps", "unresolved_property", "drop"),
+    "vacation_kept": ("item_steps", "vacation", False),
 }
 CUMULATIVE = (
     "broad", "written_definition", "home_equity", "cross_tenure", "current_residence", "sample", "food_at_home",
@@ -476,22 +506,43 @@ def _check_draws(draws, thresholds, label):
         _same(mean(draw[tenure] for draw in draws), thresholds[tenure], f"implicate mean {label} {tenure}")
 
 
+def _check_alternative_coverage(item):
+    keys = [row["key"] for row in replication_text.ALTERNATIVES]
+    named = [key for row in replication_text.TABLE1_ROWS for key in row["alternatives"]]
+    _require(len(keys) == len(named) == len(set(keys)) and set(keys) == set(named), "Table 1 alternative coverage")
+    expected = {("leave_one_out", name) for name in item["leave_one_out"]}
+    expected.update(("definition_run_apparel", name) for name in item["definition_run_apparel"]["variants"])
+    expected.add(("run", "package_item_level"))
+    _require(set(keys) == expected, "Table 1 alternative coverage against receipt")
+
+
+def _setting_changes(main, variant, name):
+    changes = []
+    for group in ("item_steps", "sample_policy"):
+        _require(variant[group].keys() == main[group].keys(), f"switch fields {name} {group}")
+        for field, value in variant[group].items():
+            original = main[group][field]
+            _require(type(value) is type(original), f"switch type {name} {group}.{field}")
+            if value != original:
+                changes.append((group, field, value))
+    return changes
+
+
 def _check_switches(item, runs):
     switches = item["leave_one_out"]
-    keys = (row["key"] for row in replication_text.ALTERNATIVES)
-    named = {name for kind, name in keys if kind == "leave_one_out"}
-    _require(set(switches) == SWITCHES == named, "leave_one_out inventory")
+    _require(switches.keys() == SWITCHES.keys(), "leave_one_out inventory")
     apparel = item["definition_run_apparel"]
     _require(
         apparel["run"] == DEFINITION_RUN and set(apparel["variants"]) == {"apparel_groupings", "apparel_ten_codes"},
         "definition_run_apparel variants",
     )
+    _check_alternative_coverage(item)
+    for name, variant in apparel["variants"].items():
+        _require(variant["apparel"] == SWITCHES[name][2], f"definition_run_apparel setting {name}")
+    _require(not _setting_changes(runs[MAIN_RUN], runs["package_item_level"], "package_item_level"),
+             "deflator comparison holds item and sample settings fixed")
     for name, variant in switches.items():
-        changed = 0
-        for group in ("item_steps", "sample_policy"):
-            _require(variant[group].keys() == item[group].keys(), f"switch fields {name} {group}")
-            changed += sum(variant[group][k] != v for k, v in item[group].items())
-        _require(changed == 1, f"one changed field in {name}")
+        _require(_setting_changes(item, variant, name) == [SWITCHES[name]], f"one expected changed field in {name}")
 
     for variants, base, effect in (
         (switches, MAIN_RUN, "main_effect_percent"),
@@ -526,6 +577,35 @@ def _check_switches(item, runs):
 def _check_path(item, runs):
     path = item["cumulative"]
     _require(tuple(path["order"]) == CUMULATIVE and set(path["years"]) == set(YEARS), "cumulative order and years")
+    stages = path["stages"]
+    # The broad anchor is a summary run reference, with no item_steps.
+    _require(set(stages) == set(CUMULATIVE) and stages["broad"] == "the fcsuti run", "cumulative stage settings")
+    for name in CUMULATIVE[1:]:
+        steps = stages[name]["item_steps"]
+        _require(
+            steps["food_at_home"] == ("from_2024q2" if name == "food_at_home" else "fmli"),
+            f"cumulative food at home {name}",
+        )
+        before_residence = name in ("written_definition", "home_equity", "cross_tenure")
+        _require(
+            steps["renter_utilities"] == ("garner2021" if before_residence else "current_only")
+            and steps["current_residence"] is (not before_residence),
+            f"cumulative renters' utilities {name}",
+        )
+        # The joint comparison starts after home equity. First remove
+        # cross-tenure items, then restrict residence, then change the sample.
+        _require(steps["cross_tenure"] is (name not in ("written_definition", "home_equity")),
+                 f"cumulative cross-tenure rule {name}")
+        sample = stages[name]["sample_policy"]
+        if name in ("sample", "food_at_home"):
+            _require(sample == item["sample_policy"], f"cumulative member-file sample {name}")
+        else:
+            _require(sample["unit_rule"] == "fmli" and sample["tenure5"] == "exclude",
+                     f"cumulative FMLI sample {name}")
+    _require(
+        all(stages["food_at_home"][field] == item[field] for field in ("item_steps", "sample_policy")),
+        "final cumulative settings match main run",
+    )
     anchors = {"broad": "fcsuti", "home_equity": DEFINITION_RUN, "food_at_home": MAIN_RUN}
     for year, rows in path["years"].items():
         _require(set(rows) == set(CUMULATIVE), f"cumulative stages {year}")
@@ -609,11 +689,36 @@ def _check_diagnostics(item, uncertainty):
                      "uncertainty all rules off")
 
 
+def component_limitation(components, prefix):
+    matches = [line for line in components["limitations"] if line.startswith(prefix)]
+    _require(len(matches) == 1, f"one component limitation starting with {prefix!r}")
+    return matches[0]
+
+
+def _summary_food(components):
+    """Read the summary rule and check it against ItemSteps and the grocery allocation."""
+    food = component_limitation(components, "BLS's SPM methods page says")
+    summary = re.search(
+        r"the four summary runs hold (\d+) in FMLI's summary through 2024Q1 and at (\d+) percent, "
+        r"inside GROCER, from (\d{4}Q[1-4])$", food,
+    )
+    _require(
+        summary and summary.groups() == ("190904", "80", "2024Q2")
+        and "food and nonfood groceries combined since April 2023 and, for its 2024 and 2025 thresholds, "
+            "derives food at home as 80 percent of UCC 790210" in food
+        and "the main run's food at home is 80 percent of 790210 plus 190904 on every file from 2023Q2" in food,
+        "summary and item-level food at home",
+    )
+    return summary.groups()
+
+
 def _check_definitions(components, replication, uncertainty):
     """Check the internet and published-definition rules behind the text."""
     for (path, digest), receipts in (
         (INTERNET_SOURCE, (replication, components, uncertainty)),
         (BLS_SHARES_SOURCE, (components, uncertainty)),
+        (COMPARISON_SOURCE, (components, uncertainty)),
+        (EQUIVALENCE_SOURCE, (replication, components, uncertainty)),
     ):
         _require(all(receipt["code_sha256"].get(path) == digest for receipt in receipts), f"source {path}")
     internet = replication["home_internet"]
@@ -622,6 +727,29 @@ def _check_definitions(components, replication, uncertainty):
         and internet["mtbi"] == "the MTBI file beside each FMLI file, same bundle and quarter",
         "home internet MTBI source and annualization",
     )
+    definition = component_limitation(components, "The definition runs depart from ")
+    owned, rented = VACATION_FUELS
+    _require(
+        [line for line in components["limitations"] if "vacation" in line and "fuel" in line] == [definition]
+        and set(re.findall(r"\b\d{6}\b", definition)) == set(VACATION_FUELS)
+        and "they keep whatever shelter those summaries hold on former homes, other rented units and land or "
+            "business property, and whatever utilities owners report for such property, under the renters' UCCs "
+            f"(suffix 1) or as vacation-home coal, wood and other fuels (UCCs {owned} and {rented}, which FMLI's "
+            f"vacation-home utility summaries leave out; {rented} stays for renters too)" in definition,
+        "published-definition retained vacation-home fuels",
+    )
+    # tag_records shields a coded current home. Its cross-tenure mask
+    # includes owners and renters only, and excludes the four new UCCs.
+    steps = components["item_level"]["item_steps"]
+    housing = component_limitation(components, "The four shelter and utility UCCs")
+    _require(
+        steps["cross_tenure"] is True and steps["current_residence"] is True
+        and steps["no_property_code"] == "keep"
+        and "new in the 2024Q2 housing section (230143, 230144, 270906 and 270907), "
+            "which carry no property code, stay for every tenure" in housing,
+        "cross-tenure rule and current-home exception",
+    )
+    _summary_food(components)
     definitions = components["definition_check"]
     _require(set(definitions) == set(YEARS), "published-definition years")
     for year in YEARS:
@@ -1509,9 +1637,7 @@ def _summary(levels, published):
 def switch_figures(components, published):
     """Changes in points of BLS's threshold, over just the cells tested."""
     item, runs = components["item_level"], components["runs"]
-    keys = [row["key"] for row in replication_text.ALTERNATIVES]
-    named = [key for row in replication_text.TABLE1_ROWS for key in row["alternatives"]]
-    _require(len(keys) == len(named) == len(set(keys)) and set(keys) == set(named), "Table 1 alternative coverage")
+    _check_alternative_coverage(item)
     figures = {}
     for spec in replication_text.ALTERNATIVES:
         kind, name = key = spec["key"]
@@ -1714,13 +1840,29 @@ def method_claims(components):
         and item["item_steps"]["food_at_home"] == "from_2024q2",
         "food-at-home quarters",
     )
+    prepared, share, first = _summary_food(components)
     food_summary = (
-        f"For {grocery[0]} through {grocery[-1]}, BLS builds that summary as 80 percent of UCC 790210 plus UCC 190904"
+        f"For {grocery[0]} through {grocery[-1]}, BLS builds that summary as {share} percent of UCC 790210 plus UCC {prepared}"
     )
     food_items = (
-        f"{food_summary} [@cepumddictionary; @blspumderrata2023food]. From 2024Q2, when the grocery summary "
+        f"{food_summary} [@cepumddictionary; @blspumderrata2023food]. From {first}, when the grocery summary "
         "replaces it, we build food at home the same way from the item records. We read that formula as "
-        "continuing after 2024Q1, so we count 190904 at full value from 2024Q2"
+        f"continuing after {grocery[-1]}, so we count {prepared} at full value from {first}"
+    )
+    grocer = f"{share} percent of FMLI's grocery summary, which includes UCC {prepared}"
+    published_food = f"From {first}, we take food at home as {grocer}"
+    path_food = f"At every stage before the last, we take food at home from {first} as {grocer}"
+    food_methods = (
+        f"BLS's methods page says that since April {grocery[0][:4]}, BLS has asked CE respondents about food "
+        f"and nonfood groceries together. It says that for its {YEARS[-2]} and {YEARS[-1]} thresholds, BLS derives "
+        f"food at home as {share} percent of item code 790210"
+    )
+    # spm_equivalence_scale: the single-parent numerator base is
+    # 1.8 + 0.5 * (children - 1), normalized by the 2A2C reference scale.
+    parent, reference = 1.8 + 0.5 * (2 - 1), 2 + 0.5 * 2
+    example = (
+        f"For example, one adult with two children has $q(1,2)={parent}^{{0.7}}/{reference:g}^{{0.7}}$, "
+        "while $q(2,2)=1$. Census sets the two-adult, no-child case at 1.41"
     )
     # apparel_uccs at the ITEM_RULES fingerprint adds suits outside the
     # summary from 2021Q2 and takes 2025Q1's groupings from 2024.
@@ -1742,9 +1884,13 @@ def method_claims(components):
         (neither, f"In {neither} of those {rent_count}, the unit reports no utility coded 43 or 40"),
         (other_count, f"Owners and renters report a utility coded 42 in {other_count} of {other_total} unit-quarters"),
         (other_total, f"of {other_total} unit-quarters"),
-        ("80", food_summary),
-        ("80", food_items),
-        ("2024Q2", food_items),
+        (share, food_summary),
+        (share, food_items),
+        (first, food_items),
+        ("Unless", "Unless a record's property code marks the current home, we also remove what owners report "
+                   "under rent and renter-utility codes and what renters report under owned-home codes"),
+        ("2024Q2", "We apply that cross-tenure rule neither to rent-free units nor to the four housing items "
+                   "with no property code that the CE added in 2024Q2"),
         ("2021Q2", suits),
         ("360110", suits),
         (all_quarters[-1], groupings),
@@ -1774,7 +1920,18 @@ def method_claims(components):
         rf"BLS's published shares, thresholds and tenure shares satisfy both identities within \${bound} "
         f"in every year from {YEARS[0]} to {YEARS[-1]}"
     )
+    owned, rented = VACATION_FUELS
+    fuels = (
+        f"FMLI's vacation-home utility summaries omit coal, wood and other fuels (UCCs {owned} and {rented}), "
+        "so we also keep those fuels for vacation homes"
+    )
     return {
+        "definitions": [(value, food_methods) for value in (grocery[0][:4], YEARS[-2], YEARS[-1], share, "790210")],
+        "unit": [
+            ("1.41", r"\begin{cases} 1, & A=1,\ C=0,\\ 1.41, & A=2,\ C=0"),
+            (str(parent), example),
+            ("1.41", example),
+        ],
         "items": items,
         "benefits": [
             ("FCSUti", "BLS adds home internet service expenditures to FCSUti, outside shelter and utilities"),
@@ -1785,6 +1942,16 @@ def method_claims(components):
         "published-run": [
             ("remove", "we start from each unit's FMLI summaries. From them, we remove rent and meals received "
                        "as pay, other lodging, and vacation homes' mortgage principal and utilities"),
+            ("remove", "For vacation-home utilities, we remove owners' summaries for owned and rented vacation "
+                       "homes and renters' summaries for rented ones alone"),
+            *((code, fuels) for code in VACATION_FUELS),
+            *((value, published_food) for value in (first, share, prepared)),
+        ],
+        "path": [
+            ("restrict", "From the written-definition stage through the cross-tenure stage, we count renters' "
+                         "utilities at every property but a rented vacation home, and at the current-residence "
+                         "stage we restrict them to the current residence"),
+            *((value, path_food) for value in (first, share, prepared)),
         ],
         "terms": [
             (YEARS[-2], internet_rows),

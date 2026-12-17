@@ -104,7 +104,7 @@ from inkind_inputs import (
     published_standard_errors,
     uncertainty_figures,
 )
-from imputation_pins import check_imputation
+from imputation_pins import check_imputation, rental_tests
 from captions import check_captions
 from replication_pins import article_claims, half_sample_pairs, path_claims
 from paper_text import block_problem, block_scalar_span, block_words
@@ -507,7 +507,7 @@ try:
     components = inkind_inputs["components"]
     figures = replication_figures(components)
     claims = article_claims(inkind_inputs, figures, inkind_se["runs"][MAIN_RUN], count_word)
-    claims["path"] = path_claims(path_figures(components, figures["published"]))
+    claims["path"].extend(path_claims(path_figures(components, figures["published"])))
     # Last, so a resealed edit that a consistency check catches fails with
     # that check's label; only edits that pass every one reach the pins.
     check_receipt_pins(DATA / "inkind")
@@ -1271,6 +1271,8 @@ inkind_pins = (
     (
         "rent sensitivity receipt matches its pin, its script and the imputation receipt",
         hashlib.sha256(RENT_SENSITIVITY.read_bytes()).hexdigest() == RENT_SENSITIVITY_SHA256
+        and rent_sensitivity["calculator_commit"] == receipt_commits[REPLICATION]
+        and rent_sensitivity["generated_by"] == "scripts/rent_sensitivity.py"
         and rent_sensitivity["script_sha256"]
         == hashlib.sha256((REPO / rent_sensitivity["generated_by"]).read_bytes()).hexdigest()
         and rent_sensitivity["replication_receipt"]["sha256"]
@@ -1313,6 +1315,14 @@ INTRO_SOURCE = section_source(
 NATIONAL_SOURCE = section_source(
     "## National reference thresholds {#sec-national}",
     "## What BLS's definitions count {#sec-definitions}",
+)
+DEFINITIONS_SOURCE = section_source(
+    "## What BLS's definitions count {#sec-definitions}",
+    "## Applying a threshold to an SPM unit {#sec-unit}",
+)
+UNIT_SOURCE = section_source(
+    "## Applying a threshold to an SPM unit {#sec-unit}",
+    "# Building the thresholds from public files {#sec-method}",
 )
 ITEMS_SOURCE = section_source(
     "## Item-level records {#sec-items}",
@@ -1373,6 +1383,10 @@ for literal, phrase in claims["intro"]:
     check(f"intro figure {literal} in {phrase!r}", stated(literal, INTRO_SOURCE, phrase))
 for literal, phrase in claims["national"]:
     check(f"national figure {literal} in {phrase!r}", stated(literal, NATIONAL_SOURCE, phrase))
+for literal, phrase in claims["definitions"]:
+    check(f"definitions figure {literal} in {phrase!r}", stated(literal, DEFINITIONS_SOURCE, phrase))
+for literal, phrase in claims["unit"]:
+    check(f"unit figure {literal} in {phrase!r}", stated(literal, UNIT_SOURCE, phrase))
 for literal, phrase in claims["items"]:
     check(f"items figure {literal} in {phrase!r}", stated(literal, ITEMS_SOURCE, phrase))
 for literal, phrase in claims["benefits"]:
@@ -1442,12 +1456,14 @@ check(
 )
 check(
     "availability identifies the rent sensitivity script, source, year and receipt",
-    has_ordered([
-        "`scripts/rent_sensitivity.py`", f"at commit `{receipt_commits[REPLICATION][:7]}`",
-        f"for reference year {rent_sensitivity['reference_year']}",
-        "`data/rent_sensitivity/rent_model_sensitivity_2022.json`",
-        f"we reproduce the imputation receipt's {rent_sensitivity['reference_year']} rental assistance per assisted renter",
-    ], text=availability),
+    has_number(
+        f"we use the paper repository's `{rent_sensitivity['generated_by']}` to rerun the calculator's rental model "
+        f"at commit `{receipt_commits[REPLICATION][:7]}` for reference year {rent_sensitivity['reference_year']}. "
+        f"The script writes `{RENT_SENSITIVITY.relative_to(REPO)}`. In its base case, we reproduce the imputation "
+        f"receipt's {rent_sensitivity['reference_year']} rental assistance per assisted renter, and before each render "
+        f"we check all {count_word(len(rental_tests(rent_sensitivity)))} tests against that file",
+        text=availability,
+    ),
 )
 check(
     "rolling reproducibility identity matches the sealed calculator commit and content",

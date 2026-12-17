@@ -1730,6 +1730,9 @@ class PaperGuardTests(unittest.TestCase):
             ("We keep three receipts", "We keep four receipts", "availability names the receipt count"),
             ("`83afa0c`", "`83afa0d`", "availability identifies the rent"),
             ("imputation receipt's 2022", "imputation receipt's 2021", "availability identifies the rent"),
+            ("we use the paper repository's", "we use the calculator repository's", "availability identifies the rent"),
+            ("The script writes", "The script reads", "availability identifies the rent"),
+            ("we check all four tests", "we check all three tests", "availability identifies the rent"),
             ("[@spmcalculator2026]", "[@spmcalculator2026code]", "rolling reproducibility identity"),
             ("78bae15f76152c6076dd909a09f6b63dc2ec8c34", "obsolete", "rolling reproducibility identity"),
             ("3d86d5c4c0423480e6b69b75d222ffa4a7a2639e4094df5ba2504af01be17173", "changed", "rolling reproducibility identity"),
@@ -2447,7 +2450,13 @@ class GuardSourceTests(unittest.TestCase):
         tie's helper. The whitespace test catches other routes when their
         mapping lets a tie pass a paper that test builds."""
         source = (REPO / "scripts/check_paper.py").read_text()
-        self.assertEqual(len(raw_slices(ast.parse(source))[0]), 17)
+        self.assertEqual(raw_slices(ast.parse(source))[0], {
+            "ABSTRACT_SOURCE", "ALTERNATIVES_SOURCE", "AVAILABILITY_SOURCE", "BAND_SOURCE",
+            "BENEFITS_SOURCE", "DEFINITIONS_SOURCE", "DISCUSSION_SOURCE", "DOCUMENTED_SOURCE",
+            "IMPUTATION_SOURCE", "INTRO_SOURCE", "ITEMS_SOURCE", "MAIN_SOURCE", "NATIONAL_SOURCE",
+            "PATH_SOURCE", "PUBLISHED_RUN_SOURCE", "RELEASE_SOURCE", "STANDARD_ERRORS_SOURCE",
+            "TERMS_SOURCE", "UNIT_SOURCE",
+        })
         self.assertEqual(raw_text_detours(source), [])
 
     def test_detour_check_sees_each_way_to_change_raw_text(self):

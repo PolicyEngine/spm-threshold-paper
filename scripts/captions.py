@@ -8,8 +8,9 @@ CAPTIONS = {
     "documented": (
         "documented", "documented.md",
         "What BLS documents and what we assume. For each rule, we list the main run's treatment, its "
-        "class, the public source and the alternative we test. @tbl-alternatives reports each "
-        "alternative's effect.",
+        "class, any public source and any alternative we test. @tbl-alternatives reports each tested "
+        "alternative's effect. In the main run and the published-definitions run, we take clothing "
+        "from FMLI's apparel summary, which omits some of what Garner and Munoz count as apparel.",
     ),
     "main": (
         "main-levels", "main_levels.md",
@@ -29,9 +30,9 @@ CAPTIONS = {
     "alternatives": (
         "alternatives", "alternatives.md",
         "What each tested alternative changes, with home internet and the five imputed benefits. For "
-        "each alternative, we give the cells it covers; the range, mean absolute deviation and count "
-        "above BLS of the changed run's signed gaps; and the range of its shift in points of BLS's "
-        "threshold. We re-estimate the percentile band under each alternative. We measure each shift "
+        "each alternative, we give the cells it covers; the range and mean absolute deviation of the "
+        "changed run's signed gaps, and the number of cells in which its thresholds exceed BLS's; and "
+        "the range of its shift in points of BLS's threshold. We re-estimate the percentile band under each alternative. We measure each shift "
         "as the changed run's gap less the main run's, except in the two clothing rows on the "
         "published-definitions run, where we subtract that run's gap. In both baseline runs, we take "
         "clothing from FMLI's apparel summary, which omits some of what Garner and Munoz count as "
@@ -45,17 +46,18 @@ CAPTIONS = {
     ),
     "path": (
         "path", "path.md",
-        "One path from the CE's own summaries to the main run. For each stage, we give the range, "
-        "mean absolute deviation and count above BLS of the signed gaps across the 21 tenure-years, "
-        "and the stage's effect on our thresholds in percent of the stage before. At every stage, we "
+        "One path from the CE's own summaries to the main run. For each stage, we give the range and "
+        "mean absolute deviation of the signed gaps across the 21 tenure-years, the number of cells "
+        "in which our thresholds exceed BLS's, and the stage's effect on our thresholds in percent of "
+        "the stage before. At every stage, we "
         "take clothing from FMLI's apparel summary, which omits some of what Garner and Munoz count "
         "as apparel.",
     ),
     "standard-errors": (
         "standard-errors", "standard_errors.md",
         "Standard errors of the main run's thresholds by balanced repeated replication, in dollars, "
-        "without and with the five imputed benefits, against BLS's published standard errors. We also "
-        "give the rise in each threshold when we add the benefits, in percent, with its standard "
+        "without and with the five imputed benefits, against BLS's published standard errors. We "
+        "divide our standard error with the benefits by BLS's for the ratio. We also give the rise in each threshold when we add the benefits, in percent, with its standard "
         "error in parentheses.",
     ),
 }

@@ -80,13 +80,15 @@ class ReplicationTableTests(unittest.TestCase):
     def test_apparel_and_property_labels_identify_the_variants(self):
         rules = {row[0]: row[-1] for row in self.rows("documented", text.TABLE1_COLUMNS)}
         self.assertIn("Every grouped apparel code the summary omits, with men's suits from 2021Q2", rules["Clothing"])
-        prop = "Property codes ignored for tenure codes 1–4"
+        prop = "Property codes ignored, except for rent-free units' own homes"
         self.assertEqual(rules["Primary residence"], prop)
+        self.assertEqual(rules["WIC from reference year 2020"], "Not tested on the main run")
         labels = {spec["key"]: row[0] for row, spec in zip(self.alternatives(), text.ALTERNATIVES)}
         grouped = "Clothing: every grouped apparel code, with men's suits from 2021Q2"
         self.assertEqual(labels["leave_one_out", "apparel_groupings"], grouped)
         self.assertEqual(labels["definition_run_apparel", "apparel_groupings"], grouped + ", published-definitions run")
         self.assertEqual(labels["leave_one_out", "current_residence_off"], prop)
+        self.assertEqual(labels["leave_one_out", "unresolved_property_dropped"], "Unresolved property references excluded")
 
     def test_span_preserves_mixed_sign_bounds_and_omits_zero_signs(self):
         self.assertEqual(format_span([-0.0004, 0.0045], "", collapse=True), "0.00 to 0.00")

@@ -72,6 +72,6 @@
   "classification": "current_retrospective_research",
   "covered_by_original_timestamp": false,
   "frozen_commitments_modified": false,
-  "note": "spm-calculator #78 regenerated the components and uncertainty receipts at ca4d551. Their numbers equal those at 76955e5 (#69's merge), and their code_sha256 entries match the code at ca4d551.",
+  "note": "spm-calculator #78 regenerated the components and uncertainty receipts, which commit ca4d551 holds. Every estimate they share with the receipts at 76955e5 (#69's merge) is unchanged, and their code_sha256 entries match the code at ca4d551.",
   "recorded_on": "2026-12-13"
 }

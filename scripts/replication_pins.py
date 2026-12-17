@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from inkind_inputs import (
     CELLS, DEFINITION_RUN, MAIN_RUN, REPLICATES, SHARED_IMPUTED, SHELTER_UTILITY_IMPUTED,
-    TENURES, YEARS, article_statistics, method_claims,
+    TENURES, YEARS, article_statistics, component_limitation, method_claims,
 )
 
 
@@ -76,6 +76,37 @@ def uncertainty_claims(tie, uncertainty, components):
         *pairs[0], *pairs[1], f"{min(affected)}–{max(affected)}")
 
 
+def departure_claims(tie, components, count_word):
+    """Both runs retain restaurant alcohol and the apparel summary. Their third departures differ."""
+    dining = component_limitation(components, "From 2023Q2 the Interview's dining-out question")
+    quarter = dining.split()[1]
+    if "includes alcohol (UCC 790400), and the files carry no separate amount" not in dining:
+        raise ValueError("restaurant alcohol must be included in the dining-out question")
+    year = quarter[:4]  # The second quarter begins in April.
+    apparel = component_limitation(components, "Every run but the two clothing alternatives")
+    utilities = component_limitation(components, "The item-level runs read our mapping")
+    if ("takes clothing from FMLI's apparel summary (APPAR)" not in apparel
+            or "the main run counts renters' utilities for the current residence only" not in utilities):
+        raise ValueError("main-run departures require the apparel summary and current-residence utilities")
+    definition = component_limitation(components, "The definition runs depart from ")
+    exceptions = (
+        "their clothing is FMLI's apparel summary, narrower than the footnote's",
+        f"their food away from home holds restaurant alcohol from {quarter}",
+        "since FMLI's summaries carry no property code, they keep whatever shelter",
+    )
+    ways = count_word(len(exceptions))
+    if f"in {ways} ways:" not in definition or not all(part in definition for part in exceptions):
+        raise ValueError("published-definition departures must match the components receipt")
+    places = count_word(len((utilities, apparel, dining)))
+    tie("abstract", "since April {}", year)
+    tie("intro", "In {} places, we depart from", places)
+    tie("intro", "Since April {}, CE respondents have reported restaurant alcohol within meals out", year)
+    tie("discussion", "We depart from BLS's written definitions in {} places", places)
+    tie("discussion", "Since April {}, CE respondents have reported restaurant alcohol within meals out", year)
+    tie("published-run", "in {} ways. We take clothing from FMLI's apparel summary", ways)
+    tie("published-run", "From {}, our food away from home includes restaurant alcohol, which they do not count", quarter)
+
+
 def article_claims(inputs, figures, errors, count_word):
     """Only the two comparison runs and explicit alternatives feed the body."""
     components = inputs["components"]
@@ -93,6 +124,9 @@ def article_claims(inputs, figures, errors, count_word):
     draws = count_word(method["implicates"])
     for section in ("abstract", "intro"):
         tie(section, "impute the {} in-kind benefits BLS adds to spending", programs)
+    tie("intro", "We impute {} of them from the Current Population Survey Annual Social and Economic Supplement "
+        "(CPS ASEC) and program data, and rental assistance from CE renters' records",
+        count_word(len(set(benefits) - {"rental_assistance"})))
     tie("benefits", "We follow BLS's methods page in imputing the {} benefits", programs)
     tie("benefits", "We draw {} implicates, each with fresh model parameters", draws)
     tie("published-run", "We add home internet and the {} imputed benefits", programs)
@@ -105,12 +139,12 @@ def article_claims(inputs, figures, errors, count_word):
     count = str(len(CELLS))
     for section in ("abstract", "intro", "main"):
         baseline = "the ones BLS publishes" if section == "intro" else "BLS's published thresholds"
-        tie(section, f"thresholds range from {{}} percent below {baseline} to {{}} percent above them",
-            *gap)
+        tie(section, f"thresholds range from {{}} percent below {baseline} to {{}} percent above them, "
+            "with a mean absolute deviation of {} percent", *gap, number(result["mad"]))
         tie(section, "Across " + ("the" if section == "main" else "all") + " {} tenure-years", count)
-        tie(section, "mean absolute deviation of {} percent", number(result["mad"]))
     tie("abstract", "rebuild its {} thresholds", f"{YEARS[0]}–{YEARS[-1]}")
-    tie("abstract", "since April {}", "2023")
+    tie("intro", "of Labor Statistics (BLS) for {} through {} from public Consumer Expenditure", YEARS[0], YEARS[-1])
+    departure_claims(tie, components, count_word)
     tie("abstract", "BLS's {} definitions paper", "2021")
     if not result["mean"] < 0:
         raise ValueError("main thresholds must trail BLS's on average")
@@ -120,16 +154,25 @@ def article_claims(inputs, figures, errors, count_word):
         context = " in every cell," if section == "intro" else ""
         tie(section, "With out-of-pocket spending alone, our thresholds fall short of BLS's" + context
             + " by {} to {} percent", *bounds(main["without_home_internet"]["gaps"].values(), decline=True))
-        tie(section, "When we add home internet, our thresholds rise by {} to {} percent",
+        baseline = " from their out-of-pocket levels" if section == "main" else ""
+        tie(section, "When we add home internet, our thresholds rise by {} to {} percent" + baseline,
             *bounds(main["without_in_kind"]["effects"].values()))
-        tie(section, "the imputed benefits, they rise by a further {} to {} percent", *bounds(result["effects"].values()))
+        action = "when we then add" if section == "intro" else "When we add"
+        tie(section, action + " the imputed benefits, they rise by a further {} to {} percent",
+            *bounds(result["effects"].values()))
     for section in ("intro", "published-run"):
-        tie(section, "thresholds exceed BLS's in all {} cells, by {} to {} percent", str(comparison["above"]),
-            *bounds(comparison["gaps"].values()))
-        tie(section, "mean absolute deviation of {} percent", number(comparison["mad"]))
-    for section in ("intro", "published-run", "discussion"):
-        subject = "thresholds" if section == "discussion" else "every threshold"
-        tie(section, "we lower " + subject + " by {} to {} points", *bounds(stats["joint"], decline=True))
+        subject = "This run's" if section == "intro" else "Under the published definitions, our"
+        tie(section, subject + " thresholds exceed BLS's in all {} cells, by {} to {} percent, "
+            "with a mean absolute deviation of {} percent", str(comparison["above"]),
+            *bounds(comparison["gaps"].values()), number(comparison["mad"]))
+    joint = bounds(stats["joint"], decline=True)
+    tie("intro", "When we then remove cross-tenure items, keep shelter and utilities for the current residence "
+        "alone and move to our sample, we lower every threshold by {} to {} points of BLS's threshold", *joint)
+    tie("published-run", "When we remove cross-tenure items, keep shelter and utilities for the current residence "
+        "alone and move to the member-file sample with rent-free units, we lower every threshold by {} to {} "
+        "points of BLS's threshold (Appendix A)", *joint)
+    tie("discussion", "When we remove cross-tenure items, keep the current residence alone and move to our sample, "
+        "we lower thresholds by {} to {} points", *joint)
 
     switches = stats["switches"]
     food = switches["food_all_quarters"]
@@ -149,11 +192,13 @@ def article_claims(inputs, figures, errors, count_word):
 
     gaps = stats["gaps"]
     tie("main", "renter thresholds exceed BLS's in every year, by {} to {} percent", *bounds(gaps[renter].values()))
-    tie("main", "mortgage trail BLS's in every year, by {} to {} percent", *bounds(gaps[mortgage].values(), decline=True))
+    tie("main", "Our thresholds for owners with a mortgage trail BLS's in every year, by {} to {} percent",
+        *bounds(gaps[mortgage].values(), decline=True))
     short = [g for g in gaps[outright].values() if g < 0]
     if not gaps[outright]["2023"] > 0:
         raise ValueError("owners without mortgages must exceed BLS's threshold in 2023")
-    tie("main", "fall short of BLS's by {} to {} percent in {} years and exceed BLS's by {} percent in 2023",
+    tie("main", "For owners without mortgages, ours fall short of BLS's by {} to {} percent in {} years "
+        "and exceed BLS's by {} percent in 2023",
         *bounds(short, decline=True), count_word(len(short)), number(gaps[outright]["2023"]))
     order = (renter, mortgage, outright)
     tie("main", r"in {} we estimate thresholds of \${} for renters, \${} for owners with a mortgage and "
@@ -162,14 +207,18 @@ def article_claims(inputs, figures, errors, count_word):
     tie("main", "still fall short by {} to {} percent", *bounds(main["without_in_kind"]["gaps"].values(), decline=True))
     tie("main", "Across the {} implicates, we estimate standard deviations of {} to {} points",
         draws, *bounds(stats["spread"]))
-    tie("published-run", "thresholds fall short of BLS's by {} to {} percent in every cell",
+    tie("published-run", "Without home internet or the benefits, our published-definitions thresholds "
+        "fall short of BLS's by {} to {} percent in every cell",
         *bounds(published["without_home_internet"]["gaps"].values(), decline=True))
-    tie("published-run", "from 2024Q2, thresholds change by {} to {} percent", *bounds(stats["food"], signed=True))
+    tie("published-run", "When we then count UCC 190904 at full value and build food at home from the item records "
+        "from 2024Q2, thresholds change by {} to {} percent, and we reach the main run",
+        *bounds(stats["food"], signed=True))
 
     section = "alternatives"
-    tie(section, "we estimate a largest shift of {} points of BLS's threshold, which exceeds the main run's "
-        "largest gap of {} percent", number(stats["largest"]), number(max(map(abs, result["gaps"].values()))))
+    tie(section, "we estimate a largest absolute shift of {} points of BLS's threshold, which exceeds the main "
+        "run's largest absolute gap of {} percent", number(stats["largest"]), number(max(map(abs, result["gaps"].values()))))
     exclusions = ("other_lodging_kept", "home_equity_kept", "vacation_kept", "pay_kept")
+    tie("intro", "the reversal of each of the {} spending exclusions BLS documents", count_word(len(exclusions)))
     tie(section, "When we reverse any of BLS's {} documented exclusions, every threshold rises: "
         "by {} to {} points when we keep other lodging, {} to {} for home-equity loans and lines, "
         "{} to {} for vacation homes, and {} to {} for meals and rent received as pay",
@@ -179,8 +228,8 @@ def article_claims(inputs, figures, errors, count_word):
     tie(section, "quarters the {} percent food rule covers. In the main run, the rule covers quarters from "
         "April 2023 only. When we apply it to every quarter of the {} and {} pools, those {} thresholds fall "
         "by {} to {} points", "80", *pools, count_word(len(food)), *bounds(food.values(), decline=True))
-    tie(section, "Thresholds rise by {} to {} points when we ignore property codes for tenure codes 1–4 "
-        "and by {} to {} when we keep former homes",
+    tie(section, "Thresholds rise by {} to {} points when we ignore property codes, except where they mark a "
+        "rent-free unit's own home, and by {} to {} when we keep former homes",
         *bounds(switches["current_residence_off"].values()), *bounds(switches["former_home_kept"].values()))
     tie(section, "They shift by {} to {} when we keep other property and by {} to {} when we keep cross-tenure items",
         *bounds(switches["other_property_kept"].values(), signed=True),
@@ -189,31 +238,46 @@ def article_claims(inputs, figures, errors, count_word):
         *bounds(switches["renter_utilities_garner2021"].values(), signed=True))
     tie(section, "Thresholds rise by {} to {} points when we exclude them", *bounds(switches["tenure5_excluded"].values()))
     tie(section, "and shift by {} to {} points when we count them as renters", *bounds(switches["tenure5_renter"].values(), signed=True))
-    for where in ("alternatives", "terms"):
-        tie(where, "with men's suits from 2021Q2, the main run's thresholds rise by {} to {} points",
-            *bounds(switches["apparel_groupings"].values()))
-    tie(section, "in the published-definitions run, where we also take clothing from FMLI's apparel summary, "
-        "its thresholds rise by {} to {} points", *bounds(stats["shifts"]["definition_run_apparel", "apparel_groupings"].values()))
-    tie(section, "Thresholds fall by {} to {} points when we drop records", *bounds(switches["unresolved_property_dropped"].values(), decline=True))
+    tie("terms", "with men's suits from 2021Q2, the main run's thresholds rise by {} to {} points",
+        *bounds(switches["apparel_groupings"].values()))
+    tie(section, "In the main run and the published-definitions run, we take {} from FMLI's apparel summary", "clothing")
+    tie(section, "When we add every code the CE's groupings list under apparel that the summary omits, "
+        "with men's suits from 2021Q2, the main run's thresholds rise "
+        "by {} to {} points and the published-definitions run's rise by {} to {} points",
+        *bounds(switches["apparel_groupings"].values()),
+        *bounds(stats["shifts"]["definition_run_apparel", "apparel_groupings"].values()))
+    tie(section, "Thresholds fall by {} to {} points when we drop records whose property reference names no "
+        "property we can class", *bounds(switches["unresolved_property_dropped"].values(), decline=True))
     tie(section, "They shift by {} to {} points when we use FMLI's adult and child counts",
         *bounds(switches["unit_rule_fmli"].values(), signed=True))
-    tie(section, "Whenever we estimate a shift above {} points under an alternative, we estimate the largest one "
-        "for owners without mortgages", number(stats["cutoff"]))
+    tie(section, "Whenever we estimate a shift of more than {} points in either direction under an alternative, "
+        "we estimate its largest shift, in absolute value, for owners without mortgages", number(stats["cutoff"]))
 
     section = "terms"
+    # ce_bls_shares.shared compares exactly these two candidate rows.
+    years = components["bls"]["years"]
+    rows = {years[y]["checks"]["internet_row"] for y in YEARS}
+    if rows != {"internet_oop_row", "internet_total_row"}:
+        raise ValueError("BLS internet rows must cover OOP and total internet")
+    tie(section, "Besides its broadband subsidy row, BLS publishes {} internet rows", count_word(len(rows)))
     other = components["accountings"]["other_separate"]
     if not other.startswith("0.2 FCSUti forms its own 'other' term"):
         raise ValueError("separate Other share must use 0.2 of FCSUti")
     coefficient = other.split()[0]
     tie(section, r"+\overline{{SU}}_{{E,h}}+{}\,\overline{{FCSUti}}_E", coefficient)
     tie(section, r"BLS publishes the share of ${}\,\overline{{FCSUti}}_E$ as a separate Other share", coefficient)
-    tie(section, "Our clothing spending falls short of BLS's in every cell, by {} to {} points",
+    tie(section, "Our clothing term falls short of BLS's in every cell, by {} to {} points",
         *bounds(stats["terms"]["Clothing"], decline=True))
-    tie(section, "Our school lunch values fall short of BLS's by {} to {} points", *bounds(stats["terms"]["School lunch"], decline=True))
+    tie(section, "Our school lunch term falls short of BLS's by {} to {} points", *bounds(stats["terms"]["School lunch"], decline=True))
     rent = [figures["terms"][y, renter]["Rental assistance"] for y in ("2019", "2025")]
     if not min(rent) > 0 or not stats["bls_rent"][1] > stats["bls_rent"][0]:
         raise ValueError("rental assistance must exceed BLS's and BLS's amount must rise")
-    tie(section, "our rental assistance exceeds BLS's by {} points of BLS's threshold in 2019 and {} points in 2025",
+    recent = [years[y]["band"]["by_tenure"][renter]["rental_assistance"] for y in YEARS[-3:]]
+    if not recent[0] < recent[1] < recent[2]:
+        raise ValueError("BLS rental assistance must rise in both of the last two years")
+    tie(section, "raised BLS's rental assistance in {} and {}", *YEARS[-2:])
+    tie(section, "For renters, our rental assistance term exceeds BLS's by {} points of BLS's threshold "
+        "in 2019 and {} points in 2025",
         *(number(v) for v in rent))
     tie(section, r"rental assistance of \${} per renter in the band for 2019 and \${} for 2025",
         *(number(x, 0) for x in stats["our_rent"]))
@@ -224,13 +288,13 @@ def article_claims(inputs, figures, errors, count_word):
     section = "standard-errors"
     tie(section, "CE's {} replicate weights [@blscese; @spmcalculator2026se]", str(REPLICATES))
     tie(section, "CE's {} replicate weights, and Garner and Gudrais", str(REPLICATES))
-    tie(section, r"standard errors of \${} to \${}, or {} to {} percent of our thresholds",
+    tie(section, r"With the benefits, we estimate standard errors of \${} to \${}, or {} to {} percent of our thresholds",
         *bounds(stats["se"], digits=0), *bounds(stats["relative_se"]))
     tie(section, "Ours equal {} to {} times BLS's published standard errors for renters, "
         "{} to {} times for owners with a mortgage, and {} to {} times for owners without one",
         *(v for t in order for v in bounds(stats["ratios"][t])))
-    tie(section, "When we add the benefits, each threshold rises by {} to {} standard errors for renters, "
-        "{} to {} for owners with a mortgage, and {} to {} for owners without one",
+    tie(section, "When we add the benefits, each threshold rises by {} to {} times the standard error of that rise "
+        "for renters, {} to {} times for owners with a mortgage, and {} to {} times for owners without one",
         *(v for t in order for v in bounds(stats["lift_ratios"][t], digits=1)))
     uncertainty_claims(tie, inputs["uncertainty"], components)
     return claims
@@ -258,5 +322,7 @@ def path_claims(path):
     tie("Thresholds then fall by {} to {} percent when we remove cross-tenure items, by {} to {} percent when we "
         "keep shelter and utilities for the current residence alone, and by {} to {} percent when we move to the "
         "member-file sample with rent-free units", *declines("cross_tenure", "current_residence", "sample"))
-    tie("from 2024Q2, thresholds change by {} to {} percent", *bounds(path["cumulative", "food_at_home"]["effects"].values(), signed=True))
+    tie("When we count 190904 at full value and build food at home from the item records from 2024Q2, "
+        "thresholds change by {} to {} percent, and we reach the main run",
+        *bounds(path["cumulative", "food_at_home"]["effects"].values(), signed=True))
     return pairs

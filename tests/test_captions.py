@@ -35,7 +35,7 @@ class CaptionTests(unittest.TestCase):
 
     def test_each_caption_belongs_to_its_table_in_its_section(self):
         mutations = {
-            "documented": "the public source",
+            "documented": "any public source",
             "main": "the mean of five implicates",
             "published-run": "first under the published definitions and then in the main run",
             "alternatives": "less the main run's",
@@ -53,6 +53,20 @@ class CaptionTests(unittest.TestCase):
                     # The original caption elsewhere in the section cannot satisfy the pin.
                     changed = {**self.sections, key: body + " " + caption}
                     self.assertEqual(self.failures(changed), ["tbl-" + tag])
+
+    def test_revised_captions_reject_reversed_comparisons_and_treatments(self):
+        for key, old, wrong in (
+            ("documented", "each tested alternative", "each alternative"),
+            ("documented", "which omits some", "which includes all"),
+            ("alternatives", "its thresholds exceed BLS's", "its thresholds trail BLS's"),
+            ("path", "our thresholds exceed BLS's", "our thresholds trail BLS's"),
+            ("standard-errors", "our standard error with the benefits", "our standard error without the benefits"),
+        ):
+            with self.subTest(section=key, old=old):
+                tag, _, caption = CAPTIONS[key]
+                self.assertIn(old, caption)
+                changed = self.sections[key].replace(caption, caption.replace(old, wrong))
+                self.assertEqual(self.failures({**self.sections, key: changed}), ["tbl-" + tag])
 
     def test_each_caption_checks_table_columns_and_row_order(self):
         with tempfile.TemporaryDirectory() as directory:

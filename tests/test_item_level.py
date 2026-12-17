@@ -73,6 +73,43 @@ class ItemLevelChecks(unittest.TestCase):
         with self.invalid_items() as item:
             del item["leave_one_out"]["tenure5_renter"]["sample_policy"]["tenure5"]
 
+    def test_switch_must_change_the_named_field_to_the_named_value(self):
+        with self.invalid_items() as item:
+            item["leave_one_out"]["tenure5_excluded"]["sample_policy"]["tenure5"] = "renter"
+        with self.invalid_items() as item:
+            item["leave_one_out"]["pay_kept"]["item_steps"].update(pay=True, vacation=False)
+        with self.invalid_items() as item:
+            item["leave_one_out"]["pay_kept"]["item_steps"]["pay"] = 0
+        with self.invalid_items() as item:
+            item["leave_one_out"]["food_fmli"]["item_steps"]["food_at_home"] = "all_quarters"
+        with self.invalid_items() as item:
+            item["definition_run_apparel"]["variants"]["apparel_ten_codes"]["apparel"] = "groupings"
+
+    def test_deflator_comparison_holds_item_and_sample_settings_fixed(self):
+        package = self.components["runs"]["package_item_level"]
+        for group, field, value in (
+            ("item_steps", "pay", False),
+            ("item_steps", "pay", 1),
+            ("sample_policy", "tenure5", "exclude"),
+        ):
+            with self.subTest(group=group, value=value), patch.dict(package[group], {field: value}):
+                self.reject(self.components, self.uncertainty)
+
+    def test_matching_omissions_from_both_alternative_registries_fail(self):
+        text = INKIND.replication_text
+        for key in (
+            ("leave_one_out", "pay_kept"),
+            ("definition_run_apparel", "apparel_ten_codes"),
+            ("run", "package_item_level"),
+        ):
+            rows = tuple(r for r in text.ALTERNATIVES if r["key"] != key)
+            rule = next(r for r in text.TABLE1_ROWS if key in r["alternatives"])
+            remaining = [k for k in rule["alternatives"] if k != key]
+            with self.subTest(key=key), patch.object(text, "ALTERNATIVES", rows), patch.dict(rule, alternatives=remaining):
+                self.reject(self.components, self.uncertainty)
+                with self.assertRaisesRegex(ValueError, "alternative coverage against receipt"):
+                    INKIND.switch_figures(self.components, {})
+
     def test_switch_has_seven_years_and_all_stages(self):
         with self.invalid_items() as item:
             del item["leave_one_out"]["food_all_quarters"]["years"]["2019"]

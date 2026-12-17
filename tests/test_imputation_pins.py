@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 try:
-    from imputation_pins import check_imputation
+    from imputation_pins import check_imputation, rental_tests
 finally:
     sys.path.pop(0)
 
@@ -34,7 +34,7 @@ class ImputationPinTests(unittest.TestCase):
             return phrase in text
 
         def count_word(value):
-            return {4: "four", 5: "five", 6: "six"}.get(value, str(value))
+            return {3: "three", 4: "four", 5: "five", 6: "six"}.get(value, str(value))
 
         return dict(check_imputation(self.inputs, self.rent, text, has_number, count_word))
 
@@ -54,12 +54,17 @@ class ImputationPinTests(unittest.TestCase):
         for phrase in phrases:
             start = self.text.index(phrase)
             for match in re.finditer(r"\d+(?:[.,]\d+)*", phrase):
-                for replacement in ("99999", "+" + match[0], "−" + match[0]):
+                for replacement in ("99999", "+" + match[0], "−" + match[0], "-" + match[0]):
                     with self.subTest(phrase=phrase, offset=match.start(), replacement=replacement):
                         changed = self.text[:start + match.start()] + replacement + self.text[start + match.end():]
                         self.assertFalse(all(self.pins(changed).values()))
         for old, new in (
             ("below 150 percent", "above 150 percent"),
+            ("a positive benefit", "a negative benefit"),
+            ("BLS also includes CE units", "BLS also excludes CE units"),
+            ("We sum those values", "We average those values"),
+            ("probability proportional to", "probability inversely proportional to"),
+            ("We do not use these values", "We use these values"),
             ("rises 0.8 percent", "falls 0.8 percent"),
             ("falls 30 percent", "rises 30 percent"),
             ("falls 13 percent", "rises 13 percent"),
@@ -81,11 +86,27 @@ class ImputationPinTests(unittest.TestCase):
             "If we applied BLS's rule state by state", "We have not estimated the main run's thresholds that way",
             "For reference year 2022", "10,809 per assisted renter", "25 to 75 percent", "0.8 percent",
             "6,159 renters", "3,120 report", "156 of those", "29 assisted renters",
-            "30 percent", "16 percent", "13 percent", "10,809 we average five implicates",
+            "30 percent", "16 percent", "13 percent", "10,809, we average five implicates",
         ):
             with self.subTest(words=words):
                 self.assertEqual(self.text.count(words), 1)
                 self.assertFalse(all(self.pins(self.text.replace(words, "…")).values()))
+
+    def test_rental_tests_distinguish_draws_from_point_predictions(self):
+        predictions = {"predicted_median", "predicted_mean", "levels_predicted"}
+        tests = predictions | {"next_interview_rent"}
+        self.assertEqual(rental_tests(self.rent), tests)
+        self.assertTrue(self.pins(self.text)["rent sensitivities"])
+        changed = self.text.replace("In three more tests", "In four more tests")
+        self.assertFalse(self.pins(changed)["rent sensitivities"])
+        variants = self.rent["variants"]
+        for name in tests:
+            with self.subTest(missing=name):
+                self.rent["variants"] = {key: row for key, row in variants.items() if key != name}
+                self.assertEqual(rental_tests(self.rent), tests - {name})
+                self.assertFalse(self.pins(self.text)["rent sensitivities"])
+        self.rent["variants"] = {**variants, "extra": variants["next_interview_rent"]}
+        self.assertFalse(self.pins(self.text)["rent sensitivities"])
 
     def test_receipt_mutations(self):
         rep = self.inputs["replication"]
@@ -97,6 +118,7 @@ class ImputationPinTests(unittest.TestCase):
         rent = self.rent
         for record, field, replacement, label in (
             (rep["code_sha256"], "spm_calculator/ce_inkind.py", "0" * 64, "method constants"),
+            (rep["code_sha256"], "spm_calculator/cps_asec.py", "0" * 64, "Census school lunch"),
             (rep["code_sha256"], "spm_calculator/ce_threshold.py", "0" * 64, "2025 WIC window"),
             (files, "census_wic_state_monthly_cost.csv", "0" * 64, "WIC food cost"),
             (files, "usda_wic_ebt_statewide.csv", "0" * 64, "WIC EBT dates"),
@@ -122,6 +144,9 @@ class ImputationPinTests(unittest.TestCase):
             (rent, "part_period_bounds", [0.30, 0.75], "rent sensitivities"),
             (rent, "limitations", [], "rent sensitivities"),
             (rent["sample"], "part_period_assisted", 30, "rent sensitivities"),
+            (rent["variants"]["predicted_mean"], "share_with_zero_benefit", None, "rent sensitivities"),
+            (rent["variants"]["next_interview_rent"], "share_with_zero_benefit", 0.0, "rent sensitivities"),
+            (rent["variants"]["base"], "share_with_zero_benefit", 0.0, "rent sensitivities"),
             (rent["variants"]["predicted_mean"], "percent_vs_base", -1, "rent sensitivities"),
         ):
             with self.subTest(field=field, pin=label):

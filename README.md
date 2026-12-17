@@ -64,17 +64,21 @@ respective commits: `scripts/replicate_ce_inkind.py`
 writes the imputation receipt, `scripts/compare_ce_inkind_bls_shares.py` the
 comparison with BLS's components, and `scripts/estimate_ce_replicate_uncertainty.py`
 the standard errors. The calculator's
-[in-kind page](https://github.com/PolicyEngine/spm-calculator/blob/83afa0c97c170026fe42b00ec703298a4447eaa8/docs/ce-inkind-imputation.md)
-lists the inputs each script needs. The guard
-recomputes every in-kind estimate and standard error in the tables and text
-and checks that the run without home internet or benefits reproduces the
-retrospective replication artifact. It also checks each receipt against the SHA-256 and
+[in-kind page at `ca4d551`](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/docs/ce-inkind-imputation.md)
+documents the item-level runs and lists the inputs each script needs, and
+commit `83afa0c` holds the rental model behind the imputation receipt.
+Before each render, the guard checks the receipts' hashes, recomputes each
+threshold gap and standard error from the receipts' thresholds and replicate
+thresholds, rebuilds the home internet term from its band means and checks
+that the component terms sum to each gap. It also checks that the run
+without home internet or benefits reproduces the retrospective replication
+artifact. It also checks each receipt against the SHA-256 and
 calculator commit that `scripts/inkind_inputs.py` pins, so replacing a receipt
 takes a matching edit there.
 
-The rental-assistance sensitivities come from
+The rental-assistance sensitivities come from this repository's
 [`scripts/rent_sensitivity.py`](scripts/rent_sensitivity.py), which reruns the
-calculator's rental model at that commit for reference year 2022 and writes
+calculator's rental model at commit `83afa0c` for reference year 2022 and writes
 [`data/rent_sensitivity/rent_model_sensitivity_2022.json`](data/rent_sensitivity/rent_model_sensitivity_2022.json).
 It needs an export of spm-calculator at that commit and the CE Interview
 bundles for 2022 and 2023, and it checks both against the imputation receipt.

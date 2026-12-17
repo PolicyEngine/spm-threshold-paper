@@ -8,7 +8,7 @@
 | 80 percent rule on every quarter of the 2024 and 2025 pools | 2024-2025 (6) | -3.82% to -0.70% | 1.90% | 0 of 6 | -3.09 to -0.96 |
 | UCC 190904 excluded from 2023Q2 | All 21 | -2.14% to +1.37% | 0.83% | 8 of 21 | -0.41 to +0.05 |
 | UCC 190904 scaled by 0.8 from 2024Q2 | All 21 | -2.14% to +1.44% | 0.80% | 8 of 21 | -0.04 to +0.02 |
-| Property codes ignored for tenure codes 1–4 | All 21 | -0.91% to +1.78% | 0.57% | 9 of 21 | +0.21 to +1.76 |
+| Property codes ignored, except for rent-free units' own homes | All 21 | -0.91% to +1.78% | 0.57% | 9 of 21 | +0.21 to +1.76 |
 | Former home included | All 21 | -1.12% to +1.58% | 0.58% | 8 of 21 | +0.06 to +1.22 |
 | Other property included | All 21 | -1.88% to +1.73% | 0.75% | 9 of 21 | -0.01 to +0.89 |
 | Cross-tenure items included | All 21 | -1.99% to +1.44% | 0.76% | 8 of 21 | -0.04 to +0.18 |
@@ -24,5 +24,5 @@
 | Rent-free units' records for a property neither owned nor rented excluded | All 21 | -2.03% to +1.49% | 0.87% | 7 of 21 | -0.73 to +0.11 |
 | FMLI's adult and child counts | All 21 | -2.14% to +1.44% | 0.81% | 8 of 21 | -0.04 to +0.04 |
 | Multi-property insurance by the reverse property order | All 21 | -2.36% to +1.43% | 0.83% | 8 of 21 | -0.24 to +0.14 |
-| Records naming no property excluded | All 21 | -3.02% to +1.12% | 0.89% | 7 of 21 | -0.88 to -0.01 |
+| Unresolved property references excluded | All 21 | -3.02% to +1.12% | 0.89% | 7 of 21 | -0.88 to -0.01 |
 | Cross-tenure rule on the four housing items with no property code | All 21 | -2.14% to +1.44% | 0.80% | 8 of 21 | Moves no record |

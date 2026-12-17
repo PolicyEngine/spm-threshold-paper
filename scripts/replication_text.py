@@ -162,7 +162,7 @@ TABLE1_ROWS = (
         "main": "Shelter and utilities for the current residence, by the CE's property codes",
         "class": READING,
         "source": "@garner2021, fn. 1; @garner2020, slide 40",
-        "alternative": "Property codes ignored for tenure codes 1–4",
+        "alternative": "Property codes ignored, except for rent-free units' own homes",
         "alternatives": [("leave_one_out", "current_residence_off")],
     },
     {
@@ -183,7 +183,7 @@ TABLE1_ROWS = (
     },
     {
         "rule": "Owners' rent and renter utilities; renters' owned-home items",
-        "main": "Excluded",
+        "main": "Excluded unless coded as the current home",
         "class": READING,
         "source": "@garner2021, fn. 1",
         "alternative": "Included",
@@ -292,7 +292,7 @@ TABLE1_ROWS = (
         "main": "None, in every state",
         "class": ASSUMPTION,
         "source": "None",
-        "alternative": "Not tested",
+        "alternative": "Not tested on the main run",
         "alternatives": [],
     },
     # Data limits
@@ -340,7 +340,7 @@ ALTERNATIVES = (
     {"key": ("leave_one_out", "food_all_quarters"), "label": "80 percent rule on every quarter of the 2024 and 2025 pools", "cells": "2024-2025"},
     {"key": ("leave_one_out", "food_no_190904"), "label": "UCC 190904 excluded from 2023Q2", "cells": "all"},
     {"key": ("leave_one_out", "food_fmli"), "label": "UCC 190904 scaled by 0.8 from 2024Q2", "cells": "all"},
-    {"key": ("leave_one_out", "current_residence_off"), "label": "Property codes ignored for tenure codes 1–4", "cells": "all"},
+    {"key": ("leave_one_out", "current_residence_off"), "label": "Property codes ignored, except for rent-free units' own homes", "cells": "all"},
     {"key": ("leave_one_out", "former_home_kept"), "label": "Former home included", "cells": "all"},
     {"key": ("leave_one_out", "other_property_kept"), "label": "Other property included", "cells": "all"},
     {"key": ("leave_one_out", "cross_tenure_kept"), "label": "Cross-tenure items included", "cells": "all"},
@@ -356,7 +356,7 @@ ALTERNATIVES = (
     {"key": ("leave_one_out", "rent_free_unowned_code_dropped"), "label": "Rent-free units' records for a property neither owned nor rented excluded", "cells": "all"},
     {"key": ("leave_one_out", "unit_rule_fmli"), "label": "FMLI's adult and child counts", "cells": "all"},
     {"key": ("leave_one_out", "insurance_least_current"), "label": "Multi-property insurance by the reverse property order", "cells": "all"},
-    {"key": ("leave_one_out", "unresolved_property_dropped"), "label": "Records naming no property excluded", "cells": "all"},
+    {"key": ("leave_one_out", "unresolved_property_dropped"), "label": "Unresolved property references excluded", "cells": "all"},
     {"key": ("leave_one_out", "no_property_code_cross_tenure"), "label": "Cross-tenure rule on the four housing items with no property code", "cells": "all"},
 )
 

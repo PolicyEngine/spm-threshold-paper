@@ -38,12 +38,12 @@ class RegistryTests(unittest.TestCase):
         ))
 
     def claims(self, inputs=None, figures=None):
-        counts = {4: "four", 5: "five", 6: "six"}
+        counts = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
         return article_claims(inputs or self.inputs, figures or self.figures, self.errors, counts.__getitem__)
 
     def pins(self):
         pins = self.claims()
-        pins["path"] = path_claims(ii.path_figures(self.components, self.figures["published"]))
+        pins["path"].extend(path_claims(ii.path_figures(self.components, self.figures["published"])))
         return pins
 
     def test_every_figure_rejects_a_mutation_in_its_own_phrase(self):
@@ -89,6 +89,34 @@ class RegistryTests(unittest.TestCase):
             ("intro", "the 80 percent", "the 90 percent"),
             ("intro", "2024 and 2025 pools", "2023 and 2025 pools"),
             ("intro", "thresholds rise by", "thresholds fall by"),
+            ("intro", "when we then add the imputed", "when we then remove the imputed"),
+            ("intro", "2019 through 2025", "2020 through 2025"),
+            ("intro", "2019 through 2025", "2019 through 2024"),
+            ("intro", "In three places", "In two places"),
+            ("intro", "Since April 2023", "Since April 2024"),
+            ("intro", "Since April 2023", "Since May 2023"),
+            ("intro", "We impute four of them", "We impute five of them"),
+            ("intro", "four spending exclusions", "three spending exclusions"),
+            ("main", "When we add the imputed", "When we remove the imputed"),
+            ("main", "from their out-of-pocket levels", "from BLS's levels"),
+            ("main", "owners with a mortgage trail", "owners without a mortgage trail"),
+            ("main", "For owners without mortgages", "For owners with mortgages"),
+            ("main", "Our renter thresholds", "Our owner thresholds"),
+            ("published-run", "Without home internet or the benefits", "With home internet and the benefits"),
+            ("published-run", "in three ways", "in four ways"),
+            ("published-run", "From 2023Q2", "From 2023Q3"),
+            ("published-run", "remove cross-tenure items", "retain cross-tenure items"),
+            ("published-run", "keep shelter and utilities", "exclude shelter and utilities"),
+            ("published-run", "sample with rent-free units", "sample without rent-free units"),
+            ("published-run", "count UCC 190904 at full value", "count UCC 190904 at half value"),
+            ("terms", "BLS publishes two internet rows", "BLS publishes three internet rows"),
+            ("terms", "For renters, our rental", "For owners, our rental"),
+            ("terms", "raised BLS's rental", "lowered BLS's rental"),
+            ("terms", "in 2024 and 2025", "in 2023 and 2025"),
+            ("terms", "in 2024 and 2025", "in 2024 and 2026"),
+            ("standard-errors", "With the benefits, we estimate", "Without the benefits, we estimate"),
+            ("standard-errors", "times the standard error of that rise", "times the standard error of the level"),
+            ("path", "count 190904 at full value", "count 190904 at half value"),
             ("main", "in 2025 we estimate", "in 2024 we estimate"),
             ("main", "Across the five", "Across the six"),
             ("main", "mortgage trail", "mortgage exceed"),
@@ -102,9 +130,21 @@ class RegistryTests(unittest.TestCase):
             ("alternatives", "the 80 percent", "the 90 percent"),
             ("alternatives", "2024 and 2025 pools", "2023 and 2025 pools"),
             ("alternatives", "six thresholds fall", "six thresholds rise"),
-            ("alternatives", "a shift above", "a shift below"),
-            ("terms", "assistance exceeds", "assistance trails"),
-            ("terms", "spending falls short", "spending exceeds"),
+            ("alternatives", "a shift of more than", "a shift of less than"),
+            ("alternatives", "in either direction", "in one direction"),
+            ("alternatives", "largest absolute shift", "largest shift"),
+            ("alternatives", "largest absolute gap", "largest gap"),
+            ("alternatives", "in absolute value", "in signed value"),
+            ("alternatives", "except where they mark", "including where they mark"),
+            ("alternatives", "published-definitions run's rise", "published-definitions run's fall"),
+            ("alternatives", "In the main run and the published-definitions run", "In the main run only"),
+            ("alternatives", "drop records whose property", "keep records whose property"),
+            ("terms", "assistance term exceeds", "assistance term trails"),
+            ("terms", "clothing term falls short", "clothing term exceeds"),
+            ("terms", "school lunch term falls short", "school lunch term exceeds"),
+            ("terms", "clothing term", "clothing spending"),
+            ("terms", "rental assistance term", "rental assistance"),
+            ("terms", "Our school lunch term", "Our school lunch value"),
             ("discussion", "we lower", "we raise"),
             ("path", "percent below", "percent above"),
             ("path", "Thresholds then fall", "Thresholds then rise"),
@@ -119,6 +159,46 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(text.count(old), 1)
                 changed = text.replace(old, new)
                 self.assertFalse(all(self.stated(token, changed, phrase) for token, phrase in pins[section]))
+
+    def test_introduction_cannot_swap_the_runs_mean_absolute_deviations(self):
+        text = " ".join(self.sections["intro"].split())
+        swap = {"0.80": "1.29", "1.29": "0.80"}
+        changed, count = re.subn(r"0\.80|1\.29", lambda m: swap[m[0]], text)
+        self.assertEqual(count, 2)
+        ties = [(token, phrase) for token, phrase in self.claims()["intro"] if token in swap]
+        self.assertCountEqual([token for token, _ in ties], swap.keys())
+        for token, phrase in ties:
+            self.assertIn(token, changed)
+            self.assertFalse(self.stated(token, changed, phrase))
+
+    def test_definition_counts_and_dates_need_their_receipt_evidence(self):
+        original = self.components["limitations"]
+        for old, new in (
+            ("in three ways:", "in two ways:"),
+            ("restaurant alcohol from 2023Q2", "restaurant alcohol from 2023Q3"),
+            ("From 2023Q2 the Interview", "From 2023Q1 the Interview"),
+            ("the main run counts renters' utilities", "the main run excludes renters' utilities"),
+            ("takes clothing from FMLI's apparel summary", "does not use the apparel summary"),
+        ):
+            changed = [line.replace(old, new) for line in original]
+            with self.subTest(old=old), patch.dict(self.components, limitations=changed):
+                self.assertNotEqual(changed, original)
+                with self.assertRaises(ValueError):
+                    self.claims()
+        checks = self.components["bls"]["years"]["2025"]["checks"]
+        with patch.dict(checks, internet_row="internet_oop_row"):
+            with self.assertRaisesRegex(ValueError, "internet rows"):
+                self.claims()
+
+    def test_bls_rent_must_rise_in_each_of_the_last_two_years(self):
+        years = self.components["bls"]["years"]
+        for prior, year in (("2023", "2024"), ("2024", "2025")):
+            before = years[prior]["band"]["by_tenure"]["renter"]["rental_assistance"]
+            current = years[year]["band"]["by_tenure"]["renter"]
+            for amount in (before, before - 1):
+                with self.subTest(year=year, amount=amount), patch.dict(current, rental_assistance=amount):
+                    with self.assertRaisesRegex(ValueError, "rise in both"):
+                        self.claims()
 
     def test_benefits_and_separate_other_are_supported_by_receipts(self):
         method = self.inputs["replication"]["in_kind_methodology"]
