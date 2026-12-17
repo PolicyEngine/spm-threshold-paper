@@ -861,6 +861,10 @@ class MethodEvidenceTests(unittest.TestCase):
             with self.subTest(stage=name, rule="utilities"), patch.dict(steps, renter_utilities=wrong):
                 with self.assertRaisesRegex(ValueError, f"cumulative renters' utilities {name}"):
                     self.check_rules()
+            for field in ("former_home", "other_property"):
+                with self.subTest(stage=name, rule=field), patch.dict(steps, {field: not steps[field]}):
+                    with self.assertRaisesRegex(ValueError, f"cumulative current residence {name}"):
+                        self.check_rules()
 
     def test_joint_steps_precede_the_final_food_change(self):
         stages = self.components["item_level"]["cumulative"]["stages"]

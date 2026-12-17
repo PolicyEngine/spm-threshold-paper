@@ -1065,6 +1065,17 @@ class PaperGuardTests(unittest.TestCase):
                 )
         readme.write_text(original)
 
+    def test_readme_claims_no_more_than_the_pre_render_checks_do(self):
+        readme = self.repo / "README.md"
+        original = readme.read_text()
+        old = "recomputes each\nthreshold gap"
+        self.assertEqual(original.count(old), 1, f"ambiguous README edit: {old!r}")
+        readme.write_text(original.replace(old, "recomputes every\nin-kind estimate"))
+        result = self.run_guard()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("in-kind prose: README describes the pre-render checks", result.stdout)
+        readme.write_text(original)
+
     def test_bibliography_cites_the_recorded_calculator_commits(self):
         bib = self.repo / "bibliography/references.bib"
         original = bib.read_text()

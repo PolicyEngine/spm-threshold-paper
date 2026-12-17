@@ -151,6 +151,8 @@ class RegistryTests(unittest.TestCase):
             ("discussion", "we lower", "we raise"),
             ("path", "percent below", "percent above"),
             ("path", "Thresholds then fall", "Thresholds then rise"),
+            ("path", "From there, we give each stage's effect as a percent of the stage before.",
+             "At each remaining stage, we remove spending."),
             ("standard-errors", "each threshold rises", "each threshold falls"),
             ("standard-errors", "For most units", "For few units"),
             ("standard-errors", "2015Q1 and 2015Q2", "2015Q2 and 2015Q3"),
@@ -270,4 +272,8 @@ class RegistryTests(unittest.TestCase):
         for field, value in (("quarters", item["quarters"][1:]), ("largest_unit_gap_dollars", 0.0051)):
             with self.subTest(field=field), patch.dict(item, {field: value}):
                 with self.assertRaisesRegex(ValueError, "MTBI reproduces FMLI"):
+                    ii.method_claims(self.components)
+        for field in ("largest_unit_gap_dollars", "largest_other_apparel_gap_dollars"):
+            with self.subTest(apparel=field), patch.dict(item["apparel"], {field: 0.0051}):
+                with self.assertRaisesRegex(ValueError, "MTBI reproduces FMLI's apparel"):
                     ii.method_claims(self.components)

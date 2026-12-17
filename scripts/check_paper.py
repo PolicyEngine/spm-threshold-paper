@@ -1302,6 +1302,15 @@ inkind_pins = (
         )
         and receipt_links(README_TEXT),
     ),
+    (
+        "README describes the pre-render checks",
+        has_number(
+            "Before each render, the guard checks the receipts' hashes, recomputes each threshold gap and "
+            "standard error from the receipts' thresholds and replicate thresholds, rebuilds the home internet "
+            "term from its band means and checks that the component terms sum to each gap",
+            text=README_TEXT,
+        ),
+    ),
 )
 for label, ok in inkind_pins:
     check(f"in-kind prose: {label}", ok)

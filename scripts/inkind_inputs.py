@@ -592,6 +592,9 @@ def _check_path(item, runs):
             and steps["current_residence"] is (not before_residence),
             f"cumulative renters' utilities {name}",
         )
+        # The calculator drops former homes and other property only under these flags.
+        _require(steps["former_home"] is steps["other_property"] is (not before_residence),
+                 f"cumulative current residence {name}")
         # The joint comparison starts after home equity. First remove
         # cross-tenure items, then restrict residence, then change the sample.
         _require(steps["cross_tenure"] is (name not in ("written_definition", "home_equity")),
@@ -1814,6 +1817,12 @@ def method_claims(components):
             and not mtbi["allowed_exceptions"]
             and 0 <= mtbi["largest_unit_gap_dollars"] <= mtbi["tolerance_dollars"] == 0.005,
             f"MTBI reproduces FMLI within half a cent in the {year} window",
+        )
+        # The calculator records the apparel summary's reconciliation separately.
+        _require(
+            all(0 <= mtbi["apparel"][field] <= mtbi["tolerance_dollars"]
+                for field in ("largest_unit_gap_dollars", "largest_other_apparel_gap_dollars")),
+            f"MTBI reproduces FMLI's apparel within half a cent in the {year} window",
         )
         windows[year] = set(quarters)
     all_quarters = sorted(set.union(*windows.values()))

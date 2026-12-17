@@ -323,7 +323,8 @@ def path_claims(path):
     def declines(*stages):
         return [value for name in stages for value in bounds(path["cumulative", name]["effects"].values(), decline=True)]
 
-    tie("Thresholds fall by {} to {} percent when we apply BLS's written definitions for pay, other lodging and "
+    tie("From there, we give each stage's effect as a percent of the stage before. "
+        "Thresholds fall by {} to {} percent when we apply BLS's written definitions for pay, other lodging and "
         "vacation homes, and by {} to {} percent when we remove home equity", *declines("written_definition", "home_equity"))
     tie("Thresholds then fall by {} to {} percent when we remove cross-tenure items, by {} to {} percent when we "
         "keep shelter and utilities for the current residence alone, and by {} to {} percent when we move to the "
