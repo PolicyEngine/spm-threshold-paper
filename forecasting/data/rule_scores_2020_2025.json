@@ -1,0 +1,2668 @@
+{
+  "inputs": {
+    "data/current/SHA256SUMS": {
+      "sha256": "9bbba66e0a96fbb8b0524fa57a8e532c6401323db782042fc794e339824822cb"
+    },
+    "data/current/provenance.json": {
+      "sha256": "79e53f867ac56ae0c7dda9127a751591092a19e0c64272099ede1fa7b23d1f5f"
+    },
+    "data/current/ce_replication_2019_2025.json": {
+      "sha256": "d04e2a61552795f9d90e282045610774a4ff68f67b97067677358741f58a289c",
+      "calculator_commit": "0d7fa0d77b0a88064ab7b9fe70557309b5f7901f"
+    },
+    "data/inkind/SHA256SUMS": {
+      "sha256": "c2a3b9e9ee94c10a773b846ae3fde5dd73de0c483cac3b8cdcc335b3466d9487"
+    },
+    "data/inkind/provenance.json": {
+      "sha256": "4291f0c054336a0ca4f41a3fba0cf2914f04baf0e4d286a511f7cb90ab5bf8ca"
+    },
+    "data/inkind/ce_inkind_bls_components_2019_2025.json": {
+      "sha256": "e9bd3d30a93612c098dfea926dbf4f0a844378b940c780e2a7f4b072b2e9ec08",
+      "calculator_commit": "ca4d551834fe1ae594a972118cfd5829d5b97c26"
+    },
+    "data/inkind/ce_replicate_uncertainty_2019_2025.json": {
+      "sha256": "e51aa7f3a876904ec189057b574dfdfa70f23800a358e6b19539ab29e3fa3457",
+      "calculator_commit": "ca4d551834fe1ae594a972118cfd5829d5b97c26"
+    }
+  },
+  "tenures": {
+    "owner_with_mortgage": "Owners with mortgages",
+    "owner_without_mortgage": "Owners without mortgages",
+    "renter": "Renters"
+  },
+  "rules": {
+    "cpi_u": {
+      "label": "CPI-U",
+      "annual_mean_absolute_error_percent": {
+        "2020": 1.7829614354493337,
+        "2021": 0.9178638316422294,
+        "2022": 1.2893552869964742,
+        "2023": 3.989558452578238,
+        "2024": 3.1631167868720964,
+        "2025": 2.5780498913155445
+      },
+      "cells": {
+        "2020": {
+          "owner_with_mortgage": {
+            "error_percent": -1.2734302518517815
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.7099426247275007
+          },
+          "renter": {
+            "error_percent": -2.3655114297687185
+          }
+        },
+        "2021": {
+          "owner_with_mortgage": {
+            "error_percent": 0.7488020917878924
+          },
+          "owner_without_mortgage": {
+            "error_percent": 1.4582160196448646
+          },
+          "renter": {
+            "error_percent": 0.5465733834939313
+          }
+        },
+        "2022": {
+          "owner_with_mortgage": {
+            "error_percent": -1.5178599268897308
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.1048025828989005
+          },
+          "renter": {
+            "error_percent": -1.2454033512007912
+          }
+        },
+        "2023": {
+          "owner_with_mortgage": {
+            "error_percent": -4.298615485176649
+          },
+          "owner_without_mortgage": {
+            "error_percent": -3.1433427658090984
+          },
+          "renter": {
+            "error_percent": -4.5267171067489675
+          }
+        },
+        "2024": {
+          "owner_with_mortgage": {
+            "error_percent": -2.9937047418338136
+          },
+          "owner_without_mortgage": {
+            "error_percent": -4.223730609747078
+          },
+          "renter": {
+            "error_percent": -2.271915009035397
+          }
+        },
+        "2025": {
+          "owner_with_mortgage": {
+            "error_percent": -2.56382068126747
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.6963199468286727
+          },
+          "renter": {
+            "error_percent": -3.47400904585049
+          }
+        }
+      },
+      "mean_absolute_error_percent": 2.2868176141423193,
+      "mean_signed_error_percent": -1.9808630035949095,
+      "largest_absolute_error_percent": 4.5267171067489675,
+      "below_bls": 15
+    },
+    "fcsuti_cpi": {
+      "label": "Composite prices",
+      "annual_mean_absolute_error_percent": {
+        "2020": 0.8952856559293935,
+        "2021": 0.4275642835405639,
+        "2022": 1.4457577949875604,
+        "2023": 2.4965056315005785,
+        "2024": 2.6099340352773575,
+        "2025": 2.0243559886267763
+      },
+      "cells": {
+        "2020": {
+          "owner_with_mortgage": {
+            "error_percent": -0.38114938041295954
+          },
+          "owner_without_mortgage": {
+            "error_percent": -0.8216069084931776
+          },
+          "renter": {
+            "error_percent": -1.4831006788820433
+          }
+        },
+        "2021": {
+          "owner_with_mortgage": {
+            "error_percent": -0.3812759171464286
+          },
+          "owner_without_mortgage": {
+            "error_percent": 0.32018066469294837
+          },
+          "renter": {
+            "error_percent": -0.5812362687823147
+          }
+        },
+        "2022": {
+          "owner_with_mortgage": {
+            "error_percent": -1.6739003797157315
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.2614975062202771
+          },
+          "renter": {
+            "error_percent": -1.4018754990266724
+          }
+        },
+        "2023": {
+          "owner_with_mortgage": {
+            "error_percent": -2.8103687921300358
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.6371304935508424
+          },
+          "renter": {
+            "error_percent": -3.0420176088208573
+          }
+        },
+        "2024": {
+          "owner_with_mortgage": {
+            "error_percent": -2.4395542203344833
+          },
+          "owner_without_mortgage": {
+            "error_percent": -3.676606637136659
+          },
+          "renter": {
+            "error_percent": -1.713641248360931
+          }
+        },
+        "2025": {
+          "owner_with_mortgage": {
+            "error_percent": -2.0100459074112176
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.1376147659470925
+          },
+          "renter": {
+            "error_percent": -2.92540729252202
+          }
+        }
+      },
+      "mean_absolute_error_percent": 1.6499005649770384,
+      "mean_signed_error_percent": -1.6143249355667109,
+      "largest_absolute_error_percent": 3.676606637136659,
+      "below_bls": 17
+    },
+    "replication_ratio": {
+      "label": "Replication growth",
+      "annual_mean_absolute_error_percent": {
+        "2020": 0.37781744710734255,
+        "2021": 0.41746008352143704,
+        "2022": 0.35298398145279614,
+        "2023": 0.615764379623888,
+        "2024": 0.3150135900177801,
+        "2025": 0.9572771832397539
+      },
+      "cells": {
+        "2020": {
+          "owner_with_mortgage": {
+            "error_percent": -0.025937780798090948
+          },
+          "owner_without_mortgage": {
+            "error_percent": 0.7711535668682767
+          },
+          "renter": {
+            "error_percent": -0.33636099365565997
+          }
+        },
+        "2021": {
+          "owner_with_mortgage": {
+            "error_percent": 0.14341598420295476
+          },
+          "owner_without_mortgage": {
+            "error_percent": 1.0180075693839052
+          },
+          "renter": {
+            "error_percent": 0.09095669697745112
+          }
+        },
+        "2022": {
+          "owner_with_mortgage": {
+            "error_percent": 0.14377333950077453
+          },
+          "owner_without_mortgage": {
+            "error_percent": 0.8804437527297093
+          },
+          "renter": {
+            "error_percent": 0.0347348521279045
+          }
+        },
+        "2023": {
+          "owner_with_mortgage": {
+            "error_percent": -0.6515404930152346
+          },
+          "owner_without_mortgage": {
+            "error_percent": -0.9288224693490221
+          },
+          "renter": {
+            "error_percent": 0.26693017650740725
+          }
+        },
+        "2024": {
+          "owner_with_mortgage": {
+            "error_percent": -0.19883727014067265
+          },
+          "owner_without_mortgage": {
+            "error_percent": 0.41129136287949564
+          },
+          "renter": {
+            "error_percent": -0.334912137033172
+          }
+        },
+        "2025": {
+          "owner_with_mortgage": {
+            "error_percent": 0.4701136665289596
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.014653203219329
+          },
+          "renter": {
+            "error_percent": -1.387064679970973
+          }
+        }
+      },
+      "mean_absolute_error_percent": 0.5060527774938329,
+      "mean_signed_error_percent": -0.035961558859739756,
+      "largest_absolute_error_percent": 1.387064679970973,
+      "below_bls": 8
+    },
+    "blend": {
+      "label": "Equal blend",
+      "annual_mean_absolute_error_percent": {
+        "2020": 0.37950036256228686,
+        "2021": 0.344387956470867,
+        "2022": 0.546386906767371,
+        "2023": 1.4671582800597587,
+        "2024": 1.325376691687737,
+        "2025": 1.3341120304236176
+      },
+      "cells": {
+        "2020": {
+          "owner_with_mortgage": {
+            "error_percent": -0.20354358060553635
+          },
+          "owner_without_mortgage": {
+            "error_percent": -0.02522667081247265
+          },
+          "renter": {
+            "error_percent": -0.9097308362688517
+          }
+        },
+        "2021": {
+          "owner_with_mortgage": {
+            "error_percent": -0.11892996647173693
+          },
+          "owner_without_mortgage": {
+            "error_percent": 0.6690941170384379
+          },
+          "renter": {
+            "error_percent": -0.24513978590242624
+          }
+        },
+        "2022": {
+          "owner_with_mortgage": {
+            "error_percent": -0.7650635201074785
+          },
+          "owner_without_mortgage": {
+            "error_percent": -0.19052687674526725
+          },
+          "renter": {
+            "error_percent": -0.6835703234493673
+          }
+        },
+        "2023": {
+          "owner_with_mortgage": {
+            "error_percent": -1.730954642572624
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.2829764814499267
+          },
+          "renter": {
+            "error_percent": -1.387543716156725
+          }
+        },
+        "2024": {
+          "owner_with_mortgage": {
+            "error_percent": -1.319195745237578
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.6326576371285872
+          },
+          "renter": {
+            "error_percent": -1.024276692697046
+          }
+        },
+        "2025": {
+          "owner_with_mortgage": {
+            "error_percent": -0.7699661204411345
+          },
+          "owner_without_mortgage": {
+            "error_percent": -1.0761339845832274
+          },
+          "renter": {
+            "error_percent": -2.156235986246491
+          }
+        }
+      },
+      "mean_absolute_error_percent": 0.899487037995273,
+      "mean_signed_error_percent": -0.8251432472132244,
+      "largest_absolute_error_percent": 2.156235986246491,
+      "below_bls": 17
+    }
+  },
+  "growth_check_tolerance_points": 0.01,
+  "runs": {
+    "package": {
+      "label": "Replication",
+      "deflator": "package",
+      "feasible": true,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.16615675085720483,
+                "growth_percent": 2.7098288263871506,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.16615675085718795,
+                "growth_standard_error_points": 0.43893985993406126,
+                "error_standard_error_percent": 0.4280692443629012,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.7780831539603072,
+                "growth_percent": 3.796222284605588,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.7780831539603039,
+                "growth_standard_error_points": 1.0854298617850615,
+                "error_standard_error_percent": 1.0538682281598821,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.3094024532641071,
+                "growth_percent": 3.3655895263238422,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.3094024532640922,
+                "growth_standard_error_points": 0.5038375825429786,
+                "error_standard_error_percent": 0.48592447351563756,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1847752084943588,
+                "growth_percent": 4.111886884837612,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.18477520849434959,
+                "growth_standard_error_points": 0.4572152758638837,
+                "error_standard_error_percent": 0.43996906602010594,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.6623906494181764,
+                "growth_percent": 2.509700099330714,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": -0.6623906494181968,
+                "growth_standard_error_points": 1.1017356929298676,
+                "error_standard_error_percent": 1.0676432548901222,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.5544748838873792,
+                "growth_percent": 4.706250625593245,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.5544748838873751,
+                "growth_standard_error_points": 0.5620684878340394,
+                "error_standard_error_percent": 0.5397815441317857,
+                "within_one_standard_error": false
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1966618975540957,
+                "growth_percent": 9.883001191224983,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.19666189755409932,
+                "growth_standard_error_points": 0.44795667203447836,
+                "error_standard_error_percent": 0.40846866872959486,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.5634448938757863,
+                "growth_percent": 8.593943752402144,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": -0.5634448938757712,
+                "growth_standard_error_points": 1.9287553489126086,
+                "error_standard_error_percent": 1.7661094248097793,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.3840314638279718,
+                "growth_percent": 9.784758459144282,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.38403146382796843,
+                "growth_standard_error_points": 0.42937082723927006,
+                "error_standard_error_percent": 0.3926043581657727,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.4677616639308324,
+                "growth_percent": 8.284153664653848,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.467761663930842,
+                "growth_standard_error_points": 0.3754176952515197,
+                "error_standard_error_percent": 0.34507508490181893,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.37352698372728,
+                "growth_percent": 8.971878315693505,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.3735269837272668,
+                "growth_standard_error_points": 1.9767946298451657,
+                "error_standard_error_percent": 1.8389574158697086,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.27454649619698124,
+                "growth_percent": 8.753569476582545,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.2745464961969899,
+                "growth_standard_error_points": 0.5029099007282289,
+                "error_standard_error_percent": 0.4611611201641929,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.2344528473003482,
+                "growth_percent": 5.877738098832719,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.23445284730036328,
+                "growth_standard_error_points": 0.44284436183316045,
+                "error_standard_error_percent": 0.4172795042195979,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.0475838964981055,
+                "growth_percent": 8.615549062630512,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": 1.047583896498107,
+                "growth_standard_error_points": 1.9383200971209698,
+                "error_standard_error_percent": 1.8032644894991985,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.007959500046950119,
+                "growth_percent": 5.351121322291474,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.007959500046944398,
+                "growth_standard_error_points": 0.3966482496598335,
+                "error_standard_error_percent": 0.37653118058793456,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.3249141797383448,
+                "growth_percent": 5.674024590976701,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.3249141797383321,
+                "growth_standard_error_points": 0.49498998385514414,
+                "error_standard_error_percent": 0.4699341000999195,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.36619169650871086,
+                "growth_percent": 4.01995257010197,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": -0.36619169650870503,
+                "growth_standard_error_points": 2.1759571105702595,
+                "error_standard_error_percent": 2.0842048883368713,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.6381244315374022,
+                "growth_percent": 4.58327303044237,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.6381244315374133,
+                "growth_standard_error_points": 0.6729843799593672,
+                "error_standard_error_percent": 0.632950221607749,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.5296935028124635,
+          "mean_signed_error_percent": 0.027880710364425187,
+          "largest_absolute_error_percent": 1.6381244315374022,
+          "below_bls": 8,
+          "growth_standard_error_range_points": [
+            0.3754176952515197,
+            2.1759571105702595
+          ],
+          "within_one_standard_error": 15,
+          "max_difference_points": 2.042810365310288e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.3638109715248916,
+                "growth_percent": 2.9124477538673332,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.3637576959914321,
+                "growth_standard_error_points": 0.4245404718099889,
+                "error_standard_error_percent": 0.4140264659410788,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.04403504786796297,
+                "growth_percent": 3.0409472452244346,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.044769657114923325,
+                "growth_standard_error_points": 1.0920193010212653,
+                "error_standard_error_percent": 1.0602660626924651,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.20620791473162647,
+                "growth_percent": 3.472622284067044,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.20617506758002505,
+                "growth_standard_error_points": 0.4705331370269969,
+                "error_standard_error_percent": 0.45380411228453954,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": -0.09397900159259232,
+                "growth_percent": 3.822295057226759,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": -0.09389318393909565,
+                "growth_standard_error_points": 0.43493529285973503,
+                "error_standard_error_percent": 0.4185294863937301,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.6696278004717948,
+                "growth_percent": 3.884518880224501,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.6698853288739476,
+                "growth_standard_error_points": 1.3986475465921502,
+                "error_standard_error_percent": 1.355367379554238,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.3212752555313836,
+                "growth_percent": 4.463533136247584,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.32138154380054335,
+                "growth_standard_error_points": 0.49668075671778755,
+                "error_standard_error_percent": 0.476986544530908,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.291774209436646,
+                "growth_percent": 9.987228781188792,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.2917016805850225,
+                "growth_standard_error_points": 0.43115804279111575,
+                "error_standard_error_percent": 0.393150862004327,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.08325144195567846,
+                "growth_percent": 9.119392237860833,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": -0.08230584068076566,
+                "growth_standard_error_points": 1.9607197063311224,
+                "error_standard_error_percent": 1.795378327642195,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.6243243479298055,
+                "growth_percent": 10.047373178007488,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.6241588236840183,
+                "growth_standard_error_points": 0.5257225801695733,
+                "error_standard_error_percent": 0.4807056350051254,
+                "within_one_standard_error": false
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.3272520229630871,
+                "growth_percent": 8.437358301448734,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.3269395777105107,
+                "growth_standard_error_points": 0.4942597658809201,
+                "error_standard_error_percent": 0.45431191132491305,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.3808072967147034,
+                "growth_percent": 8.980267474040335,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.3813311859048176,
+                "growth_standard_error_points": 1.5834272298569767,
+                "error_standard_error_percent": 1.4730185942803733,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.6645347110289856,
+                "growth_percent": 8.32905310452956,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.6638218820673257,
+                "growth_standard_error_points": 0.6857499392874266,
+                "error_standard_error_percent": 0.628822796481815,
+                "within_one_standard_error": false
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.01176323407179325,
+                "growth_percent": 6.114112193710972,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.011724336740001498,
+                "growth_standard_error_points": 0.46918365729986933,
+                "error_standard_error_percent": 0.44209826471672836,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.901939739787628,
+                "growth_percent": 5.4454151372562665,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.9016657878419863,
+                "growth_standard_error_points": 1.6928868302839846,
+                "error_standard_error_percent": 1.574932185001973,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": -0.04872070054299238,
+                "growth_percent": 5.29161548789141,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": -0.04852833797513589,
+                "growth_standard_error_points": 0.49283860846330796,
+                "error_standard_error_percent": 0.4678429899618836,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": -0.19900778493195936,
+                "growth_percent": 5.122206371208797,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": -0.19897156943524552,
+                "growth_standard_error_points": 0.5747429043728451,
+                "error_standard_error_percent": 0.5456500098278911,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.2734304439716126,
+                "growth_percent": 5.7322697552938395,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 1.2739232811366197,
+                "growth_standard_error_points": 2.162400319094799,
+                "error_standard_error_percent": 2.0712197376066195,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.4115261279481373,
+                "growth_percent": 4.824320720659538,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.411416065809512,
+                "growth_standard_error_points": 0.5520339935408993,
+                "error_standard_error_percent": 0.5191948713101175,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.55095933627796,
+          "mean_signed_error_percent": 0.0011612607719066778,
+          "largest_absolute_error_percent": 1.901939739787628,
+          "below_bls": 10,
+          "growth_standard_error_range_points": [
+            0.4245404718099889,
+            2.162400319094799
+          ],
+          "within_one_standard_error": 14,
+          "max_difference_points": 0.0009456012749128051
+        }
+      }
+    },
+    "package_bls_definition": {
+      "label": "Published definitions",
+      "deflator": "package",
+      "feasible": true,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.5368972167909547,
+                "growth_percent": 3.0899840707356407,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.5368972167909457,
+                "growth_standard_error_points": 0.4663830580070013,
+                "error_standard_error_percent": 0.45483279475850585,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.46031158299151276,
+                "growth_percent": 2.5207396462191944,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.4603115829915151,
+                "growth_standard_error_points": 1.4474656747132066,
+                "error_standard_error_percent": 1.4053769291214921,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.26563867871581825,
+                "growth_percent": 3.4109666076876266,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.2656386787157887,
+                "growth_standard_error_points": 0.411159548971666,
+                "error_standard_error_percent": 0.39654145361008475,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.5072514707332942,
+                "growth_percent": 4.447003793244075,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.5072514707333026,
+                "growth_standard_error_points": 0.39561633903817073,
+                "error_standard_error_percent": 0.38069364777903036,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.9499273753389224,
+                "growth_percent": 5.20543577318664,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 1.9499273753389132,
+                "growth_standard_error_points": 1.861215815690605,
+                "error_standard_error_percent": 1.8036217981034257,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": 0.06825742101992383,
+                "growth_percent": 4.199957816801514,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.06825742101991,
+                "growth_standard_error_points": 0.5393935336939271,
+                "error_standard_error_percent": 0.5180056893671237,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": -0.27189346906990597,
+                "growth_percent": 9.369149043520286,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": -0.2718934690698975,
+                "growth_standard_error_points": 0.4272784621225503,
+                "error_standard_error_percent": 0.3896132717643583,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.8746469187791872,
+                "growth_percent": 8.25408226834401,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": -0.8746469187791919,
+                "growth_standard_error_points": 2.0489833067166665,
+                "error_standard_error_percent": 1.8761989338411291,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.6554406143121305,
+                "growth_percent": 10.081584434301917,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.6554406143121319,
+                "growth_standard_error_points": 0.5219711616685042,
+                "error_standard_error_percent": 0.4772754456224576,
+                "within_one_standard_error": false
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.25044629305203125,
+                "growth_percent": 8.520577675681086,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.25044629305203087,
+                "growth_standard_error_points": 0.4652510410952129,
+                "error_standard_error_percent": 0.42764777616310395,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.14434860104502,
+                "growth_percent": 8.725522096537318,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.144348601045006,
+                "growth_standard_error_points": 1.6273706457963848,
+                "error_standard_error_percent": 1.5138979397623828,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.38277920157586687,
+                "growth_percent": 8.635538496220917,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.3827792015758814,
+                "growth_standard_error_points": 0.5292188141100449,
+                "error_standard_error_percent": 0.4852860140028159,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.6339168958969243,
+                "growth_percent": 5.4538006662792515,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.6339168958969364,
+                "growth_standard_error_points": 0.4495414981394351,
+                "error_standard_error_percent": 0.4235900231251682,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.769587738396571,
+                "growth_percent": 6.662280243582952,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -0.769587738396559,
+                "growth_standard_error_points": 1.7122461554124881,
+                "error_standard_error_percent": 1.5929426176424604,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.2021255694459212,
+                "growth_percent": 5.555661173281168,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.20212556944591004,
+                "growth_standard_error_points": 0.4932009230126714,
+                "error_standard_error_percent": 0.46818692876694074,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": -0.18922414113961006,
+                "growth_percent": 5.132473511587965,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": -0.18922414113961425,
+                "growth_standard_error_points": 0.47375685244506294,
+                "error_standard_error_percent": 0.44977576795795055,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.585626222442138,
+                "growth_percent": 6.057694686074355,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 1.5856262224421527,
+                "growth_standard_error_points": 1.6530673044988464,
+                "error_standard_error_percent": 1.583363449605596,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": -1.1690260243705786,
+                "growth_percent": 5.082041953984562,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.1690260243705934,
+                "growth_standard_error_points": 0.4788360181070592,
+                "error_standard_error_percent": 0.45035126044520424,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.6620747463953506,
+          "mean_signed_error_percent": 0.07680019706334991,
+          "largest_absolute_error_percent": 1.9499273753389224,
+          "below_bls": 10,
+          "growth_standard_error_range_points": [
+            0.39561633903817073,
+            2.0489833067166665
+          ],
+          "within_one_standard_error": 11,
+          "max_difference_points": 2.9531932455029164e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.023205472126064386,
+                "growth_percent": 2.5633115027917386,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.023268018886059574,
+                "growth_standard_error_points": 0.41644553783529353,
+                "error_standard_error_percent": 0.40613200798450144,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.7902329989926349,
+                "growth_percent": 3.8095441706832345,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.7910176723208988,
+                "growth_standard_error_points": 1.2059161810918524,
+                "error_standard_error_percent": 1.1708511013199516,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.17411094416406314,
+                "growth_percent": 3.50601253354224,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.17397195300707374,
+                "growth_standard_error_points": 0.4856730931422454,
+                "error_standard_error_percent": 0.46840579238791774,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.28471924070205823,
+                "growth_percent": 4.215848262491004,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.2848151516959488,
+                "growth_standard_error_points": 0.47607377262855793,
+                "error_standard_error_percent": 0.45811621823941856,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.9822281511692621,
+                "growth_percent": 2.180689987983553,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": -0.981219773703276,
+                "growth_standard_error_points": 1.7232731980892013,
+                "error_standard_error_percent": 1.669947718023131,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.33209556010760366,
+                "growth_percent": 4.474827743722418,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.3322283014378949,
+                "growth_standard_error_points": 0.5038888034744723,
+                "error_standard_error_percent": 0.4839087803308381,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.3829716702042463,
+                "growth_percent": 10.087539377857254,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.3831697587242506,
+                "growth_standard_error_points": 0.4764979909123401,
+                "error_standard_error_percent": 0.43449403067560405,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.8197433935451803,
+                "growth_percent": 10.10664718891026,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.8216969789207543,
+                "growth_standard_error_points": 2.1190281178639134,
+                "error_standard_error_percent": 1.9403370844862677,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.6878265808048845,
+                "growth_percent": 10.117185963715288,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.6879936307686217,
+                "growth_standard_error_points": 0.6356019255787378,
+                "error_standard_error_percent": 0.5811761540606752,
+                "within_one_standard_error": false
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.3190422320847319,
+                "growth_percent": 8.445990283287905,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.3190052637351737,
+                "growth_standard_error_points": 0.43566672775741444,
+                "error_standard_error_percent": 0.40045457358919967,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.3040104700660748,
+                "growth_percent": 8.89846939588419,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.3052366942676585,
+                "growth_standard_error_points": 1.7119594230438206,
+                "error_standard_error_percent": 1.5925885416438272,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.30194536965736374,
+                "growth_percent": 8.723774831793074,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.3018677554247568,
+                "growth_standard_error_points": 0.5725300481467792,
+                "error_standard_error_percent": 0.5250017904771939,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.5523465286449869,
+                "growth_percent": 5.540512426280024,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.5522108986175515,
+                "growth_standard_error_points": 0.5400307099085224,
+                "error_standard_error_percent": 0.5088554045515498,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.1855788587782023,
+                "growth_percent": 6.215315146748686,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.1854098146181118,
+                "growth_standard_error_points": 1.85032615930475,
+                "error_standard_error_percent": 1.7214016725213033,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.02787981783143323,
+                "growth_percent": 5.372887368965,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.028621623875155794,
+                "growth_standard_error_points": 0.7448616588302114,
+                "error_standard_error_percent": 0.707084022215031,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.0815566821539715,
+                "growth_percent": 5.417761966556456,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.08162330573266025,
+                "growth_standard_error_points": 0.5367590770990736,
+                "error_standard_error_percent": 0.5095888848143508,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.889567203313769,
+                "growth_percent": 2.4318767972206112,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": -1.887304071752744,
+                "growth_standard_error_points": 1.6790440768993429,
+                "error_standard_error_percent": 1.6082448756949825,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": -1.402402965367111,
+                "growth_percent": 4.83439350666742,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.4019424846600042,
+                "growth_standard_error_points": 0.660554011956107,
+                "error_standard_error_percent": 0.6212593051219839,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.6411924522063135,
+          "mean_signed_error_percent": -0.11516557592474103,
+          "largest_absolute_error_percent": 1.889567203313769,
+          "below_bls": 8,
+          "growth_standard_error_range_points": [
+            0.41644553783529353,
+            2.1190281178639134
+          ],
+          "within_one_standard_error": 14,
+          "max_difference_points": 0.002263131561024867
+        }
+      }
+    },
+    "package_item_level": {
+      "label": "Item-level replication",
+      "deflator": "package",
+      "feasible": true,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.3995420684599793,
+                "growth_percent": 2.9491408535142094,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.399542068459976,
+                "growth_standard_error_points": 0.3893563069139789,
+                "error_standard_error_percent": 0.37971365852632893,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.6887486948089938,
+                "growth_percent": 2.285461215689444,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.6887486948089954,
+                "growth_standard_error_points": 1.2190350662892773,
+                "error_standard_error_percent": 1.183588521567176,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.1565618494627774,
+                "growth_percent": 3.5240644427579237,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.1565618494627733,
+                "growth_standard_error_points": 0.4059809938361811,
+                "error_standard_error_percent": 0.39154701340758646,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.20530110982568406,
+                "growth_percent": 4.133217374556941,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.2053011098256921,
+                "growth_standard_error_points": 0.455974398043369,
+                "error_standard_error_percent": 0.4387749942456986,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.3020904934149424,
+                "growth_percent": 4.536911888693496,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 1.3020904934149264,
+                "growth_standard_error_points": 1.0997587820391175,
+                "error_standard_error_percent": 1.0657275181198853,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": 0.3888241200150411,
+                "growth_percent": 4.533760336937598,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.38882412001503014,
+                "growth_standard_error_points": 0.4924180068303161,
+                "error_standard_error_percent": 0.47289281971567454,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.11849527847376251,
+                "growth_percent": 9.797277949204197,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.11849527847376108,
+                "growth_standard_error_points": 0.39260867527884646,
+                "error_standard_error_percent": 0.3579996748223386,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.9953551802435845,
+                "growth_percent": 10.29629805650587,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.995355180243588,
+                "growth_standard_error_points": 1.7257652221094417,
+                "error_standard_error_percent": 1.5802368224123204,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.28812440096548375,
+                "growth_percent": 9.679869926801565,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.2881244009654643,
+                "growth_standard_error_points": 0.6041700125695519,
+                "error_standard_error_percent": 0.5524357151439505,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.3407607659349554,
+                "growth_percent": 8.422321809810018,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.3407607659349471,
+                "growth_standard_error_points": 0.4242585159612005,
+                "error_standard_error_percent": 0.3899684145616691,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.23571477283249598,
+                "growth_percent": 7.2420174526645065,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": -0.23571477283250175,
+                "growth_standard_error_points": 1.6478269544618673,
+                "error_standard_error_percent": 1.5329278784083895,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.2590386327338545,
+                "growth_percent": 8.770481262363571,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.25903863273384925,
+                "growth_standard_error_points": 0.4657630100748349,
+                "error_standard_error_percent": 0.4270979575986315,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.4789836085111854,
+                "growth_percent": 5.61822602646409,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.4789836085111813,
+                "growth_standard_error_points": 0.46107160817998977,
+                "error_standard_error_percent": 0.4344545141653243,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.5888273718771986,
+                "growth_percent": 6.8565786691481945,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -0.5888273718772109,
+                "growth_standard_error_points": 1.8370677867088083,
+                "error_standard_error_percent": 1.7090670986156196,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.5036490232549484,
+                "growth_percent": 5.873294230915294,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.5036490232549234,
+                "growth_standard_error_points": 0.44009483662168114,
+                "error_standard_error_percent": 0.417774258542496,
+                "within_one_standard_error": false
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": -0.15514767962206966,
+                "growth_percent": 5.1683668573417885,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": -0.15514767962209292,
+                "growth_standard_error_points": 0.5331751345171178,
+                "error_standard_error_percent": 0.5061863577188652,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.8404613961611407,
+                "growth_percent": 5.279725729487339,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 0.8404613961611525,
+                "growth_standard_error_points": 1.5759305199164617,
+                "error_standard_error_percent": 1.509479243563014,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.8920796994085767,
+                "growth_percent": 5.37650515886845,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -0.8920796994085817,
+                "growth_standard_error_points": 0.4435864591733948,
+                "error_standard_error_percent": 0.41719860965116146,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.4909836747781486,
+          "mean_signed_error_percent": 0.06922111086791441,
+          "largest_absolute_error_percent": 1.3020904934149424,
+          "below_bls": 9,
+          "growth_standard_error_range_points": [
+            0.3893563069139789,
+            1.8370677867088083
+          ],
+          "within_one_standard_error": 13,
+          "max_difference_points": 2.4980018054066022e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.09224143500685678,
+                "growth_percent": 2.634130031392412,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.09233268307385253,
+                "growth_standard_error_points": 0.45531453184410864,
+                "error_standard_error_percent": 0.444038387452976,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.24377645220774458,
+                "growth_percent": 2.7457390072016574,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.24185465063318204,
+                "growth_standard_error_points": 1.5684682680225357,
+                "error_standard_error_percent": 1.522861064304522,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.04453878905021913,
+                "growth_percent": 3.6402568538265845,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.04450046672494377,
+                "growth_standard_error_points": 0.5178038845739885,
+                "error_standard_error_percent": 0.49939422685782686,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.26261712149295846,
+                "growth_percent": 4.1928998768546055,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.2627323816571773,
+                "growth_standard_error_points": 0.440816977946087,
+                "error_standard_error_percent": 0.4241893136800718,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.43174415551245904,
+                "growth_percent": 3.6377568075682465,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.4307591354277241,
+                "growth_standard_error_points": 1.5540283461361457,
+                "error_standard_error_percent": 1.5059400292715428,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.14686334683453595,
+                "growth_percent": 4.281931228992075,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.14698045205209528,
+                "growth_standard_error_points": 0.5385416767568236,
+                "error_standard_error_percent": 0.5171876099642718,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.5433142504655208,
+                "growth_percent": 10.263222438279834,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.5433661131690594,
+                "growth_standard_error_points": 0.529789889143081,
+                "error_standard_error_percent": 0.4830881740009397,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.8958789000031997,
+                "growth_percent": 10.193068112326786,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.9008302953534161,
+                "growth_standard_error_points": 2.2754981343270977,
+                "error_standard_error_percent": 2.083612472384255,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.680764419687474,
+                "growth_percent": 10.10941755748874,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.6808904231283754,
+                "growth_standard_error_points": 0.6075188121961594,
+                "error_standard_error_percent": 0.5554977613860846,
+                "within_one_standard_error": false
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.44949902698285804,
+                "growth_percent": 8.30427596276405,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.44926572243254476,
+                "growth_standard_error_points": 0.5197518090453157,
+                "error_standard_error_percent": 0.47774359574080383,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.3683470301223188,
+                "growth_percent": 8.968038682096658,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.3699550786995311,
+                "growth_standard_error_points": 1.8135539469766713,
+                "error_standard_error_percent": 1.6870991197167258,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.25934637585209863,
+                "growth_percent": 8.770299007235574,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.2592057580556242,
+                "growth_standard_error_points": 0.503409615062938,
+                "error_standard_error_percent": 0.4616193509964411,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.37520388263259097,
+                "growth_percent": 5.728404854966809,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.37516526758708163,
+                "growth_standard_error_points": 0.43677746856203303,
+                "error_standard_error_percent": 0.41156284519779235,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.3897116881338656,
+                "growth_percent": 5.9977807724266485,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.3877871273452542,
+                "growth_standard_error_points": 1.9619816545277293,
+                "error_standard_error_percent": 1.8252773893815408,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.4998838599858946,
+                "growth_percent": 5.869835693792731,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.5003658950248544,
+                "growth_standard_error_points": 0.7360085263570684,
+                "error_standard_error_percent": 0.6986798998600913,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.16564909060967636,
+                "growth_percent": 5.506510556673829,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.16587953351958354,
+                "growth_standard_error_points": 0.587945784081931,
+                "error_standard_error_percent": 0.5581845733487409,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.4725204917168546,
+                "growth_percent": 3.9112164424701534,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": -0.4703428158704561,
+                "growth_standard_error_points": 1.8204215805809703,
+                "error_standard_error_percent": 1.7436610026226358,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.3683688420506712,
+                "growth_percent": 4.870403680130222,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.3680744663936815,
+                "growth_standard_error_points": 0.5527757701066947,
+                "error_standard_error_percent": 0.5198925214424014,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.5383482865748777,
+          "mean_signed_error_percent": 0.026907670060777322,
+          "largest_absolute_error_percent": 1.3897116881338656,
+          "below_bls": 8,
+          "growth_standard_error_range_points": [
+            0.43677746856203303,
+            2.2754981343270977
+          ],
+          "within_one_standard_error": 15,
+          "max_difference_points": 0.004951395350216381
+        }
+      }
+    },
+    "fcsuti": {
+      "label": "Replication",
+      "deflator": "fcsuti",
+      "feasible": false,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.07804506654407461,
+                "growth_percent": 2.619479587612661,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.07804506654405872,
+                "growth_standard_error_points": 0.4529274796024726,
+                "error_standard_error_percent": 0.44171045202809706,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.7858873273667077,
+                "growth_percent": 3.8042601802698917,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.7858873273667205,
+                "growth_standard_error_points": 1.096997415658134,
+                "error_standard_error_percent": 1.0650994259862534,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.189378614737723,
+                "growth_percent": 3.4900379209748644,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.18937861473770404,
+                "growth_standard_error_points": 0.4729783521133631,
+                "error_standard_error_percent": 0.45616239180683704,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.05544466416653737,
+                "growth_percent": 3.9774867529434488,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.05544466416656528,
+                "growth_standard_error_points": 0.4446052908509281,
+                "error_standard_error_percent": 0.427834731010859,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.0305846904792637,
+                "growth_percent": 2.1297487297106787,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": -1.0305846904792924,
+                "growth_standard_error_points": 1.017001334566547,
+                "error_standard_error_percent": 0.9855309417967129,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": 0.04776905092425121,
+                "growth_percent": 4.178623506054779,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.04776905092423587,
+                "growth_standard_error_points": 0.5190312913001198,
+                "error_standard_error_percent": 0.49845084350897917,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": -0.1681703545047264,
+                "growth_percent": 9.482899411102142,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": -0.1681703545047312,
+                "growth_standard_error_points": 0.42468151465329257,
+                "error_standard_error_percent": 0.38724524882430317,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.015436945592806062,
+                "growth_percent": 9.22613642890271,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.015436945592795856,
+                "growth_standard_error_points": 1.612914530896353,
+                "error_standard_error_percent": 1.4769024780849807,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.05473557311812538,
+                "growth_percent": 9.424624787523438,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.05473557311810934,
+                "growth_standard_error_points": 0.45102057232533077,
+                "error_standard_error_percent": 0.41240026355742826,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": -0.26159095449675984,
+                "growth_percent": 8.508453059048371,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": -0.2615909544967529,
+                "growth_standard_error_points": 0.41437891171718005,
+                "error_standard_error_percent": 0.38088731551806204,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.8830201633863721,
+                "growth_percent": 8.444606047187108,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 0.8830201633863842,
+                "growth_standard_error_points": 1.931611410631973,
+                "error_standard_error_percent": 1.796924715663782,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.19026758014009104,
+                "growth_percent": 9.260463034531519,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": 0.19026758014008557,
+                "growth_standard_error_points": 0.5172929896189695,
+                "error_standard_error_percent": 0.47435020507715725,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1012345956859173,
+                "growth_percent": 6.233991617065504,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": 0.10123459568591565,
+                "growth_standard_error_points": 0.4541205925780938,
+                "error_standard_error_percent": 0.4279047721020516,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.624929778189066,
+                "growth_percent": 9.236135300527515,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": 1.624929778189043,
+                "growth_standard_error_points": 2.033870508367822,
+                "error_standard_error_percent": 1.8921572703223546,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.27761105463390834,
+                "growth_percent": 5.635179649089195,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.2776110546339252,
+                "growth_standard_error_points": 0.37933958185308203,
+                "error_standard_error_percent": 0.36010036782304855,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.5826556810572203,
+                "growth_percent": 5.945508319332449,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.5826556810572049,
+                "growth_standard_error_points": 0.4753299770085345,
+                "error_standard_error_percent": 0.451269262574392,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.5505248620457204,
+                "growth_percent": 3.8275045701434696,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": -0.5505248620457055,
+                "growth_standard_error_points": 2.1926909234923886,
+                "error_standard_error_percent": 2.1002330970379504,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.3078229194524393,
+                "growth_percent": 4.934466142825689,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.3078229194524553,
+                "growth_standard_error_points": 0.6918364039534848,
+                "error_standard_error_percent": 0.6506807858231499,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.45583943758453943,
+          "mean_signed_error_percent": 0.06605361583824693,
+          "largest_absolute_error_percent": 1.624929778189066,
+          "below_bls": 6,
+          "growth_standard_error_range_points": [
+            0.37933958185308203,
+            2.1926909234923886
+          ],
+          "within_one_standard_error": 15,
+          "max_difference_points": 2.864375403532904e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.35615475454300327,
+                "growth_percent": 2.9046804005422766,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.3561827059482491,
+                "growth_standard_error_points": 0.3918816401091849,
+                "error_standard_error_percent": 0.38217645029192254,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.0510744231638105,
+                "growth_percent": 2.9430476735216704,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.05028323556883626,
+                "growth_standard_error_points": 1.1487379988096875,
+                "error_standard_error_percent": 1.1153355200994302,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.2832174660372999,
+                "growth_percent": 3.392757872445573,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.2832000325973756,
+                "growth_standard_error_points": 0.47276329846307164,
+                "error_standard_error_percent": 0.45595498403215684,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": -0.46797413931423115,
+                "growth_percent": 3.4335227526784795,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": -0.4680009549522252,
+                "growth_standard_error_points": 0.4133545662392958,
+                "error_standard_error_percent": 0.3977627871243545,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.3289172952666952,
+                "growth_percent": 3.5332317301303418,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.3294685131763213,
+                "growth_standard_error_points": 1.3793643541480318,
+                "error_standard_error_percent": 1.3366808919712114,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.0018426011414773846,
+                "growth_percent": 4.126991799590587,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": -0.0018153731177502136,
+                "growth_standard_error_points": 0.5077167839323538,
+                "error_standard_error_percent": 0.4875849750423119,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.011744965106630367,
+                "growth_percent": 9.680189013306286,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.011727895030249322,
+                "growth_standard_error_points": 0.41950762266253716,
+                "error_standard_error_percent": 0.3825274426043036,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.41473370133106036,
+                "growth_percent": 8.75713281906136,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": -0.41401705233265423,
+                "growth_standard_error_points": 1.838880162783455,
+                "error_standard_error_percent": 1.6838131328675587,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.42790356123347806,
+                "growth_percent": 9.832595950280334,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.42777269241699095,
+                "growth_standard_error_points": 0.5143996183368473,
+                "error_standard_error_percent": 0.4703522437618129,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": 0.03886211605119705,
+                "growth_percent": 8.835612279123586,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": 0.03912607901503028,
+                "growth_standard_error_points": 0.48410055799446033,
+                "error_standard_error_percent": 0.4449738072123549,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.4556971250539785,
+                "growth_percent": 9.060602890194378,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.456065003501756,
+                "growth_standard_error_points": 1.5986338172658667,
+                "error_standard_error_percent": 1.4871648623162388,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.3648687200295986,
+                "growth_percent": 8.655677897613682,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.36431166118291025,
+                "growth_standard_error_points": 0.6424779569387339,
+                "error_standard_error_percent": 0.5891430132388279,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": 0.3109057721105257,
+                "growth_percent": 6.456552304256475,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": 0.3109471295101802,
+                "growth_standard_error_points": 0.47300784951634894,
+                "error_standard_error_percent": 0.4457016910435927,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.3767092270034031,
+                "growth_percent": 6.010872604645798,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.3756074898445443,
+                "growth_standard_error_points": 1.7490145207187517,
+                "error_standard_error_percent": 1.6271490872509635,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.20756938884936016,
+                "growth_percent": 5.5615613306483525,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.2077264846674593,
+                "growth_standard_error_points": 0.5094292225672108,
+                "error_standard_error_percent": 0.48359216702387425,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1471573237732393,
+                "growth_percent": 5.48684961211475,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.14721380574762719,
+                "growth_standard_error_points": 0.5449203124023061,
+                "error_standard_error_percent": 0.517337006782513,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.9377492572517854,
+                "growth_percent": 5.381034362783335,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 0.9374982116942056,
+                "growth_standard_error_points": 1.7885946475866659,
+                "error_standard_error_percent": 1.7131760960014226,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.0371969681827409,
+                "growth_percent": 5.2224348306767565,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.036984768940803,
+                "growth_standard_error_points": 0.5389510057022288,
+                "error_standard_error_percent": 0.5068901577114483,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.45668215585797306,
+          "mean_signed_error_percent": 0.012502461835348398,
+          "largest_absolute_error_percent": 1.4556971250539785,
+          "below_bls": 8,
+          "growth_standard_error_range_points": [
+            0.3918816401091849,
+            1.838880162783455
+          ],
+          "within_one_standard_error": 16,
+          "max_difference_points": 0.001101737158858862
+        }
+      }
+    },
+    "fcsuti_bls_definition": {
+      "label": "Published definitions",
+      "deflator": "fcsuti",
+      "feasible": false,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.23489224889730043,
+                "growth_percent": 2.7803098298218254,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.23489224889728988,
+                "growth_standard_error_points": 0.35949551800042573,
+                "error_standard_error_percent": 0.35059239041405266,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.5892344945121586,
+                "growth_percent": 3.6017179159892,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.5892344945121446,
+                "growth_standard_error_points": 1.163337351884051,
+                "error_standard_error_percent": 1.129510359855043,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.3098740635880115,
+                "growth_percent": 3.3651005305673998,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.30987406358800135,
+                "growth_standard_error_points": 0.45893130560952144,
+                "error_standard_error_percent": 0.4426147647275358,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1105823465439526,
+                "growth_percent": 4.034785760091197,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": 0.11058234654395693,
+                "growth_standard_error_points": 0.3895352452290237,
+                "error_standard_error_percent": 0.37484193348856654,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.16250794551453396,
+                "growth_percent": 3.360939706683075,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.16250794551451403,
+                "growth_standard_error_points": 1.3590905389059642,
+                "error_standard_error_percent": 1.317034435717697,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.05966085435520352,
+                "growth_percent": 4.066757946616839,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": -0.05966085435521932,
+                "growth_standard_error_points": 0.4830328429022576,
+                "error_standard_error_percent": 0.46387979303535093,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": -0.5015878493731862,
+                "growth_percent": 9.117249355581691,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": -0.5015878493731755,
+                "growth_standard_error_points": 0.3895955845037154,
+                "error_standard_error_percent": 0.35525219218726695,
+                "within_one_standard_error": false
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.8662937636024992,
+                "growth_percent": 8.26320468879036,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": -0.8662937636024827,
+                "growth_standard_error_points": 2.17715638728757,
+                "error_standard_error_percent": 1.9935635782118095,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.22004686524070838,
+                "growth_percent": 9.605417090956546,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.22004686524069467,
+                "growth_standard_error_points": 0.4880687121697901,
+                "error_standard_error_percent": 0.44627601906320297,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": 0.11119917862074669,
+                "growth_percent": 8.914022799405874,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": 0.11119917862073375,
+                "growth_standard_error_points": 0.47254242509777505,
+                "error_standard_error_percent": 0.43434984424769485,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.5933367391702369,
+                "growth_percent": 9.208163691525172,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.5933367391702178,
+                "growth_standard_error_points": 1.6983245691804427,
+                "error_standard_error_percent": 1.5799044138908485,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": -0.08982396425930572,
+                "growth_percent": 8.955014885002877,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": -0.0898239642592943,
+                "growth_standard_error_points": 0.5002240948708646,
+                "error_standard_error_percent": 0.45869827495885457,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.28541971121293086,
+                "growth_percent": 5.82364872205825,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.28541971121292825,
+                "growth_standard_error_points": 0.49505364401334895,
+                "error_standard_error_percent": 0.46647480907484606,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.1561621083966744,
+                "growth_percent": 6.246753361771407,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.1561621083966687,
+                "growth_standard_error_points": 1.614750444707103,
+                "error_standard_error_percent": 1.5022400792667592,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.7595560018819558,
+                "growth_percent": 6.142873645267244,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.7595560018819434,
+                "growth_standard_error_points": 0.5117989017696245,
+                "error_standard_error_percent": 0.4858416616541032,
+                "within_one_standard_error": false
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.14996580685737726,
+                "growth_percent": 5.489748344053091,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.14996580685735847,
+                "growth_standard_error_points": 0.4177336065549808,
+                "error_standard_error_percent": 0.39658836114016577,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 2.026386101099731,
+                "growth_percent": 6.517857982584219,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 2.0263861010997424,
+                "growth_standard_error_points": 1.7470281271053536,
+                "error_standard_error_percent": 1.6733622849858178,
+                "within_one_standard_error": false
+              },
+              "renter": {
+                "error_percent": -1.0797667088436436,
+                "growth_percent": 5.176946929233517,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.0797667088436405,
+                "growth_standard_error_points": 0.4495640451385526,
+                "error_standard_error_percent": 0.4228206039707836,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.5725720417761198,
+          "mean_signed_error_percent": 0.08939548359484702,
+          "largest_absolute_error_percent": 2.026386101099731,
+          "below_bls": 8,
+          "growth_standard_error_range_points": [
+            0.35949551800042573,
+            2.17715638728757
+          ],
+          "within_one_standard_error": 13,
+          "max_difference_points": 1.992850329202156e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": -0.015913977265247237,
+                "growth_percent": 2.523187226047172,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": -0.015862555469239807,
+                "growth_standard_error_points": 0.3757305781225102,
+                "error_standard_error_percent": 0.3664253792879521,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.6805894269767077,
+                "growth_percent": 3.696082821526181,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": 0.6808555004380215,
+                "growth_standard_error_points": 1.2290667765870977,
+                "error_standard_error_percent": 1.193328534376102,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.35539647788254136,
+                "growth_percent": 3.3179933516254323,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.35530642496654113,
+                "growth_standard_error_points": 0.4980728782947747,
+                "error_standard_error_percent": 0.48036472375929046,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": -0.209063836592005,
+                "growth_percent": 3.70263660365191,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": -0.20903810765422026,
+                "growth_standard_error_points": 0.4131236120083956,
+                "error_standard_error_percent": 0.3975405445121177,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.8294773554059942,
+                "growth_percent": 2.337755199266911,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": -0.8290148351860995,
+                "growth_standard_error_points": 1.6327662773310387,
+                "error_standard_error_percent": 1.582241470428157,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.04261917966912332,
+                "growth_percent": 4.17326719408567,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": 0.042625125569731775,
+                "growth_standard_error_points": 0.4967769160652278,
+                "error_standard_error_percent": 0.4770788910014315,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": -0.005647405037045861,
+                "growth_percent": 9.661300753498416,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": -0.005495338420653498,
+                "growth_standard_error_points": 0.46405982699531295,
+                "error_standard_error_percent": 0.42315230819705707,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.5829154328844899,
+                "growth_percent": 9.847716453513122,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.5846010650114921,
+                "growth_standard_error_points": 2.141193173428505,
+                "error_standard_error_percent": 1.960633030032771,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.3208762005798782,
+                "growth_percent": 9.71587298349522,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.32104456244010865,
+                "growth_standard_error_points": 0.6412338422844636,
+                "error_standard_error_percent": 0.5863258170168463,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": 0.10562845710466728,
+                "growth_percent": 8.907966033614242,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": 0.10563194245628615,
+                "growth_standard_error_points": 0.44332902171221805,
+                "error_standard_error_percent": 0.4074975733477089,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.1876192125629181,
+                "growth_percent": 8.772978151533719,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.188495657570745,
+                "growth_standard_error_points": 1.675429152726921,
+                "error_standard_error_percent": 1.5586054406738243,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.05147988812275184,
+                "growth_percent": 9.109197912064108,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": 0.051559646138718974,
+                "growth_standard_error_points": 0.5523577228032167,
+                "error_standard_error_percent": 0.5065040592965524,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.18998444807413195,
+                "growth_percent": 5.925006314044623,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.18991336772491918,
+                "growth_standard_error_points": 0.543015968743405,
+                "error_standard_error_percent": 0.5116683280839402,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.9567658126253598,
+                "growth_percent": 6.4613577114384535,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -0.9565106660877036,
+                "growth_standard_error_points": 1.7735284849361916,
+                "error_standard_error_percent": 1.6499550011120552,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.4564275471779844,
+                "growth_percent": 5.824325162578217,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.45716355123011654,
+                "growth_standard_error_points": 0.7217184642174372,
+                "error_standard_error_percent": 0.6851145961616009,
+                "within_one_standard_error": true
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.29513427270564385,
+                "growth_percent": 5.642673655978596,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.2951501968171407,
+                "growth_standard_error_points": 0.546929051686148,
+                "error_standard_error_percent": 0.5192440657503241,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.0428298623439525,
+                "growth_percent": 3.3145367359387246,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": -1.0418627024909692,
+                "growth_standard_error_points": 1.6174211666835197,
+                "error_standard_error_percent": 1.5492203801838078,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.1366792641826495,
+                "growth_percent": 5.1166211545632745,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.1365038539888137,
+                "growth_standard_error_points": 0.6150447575159317,
+                "error_standard_error_percent": 0.5784572824586175,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.47028044762183846,
+          "mean_signed_error_percent": -0.05658160120137571,
+          "largest_absolute_error_percent": 1.1876192125629181,
+          "below_bls": 9,
+          "growth_standard_error_range_points": [
+            0.3757305781225102,
+            2.141193173428505
+          ],
+          "within_one_standard_error": 17,
+          "max_difference_points": 0.0016856321270022345
+        }
+      }
+    },
+    "fcsuti_item_level": {
+      "label": "Item-level replication",
+      "deflator": "fcsuti",
+      "feasible": false,
+      "stages": {
+        "without_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.2089101370028601,
+                "growth_percent": 2.753667914510416,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.20891013700285246,
+                "growth_standard_error_points": 0.3906844843551101,
+                "error_standard_error_percent": 0.381008942836326,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.5965947743912348,
+                "growth_percent": 2.3803749956376796,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.5965947743912322,
+                "growth_standard_error_points": 0.9916429845214882,
+                "error_standard_error_percent": 0.9628084428653603,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.1653625282532878,
+                "growth_percent": 3.5149393359394487,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.1653625282532706,
+                "growth_standard_error_points": 0.41990905154763347,
+                "error_standard_error_percent": 0.404979882143526,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": -0.1025773685330078,
+                "growth_percent": 3.813270463996443,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": -0.10257736853299672,
+                "growth_standard_error_points": 0.4627885294838295,
+                "error_standard_error_percent": 0.4453320959084396,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.6538380135309163,
+                "growth_percent": 3.867959135189669,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.6538380135308982,
+                "growth_standard_error_points": 1.0162410054836322,
+                "error_standard_error_percent": 0.9847941405638219,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.1806096770246679,
+                "growth_percent": 3.940815289624977,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": -0.18060967702467282,
+                "growth_standard_error_points": 0.4473213253451894,
+                "error_standard_error_percent": 0.42958429612086224,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": -0.30569104431955596,
+                "growth_percent": 9.332084146036813,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": -0.30569104431955907,
+                "growth_standard_error_points": 0.3628541611984376,
+                "error_standard_error_percent": 0.3308680625172424,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.9360799772744066,
+                "growth_percent": 10.231564035397867,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.936079977274411,
+                "growth_standard_error_points": 1.602458189759626,
+                "error_standard_error_percent": 1.4673278875901252,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.06337050011278045,
+                "growth_percent": 9.43406835499725,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.06337050011277615,
+                "growth_standard_error_points": 0.6049553372223785,
+                "error_standard_error_percent": 0.553153793461607,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": 0.1074479907255732,
+                "growth_percent": 8.90994176784008,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": 0.10744799072558114,
+                "growth_standard_error_points": 0.4422731403225594,
+                "error_standard_error_percent": 0.4065270320951486,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.13566438233914013,
+                "growth_percent": 7.3495670201174645,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": -0.13566438233913627,
+                "growth_standard_error_points": 1.7633235989310507,
+                "error_standard_error_percent": 1.6403712150342624,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.07168261299681511,
+                "growth_percent": 9.131142605192966,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": 0.07168261299681786,
+                "growth_standard_error_points": 0.4366716416039099,
+                "error_standard_error_percent": 0.4004215926041573,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": -0.1174695556093508,
+                "growth_percent": 6.001888436029201,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": -0.11746955560936155,
+                "growth_standard_error_points": 0.5085519831850556,
+                "error_standard_error_percent": 0.47919390581131927,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.5275276593861733,
+                "growth_percent": 8.05654318085487,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": 0.5275276593861564,
+                "growth_standard_error_points": 1.9550074959753276,
+                "error_standard_error_percent": 1.8187891666775804,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.775222994468483,
+                "growth_percent": 6.159377683995659,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.7752229944684697,
+                "growth_standard_error_points": 0.427119160337906,
+                "error_standard_error_percent": 0.4054566781315229,
+                "within_one_standard_error": false
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": -0.01953567594825678,
+                "growth_percent": 5.31120940376435,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": -0.019535675948274083,
+                "growth_standard_error_points": 0.5500864108533982,
+                "error_standard_error_percent": 0.5222416026447032,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.6690214938277705,
+                "growth_percent": 5.100738588345255,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 0.6690214938277798,
+                "growth_standard_error_points": 1.6416175463958522,
+                "error_standard_error_percent": 1.572396486289724,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.34543795247238274,
+                "growth_percent": 5.957722045383318,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -0.3454379524723998,
+                "growth_standard_error_points": 0.5457177453456298,
+                "error_standard_error_percent": 0.513254360929822,
+                "within_one_standard_error": true
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.3323357965675924,
+          "mean_signed_error_percent": 0.11356435669082744,
+          "largest_absolute_error_percent": 0.9360799772744066,
+          "below_bls": 9,
+          "growth_standard_error_range_points": [
+            0.3628541611984376,
+            1.9550074959753276
+          ],
+          "within_one_standard_error": 17,
+          "max_difference_points": 1.8096635301390052e-14
+        },
+        "with_in_kind": {
+          "cells": {
+            "2020": {
+              "owner_with_mortgage": {
+                "error_percent": 0.08187842481419683,
+                "growth_percent": 2.623491351167675,
+                "bls_growth_percent": 2.539452603594272,
+                "error_from_growth_percent": 0.08195747630747252,
+                "growth_standard_error_points": 0.45614478080811577,
+                "error_standard_error_percent": 0.44484807479080174,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -0.29195648013402575,
+                "growth_percent": 2.6952618853971977,
+                "bls_growth_percent": 2.9948368099385503,
+                "error_from_growth_percent": -0.2908640217510835,
+                "growth_standard_error_points": 1.5896378159840223,
+                "error_standard_error_percent": 1.5434150538220273,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.25559028234038994,
+                "growth_percent": 3.421559258609417,
+                "bls_growth_percent": 3.6863977847710894,
+                "error_from_growth_percent": -0.2554226319168845,
+                "growth_standard_error_points": 0.5441700072991551,
+                "error_standard_error_percent": 0.5248229458493927,
+                "within_one_standard_error": true
+              }
+            },
+            "2021": {
+              "owner_with_mortgage": {
+                "error_percent": -0.21247164509580196,
+                "growth_percent": 3.6992742374129373,
+                "bls_growth_percent": 3.9198687307233637,
+                "error_from_growth_percent": -0.21227364507361898,
+                "growth_standard_error_points": 0.44362765444506014,
+                "error_standard_error_percent": 0.4268939711563588,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.2054180535459027,
+                "growth_percent": 3.4045834477724135,
+                "bls_growth_percent": 3.1932424884053567,
+                "error_from_growth_percent": 0.20480116165630005,
+                "growth_standard_error_points": 1.5438225378392703,
+                "error_standard_error_percent": 1.4960500325520172,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -0.2438630450385837,
+                "growth_percent": 3.8751926840413953,
+                "bls_growth_percent": 4.12888212732454,
+                "error_from_growth_percent": -0.24363023793239597,
+                "growth_standard_error_points": 0.5106356047781115,
+                "error_standard_error_percent": 0.4903880598216038,
+                "within_one_standard_error": true
+              }
+            },
+            "2022": {
+              "owner_with_mortgage": {
+                "error_percent": 0.13205943141580967,
+                "growth_percent": 9.81221123341332,
+                "bls_growth_percent": 9.66732734427287,
+                "error_from_growth_percent": 0.13211217292240912,
+                "growth_standard_error_points": 0.5337787983528217,
+                "error_standard_error_percent": 0.486725455319211,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.9547156730045803,
+                "growth_percent": 10.25683788196349,
+                "bls_growth_percent": 9.209277852098396,
+                "error_from_growth_percent": 0.9592225591710255,
+                "growth_standard_error_points": 2.350089213963278,
+                "error_standard_error_percent": 2.151913518873362,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.35373463968766394,
+                "growth_percent": 9.751623257563047,
+                "bls_growth_percent": 9.36476335751044,
+                "error_from_growth_percent": 0.35373358673851063,
+                "growth_standard_error_points": 0.5633590555251787,
+                "error_standard_error_percent": 0.5151193476125151,
+                "within_one_standard_error": true
+              }
+            },
+            "2023": {
+              "owner_with_mortgage": {
+                "error_percent": 0.055356736810030505,
+                "growth_percent": 8.85342464439265,
+                "bls_growth_percent": 8.793045826050827,
+                "error_from_growth_percent": 0.05549878476457261,
+                "growth_standard_error_points": 0.4843412595757011,
+                "error_standard_error_percent": 0.4451950544248152,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 1.4516631526783952,
+                "growth_percent": 9.059350524005154,
+                "bls_growth_percent": 7.4953999905576385,
+                "error_from_growth_percent": 1.454899961844779,
+                "growth_standard_error_points": 1.8657728156856312,
+                "error_standard_error_percent": 1.7356768902199724,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.09729375948133168,
+                "growth_percent": 9.159189958638606,
+                "bls_growth_percent": 9.052970586326037,
+                "error_from_growth_percent": 0.09740163128200761,
+                "growth_standard_error_points": 0.47477129856460076,
+                "error_standard_error_percent": 0.43535842812165587,
+                "within_one_standard_error": true
+              }
+            },
+            "2024": {
+              "owner_with_mortgage": {
+                "error_percent": 0.08712856912100886,
+                "growth_percent": 6.219037069485873,
+                "bls_growth_percent": 6.1265548283696125,
+                "error_from_growth_percent": 0.08714335565290438,
+                "growth_standard_error_points": 0.42036061191087765,
+                "error_standard_error_percent": 0.39609371338841143,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": -1.158593778416872,
+                "growth_percent": 6.245419922393691,
+                "bls_growth_percent": 7.489506304162785,
+                "error_from_growth_percent": -1.1574026382154048,
+                "growth_standard_error_points": 1.8351090139846418,
+                "error_standard_error_percent": 1.7072448065691532,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": 0.8350574007276013,
+                "growth_percent": 6.222835610245996,
+                "bls_growth_percent": 5.342736567124962,
+                "error_from_growth_percent": 0.8354624835099385,
+                "growth_standard_error_points": 0.6523720869189089,
+                "error_standard_error_percent": 0.619285304500528,
+                "within_one_standard_error": false
+              }
+            },
+            "2025": {
+              "owner_with_mortgage": {
+                "error_percent": 0.35873387950717817,
+                "growth_percent": 5.709906479151998,
+                "bls_growth_percent": 5.331786680280737,
+                "error_from_growth_percent": 0.3589797636481653,
+                "growth_standard_error_points": 0.5882636638883808,
+                "error_standard_error_percent": 0.5584863624064114,
+                "within_one_standard_error": true
+              },
+              "owner_without_mortgage": {
+                "error_percent": 0.05501051433158821,
+                "growth_percent": 4.460948921222836,
+                "bls_growth_percent": 4.402264995482441,
+                "error_from_growth_percent": 0.0562094373555345,
+                "growth_standard_error_points": 1.9441372461586934,
+                "error_standard_error_percent": 1.8621600271247158,
+                "within_one_standard_error": true
+              },
+              "renter": {
+                "error_percent": -1.1032479575188048,
+                "growth_percent": 5.152158355407934,
+                "bls_growth_percent": 6.325008979367741,
+                "error_from_growth_percent": -1.1030806723819768,
+                "growth_standard_error_points": 0.5444015759084627,
+                "error_standard_error_percent": 0.5120164871221439,
+                "within_one_standard_error": false
+              }
+            }
+          },
+          "mean_absolute_error_percent": 0.44076519020387583,
+          "mean_signed_error_percent": 0.07790705814337828,
+          "largest_absolute_error_percent": 1.4516631526783952,
+          "below_bls": 6,
+          "growth_standard_error_range_points": [
+            0.42036061191087765,
+            2.350089213963278
+          ],
+          "within_one_standard_error": 16,
+          "max_difference_points": 0.004506886166445234
+        }
+      }
+    }
+  }
+}
