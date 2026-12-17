@@ -5,9 +5,9 @@ Poverty Measure (SPM) thresholds. It starts from the forecasting material that
 the replication paper, [`paper/index.qmd`](../paper/index.qmd), no longer
 reports. [`SEED.md`](SEED.md) records where each starting file came from.
 
-**Status:** in progress. `draft.qmd` still holds the September 2026 text. We
-will replace it with a manuscript written from the current evidence, in
-`index.qmd`. Nothing here is published.
+**Status:** in progress. We are writing the manuscript, `index.qmd`, from the
+current evidence, to replace the September 2026 text in `draft.qmd`. Nothing
+here is published.
 
 ## The question
 
@@ -19,22 +19,29 @@ publishes, and what an analyst can know when they need the answer.
 
 ## Planned structure
 
-1. **Why CPI-U falls short.** Split BLS's 2022–2025 threshold growth beyond
+1. **Why CPI-U falls short.** Compare BLS's cumulative threshold growth with
+   CPI-U's over 2005–2019 and 2019–2025. Split BLS's 2022–2025 growth beyond
    CPI-U into the prices of the threshold's own basket, out-of-pocket spending
    and in-kind benefits, from BLS's published shares.
-2. **Four projection rules.** CPI-U; a composite of the basket's price indexes;
-   growth in thresholds we replicate from the public CE files; and an equal
-   blend of the last two. State what each rule needs and when BLS releases it.
-3. **How the rules score for 2020–2025.** Compare one-year projections with
-   BLS's corrected thresholds, then rerun the growth rule under every
-   replication definition the current receipts hold, with replicate-weight
-   standard errors.
+2. **Five projection rules.** CPI-U; a composite of the basket's price
+   indexes; aggregate consumption, the five-year average of per-capita
+   personal consumption expenditures that Corinth (2023) uses; growth in
+   thresholds we replicate from the public CE files; and an equal blend of
+   the composite and replication growth. State what each rule needs and when
+   it is available.
+3. **How the rules score.** Score the three rules that need no CE microdata
+   over 2006–2019, under BLS's earlier method, and all five over 2020–2025.
+   Score the aggregate-consumption rule with the PCE and population vintages
+   published on February 15 of the year after each target year. Rerun the
+   growth rule under every replication definition the current receipts hold,
+   with replicate-weight standard errors.
 4. **The registered 2025 forecast.** Report the forecast committed before BLS
    published, as scored, with the rules it was scored against.
 5. **Beyond the observed data.** Project the CE and rent records to 2035 under
-   stated assumptions, and report the scenarios as conditional.
+   stated assumptions, and report the scenarios as conditional, with the date
+   of the CE files they use.
 
-Appendices cover the benchmark replication and reproducibility.
+Appendices cover the release timing of each input and reproducibility.
 
 ## Rules for the evidence
 
@@ -56,11 +63,11 @@ Appendices cover the benchmark replication and reproducibility.
 - **Each figure has a generator and a check.** The September text lost its guard
   when it moved here. The new manuscript gets its own before it renders.
 
-## What the draft still lacks
+## Inputs added for this paper
 
-- The CE inputs behind the projections to 2035 date from September 9, 2026. BLS
-  released the 2025 CE microdata on October 29, 2026, with no interviews from
-  October or November 2025. The scenarios need a rerun on those files, or a
-  plain statement of their date.
-- The September text cites a section and a table of the replication paper, and
-  it relies on methods that only that paper describes.
+- `data/rule_scores_2020_2025.json` and its tables, from
+  `scripts/build_rule_scores.py`, score the rules and the growth rule under
+  every replication run in the current receipts.
+- `data/pce/` holds the PCE, population and CPI series for the
+  aggregate-consumption rule, with each vintage as ALFRED served it.
+  `data/pce/PROVENANCE.md` describes them.
