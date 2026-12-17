@@ -809,10 +809,14 @@ inputs, and the companion calculator [@spmcalculator2026] holds the
 estimators. We keep three receipts from the calculator, with their
 provenance and checksums, in the paper repository's [`data/inkind`
 folder](https://github.com/PolicyEngine/spm-threshold-paper/tree/master/data/inkind):
-the imputation, at calculator commit
-`83afa0c97c170026fe42b00ec703298a4447eaa8`, and the comparison with BLS's
-components and the replicate-weight standard errors, both at commit
-`ca4d551834fe1ae594a972118cfd5829d5b97c26`
+the
+[imputation](https://github.com/PolicyEngine/spm-calculator/blob/83afa0c97c170026fe42b00ec703298a4447eaa8/spm_calculator/data/current/ce_inkind_replication_2019_2025.json),
+at calculator commit `83afa0c97c170026fe42b00ec703298a4447eaa8`, and the
+[comparison with BLS's
+components](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/spm_calculator/data/current/ce_inkind_bls_components_2019_2025.json)
+and the [replicate-weight standard
+errors](https://github.com/PolicyEngine/spm-calculator/blob/ca4d551834fe1ae594a972118cfd5829d5b97c26/spm_calculator/data/current/ce_replicate_uncertainty_2019_2025.json),
+both at commit `ca4d551834fe1ae594a972118cfd5829d5b97c26`
 [@spmcalculator2026inkind; @spmcalculator2026se]. Before each render, the
 paper's guard recomputes every estimate in the tables and text from the
 receipts' thresholds, band means and replicate thresholds, and checks the
