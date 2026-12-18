@@ -37,9 +37,9 @@ abstract: |
   2020–2025, CPI-U misses BLS's thresholds by a mean absolute 2.29
   percent, and a composite of the threshold basket's CPI components
   misses by 1.65 percent. Our adaptation of Corinth's rule, which grows
-  the thresholds with five-year averages of per-capita personal
-  consumption expenditures as published at the time, misses by 1.20
-  percent. Over 2006–2019, it misses by 0.74 percent, against 1.15
+  the thresholds with five-year averages of personal consumption
+  expenditures per person aged 16 and over, from data as published at
+  the time, misses by 1.20 percent. Over 2006–2019, it misses by 0.74 percent, against 1.15
   percent for CPI-U. Growth in thresholds we replicate from public
   Consumer Expenditure (CE) Survey files misses by 0.51 percent in our
   main run and by 0.49 to 0.66 percent across the runs we score. An
@@ -231,8 +231,10 @@ spending for 54 to 60 percent.
 
 In the main accounting, benefits account for 4.9, 7.6 and 12.9 percent.
 In another accounting, we count Other with out-of-pocket spending, and
-we give each tenure the broadband mean of its own units in the band, so
-that each term matches BLS's published share. Benefits then account
+we give each tenure the broadband mean of its own units in the band.
+Each term over the threshold then gives its component's share as BLS
+publishes it, except the home internet term, which gives BLS's internet
+share less broadband. In this accounting, benefits account
 for 3.5, 5.8 and 11.8 percent, and out-of-pocket spending with Other
 for 60.9, 55.4 and 54.8 percent.
 
@@ -364,13 +366,17 @@ in the year than the 2023 files, and December 2025 CPI on January 13,
 2026 [@blsnewsreleases]. BLS released the 2025 files, which complete
 the 2026 window, on October 29, 2026 [@blscerelease2025].
 
-The price rules and replication growth therefore had their CPI and CE
-inputs about three to eight months before the date BLS's pages give
-for each threshold (@tbl-timing). We take PCE as of February 15, so a
-forecaster could apply the aggregate-consumption rule about a month
-after December CPI. Each rule also starts from the prior year's
-threshold. We score every rule from the corrected series, which came
-out five weeks before the 2025 thresholds. We use the CE and CPI files
+The price rules and our main run's replication growth therefore had
+their CPI and CE inputs about three to eight months before the date
+BLS's pages give for each threshold (@tbl-timing). We take PCE as of
+February 15, about a month after December CPI. The replication runs
+that impute benefits also need CPS ASEC files, which the table does not
+date. Each rule also starts from the prior year's threshold under the
+target year's method, and the table does not show when that threshold
+came out. The intervals therefore show when the CPI and CE inputs
+came out, not when a forecaster could have made each projection. We
+score every rule from the corrected series, which came out five weeks
+before the 2025 thresholds. We use the CE and CPI files
 as we retrieved them in 2026, not the versions available at each date.
 
 Under BLS's earlier method, the window ran a year later, through the
@@ -496,8 +502,9 @@ One-year errors of replication growth, 2020–2025, over 18 tenure-years,
 for each run and stage when it brings spending to threshold-year dollars
 with BLS's FCSUti index, which BLS reports on its threshold pages.
 Standard errors are in percentage points of growth and, for the stage
-with benefits, include the imputations' variation; dashes mark the stage
-without them. These runs describe growth after the fact and are not
+with benefits, include the imputations' variation. Dashes mark the
+stage without home internet or benefits, for which the receipts give
+none. These runs describe growth after the fact and are not
 projections.
 :::
 
@@ -506,8 +513,9 @@ projections.
 With six target years, we cannot rank the replication definitions.
 Adjacent windows share 16 of their 20 quarters, the three tenures share
 one pooled spending distribution, and all rules meet the same BLS
-outcome each year. For the six runs with home internet, the replicate
-standard errors of annual growth run from 0.38 to 2.28 points, and 11
+outcome each year. With their own CPI weights, the six runs with home
+internet have replicate standard errors of annual growth from 0.38 to
+2.28 points, and 11
 to 15 of each run's 18 errors fall within one standard error. For
 example, over 2020–2024, our main run misses by 0.42 percent and the
 item-level run with home internet by 0.46 percent. With 2025 added,
@@ -547,6 +555,9 @@ the repaired benchmark, with the forecast's own replication
 percent, the equal blend by 0.76 percent, composite prices by 1.57
 percent and CPI-U by 2.23 percent. We kept the equal blend as the
 primary forecast before BLS published the outcome [@forecastrecord].
+In the amended paper, we argued that we would select on noise if we
+chose again from the same few benchmark years, and that the blend
+averages rules that fail for different reasons [@ghenis2026nowcast].
 
 ::: {#tbl-backtest}
 {{< include tables/backtest.md >}}
@@ -610,7 +621,14 @@ those its 2025 threshold page states.
 
 In @sec-scores, our main run comes from a replication we rebuilt in
 September 2026 with a later release of the calculator. It misses 2025
-by 0.96 percent, and its blend by 1.33 percent. We keep the registered
+by 0.96 percent, and its blend by 1.33 percent. The later release
+leaves out units that the registered replication counted as renters: units that occupy their homes without paying cash rent, and
+units in student housing. It also leaves out units made up only of
+children, which the registered replication kept. If we count rent-free
+and student-housing units as renters again in the later release, replication growth
+misses 2025 by 0.73 percent and the blend by 1.18 percent, against
+0.75 and 1.17 percent for the registered replication and forecast. We
+keep the registered
 forecast's scores as the record and treat every later rescoring as
 after the fact.
 
@@ -686,8 +704,9 @@ Projected thresholds for the reference unit of two adults and two
 children, in nominal dollars, under each scenario, from CE files
 available on September 9, 2026. The CE trend assumes real growth of
 0.91 percent a year in the spending of projected CE records, and the
-other scenario none. The
-2025 values are BLS's published thresholds.
+other scenario none. In each window, we re-estimate the thresholds
+from the observed and projected records together. The 2025 values are
+BLS's published thresholds.
 :::
 
 In a one-year test from 2023 to 2024 across 341 areas, our rent indexes
@@ -753,11 +772,17 @@ Each table the paper includes from `forecasting/tables/` comes from a
 script in `forecasting/scripts/` that reads files committed to the
 paper's repository. The guard, `forecasting/scripts/check_manuscript.py`,
 runs each script in a temporary folder and compares its output byte for
-byte with the committed tables and data files. It then ties each number
-in the prose and captions, outside equations and tables, to a value
-those files hold, or to a cited source recorded in
-`forecasting/data/cited_figures.json`, in the section that states it,
-and fails on any number it cannot tie. It scores the registered
+byte with the committed tables and data files. It then finds, in the
+prose and captions outside equations, tables, code, link targets and
+page locators, every digit sequence and every number word it lists
+(`COUNT_WORDS` in `forecasting/scripts/manuscript_claims.py` and
+`TOKEN` in the guard). Each must fall inside a phrase that a script
+computes from those files, or that `forecasting/data/cited_figures.json`
+records from a cited source, in the section that states it. The guard
+fails on any it cannot tie. It does not read other expressions of
+quantity, such as "once" or "a dozen". For a cited figure, it checks
+the recorded phrase and the citation key in its paragraph, not the
+cited work. It scores the registered
 forecast's recorded dollar values, rebuilds the replication and price
 rules from the forecast's recorded growth ratios, and does not rerun
 the CE estimates behind them. Quarto runs the guard before it

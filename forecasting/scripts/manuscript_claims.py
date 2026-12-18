@@ -219,6 +219,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
     revised_count = word(sum(k.startswith("revised_") for k in corrected["segments"]))
 
     pins = {}
+    population = (repo / "forecasting/data/pce/PROVENANCE.md").read_text()
+    age = re.search(r"population aged (\d+) and over", population)[1]
     pins["abstract"] = [
         f"From {date_span}, BLS's thresholds for {reference} rose {extent(new_bls, 0)} percent",
         f"(CPI-U) rose {new:.0f} percent",
@@ -226,8 +228,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"compare each rule's {horizon}-year growth with BLS's",
         f"Over {later}, CPI-U misses BLS's thresholds by a mean absolute {cpi[MAE]:.2f} percent",
         f"composite of the threshold basket's CPI components misses by {comp[MAE]:.2f} percent",
-        f"thresholds with {pce_window}-year averages of per-capita personal consumption expenditures "
-        f"as published at the time, misses by {mae('pce', later)} percent",
+        f"thresholds with {pce_window}-year averages of personal consumption expenditures per person "
+        f"aged {age} and over, from data as published at the time, misses by {mae('pce', later)} percent",
         f"Over {earlier}, it misses by {mae('pce', earlier)} percent, against {mae('cpi_u', earlier)} percent for CPI-U",
         f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
         f"{all_mae} percent across the runs we score",
@@ -310,7 +312,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"Prices therefore account for {share_prices} percent of the growth beyond CPI-U, benefits for "
         f"{extent(benefits, 1)} percent and out-of-pocket spending for {share_spending} percent",
         f"benefits account for {triple(benefits)} percent",
-        f"Benefits then account for {triple(separate)} percent, and out-of-pocket spending with Other for {triple(other)} percent",
+        f"In this accounting, benefits account for {triple(separate)} percent, and out-of-pocket spending with Other for {triple(other)} percent",
         f"BLS's {period} threshold growth beyond CPI-U in {n_parts} parts, in points of the {start} threshold",
         f"the whole {start} threshold with BLS's own index would have captured {captured} percent of the gap",
     ]
@@ -336,8 +338,6 @@ def claims(repo: Path) -> dict[str, list[str]]:
         release_years.setdefault(verb, []).append(t)
     weights = [pce["composite_weights"][k] for k in
                ("CUUR0000SAF", "CUUR0000SAA", "CUUR0000SAH1", "CUUR0000SAH2", "CUUR0000SEED")]
-    population = (repo / "forecasting/data/pce/PROVENANCE.md").read_text()
-    age = re.search(r"population aged (\d+) and over", population)[1]
     retrieved = re.search(r"retrieved every file on (\d{4})-", population, re.I)[1]
     proxy = pce["proxy_increment"]
     components = main["construction"]["cpi_component_weights"]
@@ -467,8 +467,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"With {years} target years, we cannot rank the replication definitions",
         f"windows share {len(set(quarters) & set(prior))} of their {len(quarters)} quarters",
         f"the {tenures} tenures share {pooled} pooled spending distribution",
-        f"For the {word(len(internet))} runs with home internet, the replicate standard errors of annual "
-        f"growth run from {se} points, and {within} of each run's {cells} errors fall within {se_multiple} standard error",
+        f"With their own CPI weights, the {word(len(internet))} runs with home internet have replicate standard "
+        f"errors of annual growth from {se} points, and {within} of each run's {cells} errors fall within "
+        f"{se_multiple} standard error",
         f"over {short_span}, our main run misses by {summary[SHORT]:.2f} percent "
         f"and the item-level run with home internet by {item[SHORT]:.2f} percent",
         f"With {last} added, their order reverses, to {summary[MAE]:.2f} and {item[MAE]:.2f} percent",
@@ -524,6 +525,32 @@ def claims(repo: Path) -> dict[str, list[str]]:
     def dollars(name):
         return f"${rent[name][base]:,.0f} to ${rent[name][last]:,.0f}"
 
+    # The later release drops rent-free and student-housing units (CUTENURE
+    # 5 and 6) and minor-only units, which the registered replication kept.
+    # Rescore its saved sensitivity that counts codes 5 and 6 as renters.
+    sample_rows = {(r["rule"], r["target_year"]): r for r in ce["projection_evaluation"]["rows"]}
+    later_rows = [sample_rows["replication_ratio", int(last)], sample_rows["fcsuti_cpi", int(last)]]
+    official = later_rows[0]["projection"]["inputs"]["official_base"]["values"]
+    restored = "include_5_6_as_renter_sensitivity"
+    for name, tenure_policy in (("exclude_unresolved", "exclude_5_6_code3_mortgage"),
+                                (restored, "include_5_6_as_renter")):
+        for y in (base, last):
+            config = ce["results"][y]["variants"][name]["methodology_config"]
+            if (config["tenure_policy"], config["youth_policy"]) != (tenure_policy, "exclude_unresolved"):
+                raise ValueError(f"{name} {y} no longer has the sample rules the text describes")
+
+    def sample_mae(name, weight):
+        errors = []
+        for t in TENURES:
+            results = [ce["results"][y]["variants"][name]["thresholds"][t] for y in (last, base)]
+            growth = weight * results[0] / results[1] + (1 - weight) * later_rows[1]["projection"]["growth_factors"][t]
+            errors.append(abs(official[t] * growth / evaluation["actual_2025"][t] - 1))
+        return 100 * sum(errors) / len(errors)
+
+    for weight, rule in ((1, replication), (0.5, blend)):
+        if abs(sample_mae("exclude_unresolved", weight) - rule["annual_mean_absolute_error_percent"][last]) > 1e-6:
+            raise ValueError("the sample rescoring no longer reproduces the main run's score")
+
     pins["How it scored"] = [
         f"registered blend fell short of BLS's {last} thresholds by "
         + by_tenure(f"{v} percent" for v in shortfalls)
@@ -545,6 +572,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"replication we rebuilt in {recorded} with a later release of the calculator",
         f"It misses {last} by {replication['annual_mean_absolute_error_percent'][last]:.2f} percent, "
         f"and its blend by {blend['annual_mean_absolute_error_percent'][last]:.2f} percent",
+        f"replication growth misses {last} by {sample_mae(restored, 1):.2f} percent and the blend by "
+        f"{sample_mae(restored, 0.5):.2f} percent, against "
+        f"{100 * ev['CE replication growth ratio alone']['mae']:.2f} and {100 * committed['mae']:.2f} percent "
+        f"for the registered replication and forecast",
         f"BLS's renter threshold grew {renter['published_percent']:.2f} percent from {base} to {last}, against "
         f"{100 * (ratios['renter']['replication_ratio'] - 1):.2f} percent for the registered replication and "
         f"{100 * (ratios['renter']['blend_ratio'] - 1):.2f} percent for the blend",
