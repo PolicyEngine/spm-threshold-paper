@@ -1,6 +1,6 @@
 """Score one-year SPM threshold projections against BLS for 2020–2025.
 
-Run python3 -B forecasting/scripts/build_rule_scores.py --output-root .
+Run python3 -IB forecasting/scripts/build_rule_scores.py --output-root .
 from the repository root to refresh the forecasting paper's JSON and tables.
 """
 
@@ -38,11 +38,12 @@ DEFINITIONS = {
     "_item_level": "Item-level replication",
 }
 RUNS = {d + suffix: (d, label) for d in DEFLATORS for suffix, label in DEFINITIONS.items()}
-STAGES = {
+REPLICATE_STAGES = {
     "without_in_kind": "Home internet without benefits",
     "with_in_kind": "Home internet with benefits",
 }
 BASELINE = "without_home_internet"
+STAGES = {BASELINE: "Without home internet or benefits", **REPLICATE_STAGES}
 MAX_DIFFERENCE_POINTS = 0.01
 
 
@@ -124,6 +125,9 @@ def summarize(cells: dict) -> dict:
     return {
         "cells": cells,
         "mean_absolute_error_percent": mean(map(abs, errors)),
+        "mean_absolute_error_2020_2024_percent": mean(
+            abs(cell["error_percent"]) for y in range(2020, 2025) for cell in cells[str(y)].values()
+        ),
         "mean_signed_error_percent": mean(errors),
         "largest_absolute_error_percent": max(map(abs, errors)),
         "below_bls": sum(error < 0 for error in errors),
@@ -178,8 +182,8 @@ def check_run(run: str, components: dict, uncertainty: dict) -> None:
             "home_internet", "largest_relative_difference_from_receipt",
             "level_gap_percent_of_bls", "shelter_excess_dollars",
         }
-        exact(set(entry) - metadata, [BASELINE, *STAGES], f"{label} stages")
-        for stage in (BASELINE, *STAGES):
+        exact(set(entry) - metadata, STAGES, f"{label} stages")
+        for stage in STAGES:
             for field in ("gap_percent", "thresholds"):
                 exact(entry[stage][field], TENURES, f"{label} {stage} {field} tenures")
         implicates = entry["with_in_kind"]["thresholds_by_implicate"]
@@ -190,10 +194,10 @@ def check_run(run: str, components: dict, uncertainty: dict) -> None:
 
         levels = uncertainty["years"][year]
         metadata = {"amounts", "bls", "in_kind_lift_percent", "ratio_to_bls_standard_error", "replicates"}
-        exact(set(levels) - metadata, STAGES, f"{run} {year} uncertainty stages")
+        exact(set(levels) - metadata, REPLICATE_STAGES, f"{run} {year} uncertainty stages")
         draws = levels["replicates"]
-        exact(set(draws) - {"amounts", "imputed_terms"}, STAGES, f"{run} {year} replicate stages")
-        for stage in STAGES:
+        exact(set(draws) - {"amounts", "imputed_terms"}, REPLICATE_STAGES, f"{run} {year} replicate stages")
+        for stage in REPLICATE_STAGES:
             exact(levels[stage], TENURES, f"{run} {year} uncertainty {stage} tenures")
             exact(draws[stage], TENURES, f"{run} {year} replicate {stage} tenures")
 
@@ -201,11 +205,11 @@ def check_run(run: str, components: dict, uncertainty: dict) -> None:
     periods = [f"{y-1}-{y}" for y in TARGETS] + ["2022-2025"]
     exact(uncertainty["growth"], periods, f"{run} growth years")
     for period, growth in uncertainty["growth"].items():
-        fields = ["bls_growth", "stage_change_points", *STAGES]
+        fields = ["bls_growth", "stage_change_points", *REPLICATE_STAGES]
         if period == "2022-2025":
             fields.append("growth_without_imputed_terms")
         exact(growth, fields, f"{run} {period} growth stages")
-        for stage in ("bls_growth", "stage_change_points", *STAGES):
+        for stage in ("bls_growth", "stage_change_points", *REPLICATE_STAGES):
             exact(growth[stage], TENURES, f"{run} {period} {stage} tenures")
 
 
@@ -237,15 +241,32 @@ def implicate_growth(years: dict, year: int, tenure: str) -> tuple[float, float]
 def growth_cell(years: dict, growth: dict, run: str, stage: str, year: int, tenure: str) -> dict:
     label = f"{run} {stage} {year} {tenure}"
     error = gap_error(years, year, stage, tenure)
-    record = growth[stage][tenure]
-    estimate = number(record["estimate"], f"{label} growth")
     bls = number(growth["bls_growth"][tenure], f"{label} BLS growth")
     factor = 1 + bls / 100
-    se = number(record["standard_error"], f"{label} growth standard error")
-    if factor <= 0 or se < 0:
-        raise ValueError(f"Invalid BLS growth or standard error for {label}")
+    if factor <= 0:
+        raise ValueError(f"Invalid BLS growth for {label}")
+    if stage == BASELINE:
+        # Only the component receipt has this stage. Check the gap-based
+        # error against threshold growth, leaving sampling measures null.
+        old, new = (
+            number(years[str(y)][stage]["thresholds"][tenure], f"{label} threshold {y}")
+            for y in (year - 1, year)
+        )
+        if min(old, new) <= 0:
+            raise ValueError(f"Nonpositive threshold for {label}")
+        estimate = 100 * (new / old - 1)
+        se = None
+    else:
+        record = growth[stage][tenure]
+        estimate = number(record["estimate"], f"{label} growth")
+        se = number(record["standard_error"], f"{label} growth standard error")
+        if se < 0:
+            raise ValueError(f"Invalid standard error for {label}")
     from_growth = (estimate - bls) / factor
-    close(error, from_growth, f"{label} growth error", MAX_DIFFERENCE_POINTS)
+    if stage == BASELINE:
+        close(error, from_growth, f"{label} growth error")
+    else:
+        close(error, from_growth, f"{label} growth error", MAX_DIFFERENCE_POINTS)
 
     # The gaps use a ratio of mean thresholds, while the replicate estimate
     # averages five paired growth ratios. Within the 0.01 point cap, allow
@@ -265,8 +286,8 @@ def growth_cell(years: dict, growth: dict, run: str, stage: str, year: int, tenu
         "bls_growth_percent": bls,
         "error_from_growth_percent": from_growth,
         "growth_standard_error_points": se,
-        "error_standard_error_percent": se / factor,
-        "within_one_standard_error": abs(error) <= se / factor,
+        "error_standard_error_percent": None if se is None else se / factor,
+        "within_one_standard_error": None if se is None else abs(error) <= se / factor,
     }
 
 
@@ -295,8 +316,12 @@ def growth_scores(components: dict, uncertainty: dict, reference: dict) -> dict:
             standard_errors = [cell["growth_standard_error_points"] for cell in entries]
             stages[stage] = {
                 **summarize(cells),
-                "growth_standard_error_range_points": [min(standard_errors), max(standard_errors)],
-                "within_one_standard_error": sum(c["within_one_standard_error"] for c in entries),
+                "growth_standard_error_range_points": (
+                    None if stage == BASELINE else [min(standard_errors), max(standard_errors)]
+                ),
+                "within_one_standard_error": (
+                    None if stage == BASELINE else sum(c["within_one_standard_error"] for c in entries)
+                ),
                 "max_difference_points": max(
                     abs(c["error_percent"] - c["error_from_growth_percent"]) for c in entries
                 ),
@@ -348,10 +373,12 @@ def growth_table(runs: dict, feasible: bool) -> str:
         if run["feasible"] != feasible:
             continue
         for stage, score in run["stages"].items():
-            low, high = score["growth_standard_error_range_points"]
+            se_range = score["growth_standard_error_range_points"]
+            within = score["within_one_standard_error"]
             rows.append([
                 run["label"], STAGES[stage], *error_columns(score),
-                f"{low:.2f}–{high:.2f}", str(score["within_one_standard_error"]),
+                "—" if se_range is None else f"{se_range[0]:.2f}–{se_range[1]:.2f}",
+                "—" if within is None else str(within),
             ])
     header = "Run (composite prices)" if feasible else "Run (BLS FCSUti index)"
     return table([

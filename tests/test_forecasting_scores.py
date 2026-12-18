@@ -32,7 +32,7 @@ def read(path):
 
 def generate(root, output):
     return subprocess.run(
-        [sys.executable, "-B", str(SCRIPT), "--output-root", str(output)],
+        [sys.executable, "-IB", str(SCRIPT), "--output-root", str(output)],
         cwd=root, capture_output=True, text=True, check=False,
     )
 
@@ -74,7 +74,7 @@ class ForecastingScoreTests(unittest.TestCase):
         for run, result in scores["runs"].items():
             levels = components[run]["years"]
             self.assertIs(result["feasible"], components[run]["deflator"] == "package")
-            self.assertEqual(set(result["stages"]), {"without_in_kind", "with_in_kind"})
+            self.assertEqual(set(result["stages"]), {"without_home_internet", "without_in_kind", "with_in_kind"})
             for stage, score in result["stages"].items():
                 errors, ses, differences = [], [], []
                 within = 0
@@ -86,20 +86,47 @@ class ForecastingScoreTests(unittest.TestCase):
                         cell = score["cells"][str(year)][tenure]
                         error = cell["error_percent"]
                         self.assertAlmostEqual(error, (new - old) / (1 + old / 100), places=10)
-                        estimate = growth[stage][tenure]["estimate"]
+                        if stage == "without_home_internet":
+                            old_level = levels[str(year-1)][stage]["thresholds"][tenure]
+                            new_level = levels[str(year)][stage]["thresholds"][tenure]
+                            estimate = 100 * (new_level - old_level) / old_level
+                            self.assertAlmostEqual(cell["growth_percent"], estimate, places=10)
+                            self.assertIsNone(cell["growth_standard_error_points"])
+                            self.assertIsNone(cell["error_standard_error_percent"])
+                            self.assertIsNone(cell["within_one_standard_error"])
+                        else:
+                            estimate = growth[stage][tenure]["estimate"]
+                            se = growth[stage][tenure]["standard_error"]
+                            self.assertEqual(cell["growth_standard_error_points"], se)
+                            ses.append(se)
+                            within += abs(error * (1 + bls / 100)) <= se
                         other = 100 * ((100 + estimate) / (100 + bls) - 1)
                         self.assertAlmostEqual(cell["error_from_growth_percent"], other, places=10)
                         differences.append(abs(error - other))
                         errors.append(error)
-                        se = growth[stage][tenure]["standard_error"]
-                        self.assertEqual(cell["growth_standard_error_points"], se)
-                        ses.append(se)
-                        within += abs(error * (1 + bls / 100)) <= se
                 self.assertLessEqual(max(differences), 0.01)
                 self.assertAlmostEqual(score["max_difference_points"], max(differences), places=10)
-                self.assertEqual(score["growth_standard_error_range_points"], [min(ses), max(ses)])
-                self.assertEqual(score["within_one_standard_error"], within)
+                if stage == "without_home_internet":
+                    self.assertIsNone(score["growth_standard_error_range_points"])
+                    self.assertIsNone(score["within_one_standard_error"])
+                else:
+                    self.assertEqual(score["growth_standard_error_range_points"], [min(ses), max(ses)])
+                    self.assertEqual(score["within_one_standard_error"], within)
                 self.assertEqual(len(errors), 18)
+
+    def test_means_excluding_2025(self):
+        scores = read(SCORES)
+        results = list(scores["rules"].values())
+        for run in scores["runs"].values():
+            results.extend(run["stages"].values())
+        self.assertEqual(len(results), 4 + 6 * 3)
+        for score in results:
+            errors = [
+                abs(cell["error_percent"]) for year, row in score["cells"].items()
+                if year != "2025" for cell in row.values()
+            ]
+            self.assertEqual(len(errors), 15)
+            self.assertAlmostEqual(score["mean_absolute_error_2020_2024_percent"], mean(errors), places=12)
 
     def table_rows(self, path):
         table = (REPO / path).read_text()
@@ -136,6 +163,10 @@ class ForecastingScoreTests(unittest.TestCase):
             for run in scores["runs"].values():
                 if run["feasible"] != feasible:
                     continue
+                baseline = run["stages"]["without_home_internet"]
+                rows.append([
+                    run["label"], "Without home internet or benefits", *self.error_columns(baseline), "—", "—",
+                ])
                 for stage, label in (("without_in_kind", "without"), ("with_in_kind", "with")):
                     score = run["stages"][stage]
                     low, high = score["growth_standard_error_range_points"]
@@ -143,7 +174,7 @@ class ForecastingScoreTests(unittest.TestCase):
                         run["label"], f"Home internet {label} benefits", *self.error_columns(score),
                         f"{low:.2f}–{high:.2f}", str(score["within_one_standard_error"]),
                     ])
-            self.assertEqual(len(rows), 6)
+            self.assertEqual(len(rows), 9)
             self.assertEqual(self.table_rows(path), rows)
 
 
@@ -241,6 +272,12 @@ class ScoreMutationTests(unittest.TestCase):
         year = doc["runs"]["package"]["years"]["2019"]
         year["without_home_internet"]["gap_percent"]["renter"] += 0.001
         self.reject({COMPONENTS: doc}, "package without_home_internet vs replication_ratio 2020 renter")
+
+    def test_baseline_growth_disagrees_with_gap(self):
+        doc = read(COMPONENTS)
+        year = doc["runs"]["fcsuti_item_level"]["years"]["2025"]
+        year["without_home_internet"]["thresholds"]["renter"] += 1
+        self.reject({COMPONENTS: doc}, "fcsuti_item_level without_home_internet 2025 renter growth error")
 
     def test_growth_disagreement(self):
         for stage in ("without_in_kind", "with_in_kind"):

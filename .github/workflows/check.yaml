@@ -21,5 +21,12 @@ jobs:
           python-version: "3.12"
       - name: Paper drift check
         run: python scripts/check_paper.py
+      - name: Forecasting manuscript check
+        run: |
+          if grep -Eiq '\[NEEDS[[:space:]]+CITATION|\b(PENDING|TODO)\b' forecasting/index.qmd; then
+            echo "::notice::Skipping the forecasting manuscript check while drafting markers remain."
+          else
+            python -IB forecasting/scripts/check_manuscript.py
+          fi
       - name: Guard mutation tests
         run: python -m unittest discover -s tests -v

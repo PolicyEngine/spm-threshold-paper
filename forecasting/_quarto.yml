@@ -1,0 +1,18 @@
+project:
+  type: default
+  output-dir: _output
+  pre-render: python3 -IB scripts/check_manuscript.py
+  render:
+    - index.qmd
+
+execute:
+  freeze: auto
+
+format:
+  html: default
+  pdf:
+    latex-auto-install: false
+    include-in-header:
+      - text: |
+          \usepackage{fancyvrb}
+          \AddToHook{env/longtable/begin}{\footnotesize\setlength{\tabcolsep}{3pt}}

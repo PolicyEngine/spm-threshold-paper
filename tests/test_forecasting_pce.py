@@ -12,9 +12,10 @@ import unittest
 from pathlib import Path
 from statistics import mean
 
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
 from forecasting.scripts.build_pce_rule import percent
 
-REPO = Path(__file__).resolve().parents[1]
 SCRIPT = Path("forecasting/scripts/build_pce_rule.py")
 PCE = Path("forecasting/data/pce")
 CPI = Path("data/bls_cpi_series.json")
@@ -44,7 +45,7 @@ def read(path):
 
 def generate(root, output):
     return subprocess.run(
-        [sys.executable, "-B", str(SCRIPT), "--output-root", str(output)],
+        [sys.executable, "-IB", str(SCRIPT), "--output-root", str(output)],
         cwd=root, capture_output=True, text=True, check=False,
     )
 
