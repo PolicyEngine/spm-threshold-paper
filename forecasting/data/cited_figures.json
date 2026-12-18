@@ -118,7 +118,7 @@
       "citations": [
         "corinth2023"
       ],
-      "locator": "pp. 10–11",
+      "locator": "pp. 10–12",
       "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
       "quote": "over the period 2002-2021 … The mean percentage point difference is 0.1",
       "checked": "2026-12-18"
@@ -132,6 +132,28 @@
       "locator": "p. 12, Figure 1 note",
       "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
       "quote": "taking the same 2007 SPM threshold and increasing it each year",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "Five projection rules",
+      "phrase": "those for 2022 to May 11, 2023",
+      "citations": [
+        "p60-283"
+      ],
+      "locator": "p. 34, Table B-1 source note",
+      "url": "https://www2.census.gov/library/publications/2024/demo/p60-283.pdf",
+      "quote": "The thresholds for 2022 were finalized as of May 11, 2023.",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "Five projection rules",
+      "phrase": "those for 2025 to July 15, 2026",
+      "citations": [
+        "p60-290"
+      ],
+      "locator": "p. 14, appendix table source note",
+      "url": "https://www2.census.gov/library/publications/2026/demo/p60-290.pdf",
+      "quote": "The 2025 thresholds were finalized on July 15, 2026.",
       "checked": "2026-12-18"
     },
     {
@@ -150,9 +172,9 @@
         "blsce2025shutdown",
         "blscepumd2025"
       ],
-      "locator": "PUMD 2025 shutdown impact page; CE shutdown impact page, question 1",
+      "locator": "CE shutdown impact page, first section; PUMD 2025 shutdown impact page",
       "url": "https://www.bls.gov/cex/ce-pumd-2025-shutdown-impact.htm",
-      "quote": "CUs from the fourth quarter of 2025 represent one third of the number of CUs in the country",
+      "quote": "Census could not collect Consumer Expenditure Surveys (CE) data in October and November 2025 … CUs from the fourth quarter of 2025 represent one third of the number of CUs in the country",
       "checked": "2026-12-18"
     }
   ]

@@ -372,7 +372,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
         f"we build the thresholds {word(len(feasible))} ways",
         f"Each run comes in {stage_count} stages",
-        f"home internet and the {n_benefits} imputed benefits",
+        f"home internet and up to {n_benefits} imputed benefits",
         f"we weight the same {word(len(components))} CPI components",
         f"window ends with the {q_end} quarter of the target year",
         f"public Interview files hold the {q_end} quarter of the following year",
@@ -383,9 +383,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"December {last} CPI on {full_date(dates[last]['december_cpi']['date'])}",
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
-        f"rules or replication growth about {approximate(min(lags))} to "
-        f"{approximate(max(lags))} months before BLS issued it",
-        f"With PCE as of {vintage}",
+        f"inputs about {approximate(min(lags))} to {approximate(max(lags))} months before the date BLS's pages give",
+        f"We take PCE as of {vintage}",
+        f"came out {word(round((date.fromisoformat(dates[last]['thresholds']['date']) - date.fromisoformat(revision)).days / 7))} "
+        f"weeks before the {last} thresholds",
         f"CE and CPI files as we retrieved them in {ce_year}",
         f"later, through the {ordinal(int(original['ce_window'][-1]))} quarter after the target year",
         f"For {same_day[0]} and the original {same_day[1]} thresholds, BLS released those files on the same days",

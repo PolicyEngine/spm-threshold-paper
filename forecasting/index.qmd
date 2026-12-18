@@ -73,8 +73,9 @@ published the 2025 thresholds on August 24, 2026 [@bls2025thresholds].
 Anyone who estimates SPM poverty for a year before BLS publishes that
 year's thresholds, or who projects the effect of a policy that starts
 later, needs an estimate of them. The analysts we found start from
-thresholds BLS has already published, and most move them with a price
-index, a past trend or not at all.
+thresholds already released: BLS's own, or averages of those the
+Current Population Survey assigns to families. Most move them with a
+price index, a past trend or not at all.
 
 For example, the Urban Institute adjusted the 2019 thresholds for
 projected inflation in its projections of 2021 poverty [@wheaton2021],
@@ -311,7 +312,7 @@ therefore those a forecaster had then, as in real-time forecast
 evaluations [@croushore2001; @alfred2026]. We take its CPI from files
 we retrieved in 2026. Corinth set the 0.1-point increment to the mean
 gap between FCSUti and CPI-U growth over 2002–2021
-[-@corinth2023, pp. 10–11], so for our earlier target years the
+[-@corinth2023, pp. 10–12], so for our earlier target years the
 increment reflects later data. Without the increment, the rule's mean absolute errors
 round to the same 0.74 and 1.20 percent.
 
@@ -333,7 +334,7 @@ summaries adjusted toward BLS's published definitions, and from
 item-level spending records [@ghenis2026replicating]. That paper lists
 where each run departs from BLS's definitions. Each run comes in three
 stages: without home internet or benefits, with home internet, and with
-home internet and the five imputed benefits. For the stage with
+home internet and up to five imputed benefits. For the stage with
 benefits, we impute school lunches, WIC, LIHEAP and broadband with
 participation models fitted to the Current Population Survey Annual
 Social and Economic Supplement (CPS ASEC), and rental assistance with a
@@ -363,13 +364,14 @@ in the year than the 2023 files, and December 2025 CPI on January 13,
 2026 [@blsnewsreleases]. BLS released the 2025 files, which complete
 the 2026 window, on October 29, 2026 [@blscerelease2025].
 
-A forecaster could therefore project each threshold with the price
-rules or replication growth about three to eight months before BLS
-issued it (@tbl-timing). With PCE as of February 15, a
+The price rules and replication growth therefore had their CPI and CE
+inputs about three to eight months before the date BLS's pages give
+for each threshold (@tbl-timing). We take PCE as of February 15, so a
 forecaster could apply the aggregate-consumption rule about a month
-later. These intervals show when each series became available. We
-use the CE and CPI files as we retrieved them in 2026, not the versions
-available at each date.
+after December CPI. Each rule also starts from the prior year's
+threshold. We score every rule from the corrected series, which came
+out five weeks before the 2025 thresholds. We use the CE and CPI files
+as we retrieved them in 2026, not the versions available at each date.
 
 Under BLS's earlier method, the window ran a year later, through the
 first quarter after the target year, so a replication needed the target
@@ -385,7 +387,10 @@ complete its window, and of BLS's thresholds, with the days from
 December CPI to the thresholds. BLS's threshold pages say it released
 the 2021 thresholds, published those for 2020 and 2022, and finalized
 those for 2023 through 2025. They give no day for 2020, so the table
-gives no interval for that year. [Appendix A](#reproducibility) points
+gives no interval for that year. Census's reports date some final
+thresholds earlier: those for 2022 to May 11, 2023 [@p60-283, p. 34],
+and those for 2025 to July 15, 2026 [@p60-290, p. 14]. Each interval
+runs to the date on BLS's page. [Appendix A](#reproducibility) points
 to the bls.gov page for each date.
 :::
 
@@ -680,7 +685,8 @@ shelter mean; we have not separated those effects.
 Projected thresholds for the reference unit of two adults and two
 children, in nominal dollars, under each scenario, from CE files
 available on September 9, 2026. The CE trend assumes real growth of
-0.91 percent a year in band spending, and the other scenario none. The
+0.91 percent a year in the spending of projected CE records, and the
+other scenario none. The
 2025 values are BLS's published thresholds.
 :::
 
@@ -751,16 +757,17 @@ byte with the committed tables and data files. It then ties each number
 in the prose and captions, outside equations and tables, to a value
 those files hold, or to a cited source recorded in
 `forecasting/data/cited_figures.json`, in the section that states it,
-and fails on any number it cannot tie. It reproduces the registered
-forecast's scores from the forecast's recorded growth ratios and does
-not rerun the CE estimates behind them. Quarto runs the guard before it
+and fails on any number it cannot tie. It scores the registered
+forecast's recorded dollar values, rebuilds the replication and price
+rules from the forecast's recorded growth ratios, and does not rerun
+the CE estimates behind them. Quarto runs the guard before it
 renders the paper. The repository's continuous integration runs it on
 every pull request once the manuscript holds no drafting markers.
 
 | Tables | Script | Inputs |
 |---|---|---|
 | @tbl-cumulative, @tbl-pce | `build_pce_rule.py` | PCE and population vintages from ALFRED and CPI from FRED, in `forecasting/data/pce/`, checked against `SHA256SUMS`; BLS's CPI in `data/bls_cpi_series.json`; BLS's thresholds in `data/threshold_series.json` and `data/current/ce_replication_2019_2025.json` |
-| @tbl-inkind-accounting | `build_inkind_tables.py` | BLS's published shares in the in-kind component receipt under `forecasting/data/inkind/` |
+| @tbl-inkind-accounting | `build_inkind_tables.py` | BLS's published thresholds and shares and the CPI-U ratio in the in-kind component receipt, and BLS's FCSUti index and the price factor in the in-kind replication receipt, both under `forecasting/data/inkind/` |
 | @tbl-timing | `build_release_timing.py` | `forecasting/data/release_dates.json`, which gives the bls.gov page for each date |
 | @tbl-composite, @tbl-evaluation, @tbl-evaluation-levels | `evaluate_nowcast_2025.py` | The registered forecast in `data/nowcast_2025.json` and the original at tag `v1.0-original-nowcast`; BLS's 2025 thresholds in `data/bls_2025_thresholds.json`; `data/bls_cpi_series.json`; `data/threshold_series.json` |
 | @tbl-rule-scores, @tbl-growth-runs, @tbl-growth-after | `build_rule_scores.py` | The CE replication receipt under `data/current/`, and the in-kind component and replicate-uncertainty receipts under `data/inkind/` |
