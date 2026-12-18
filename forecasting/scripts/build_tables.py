@@ -157,10 +157,10 @@ replicated_82 = {
 
 RULES = ("cpi_u", "fcsuti_cpi", "replication_ratio", "blend")
 RULE_LABELS = {
-    "cpi_u": "All-Items CPI-U aging",
-    "fcsuti_cpi": "FCSUti-composite CPI aging",
-    "replication_ratio": "CE replication growth ratio",
-    "blend": "50/50 blend (FCSUti CPI + replication)",
+    "cpi_u": "CPI-U",
+    "fcsuti_cpi": "Composite prices (fixed 2019 base)",
+    "replication_ratio": "Replication growth",
+    "blend": "Equal blend",
 }
 errors_by_rule: dict[str, list[float]] = {r: [] for r in RULES}
 year_rows = []
@@ -203,7 +203,7 @@ write("backtest.md", lines)
 
 # Table 5: the pre-registered 2025 nowcast.
 lines = [
-    "| Tenure | Replication ratio | FCSUti CPI ratio | Blend " "| Nowcast 2025 |",
+    "| Tenure | Replication growth | Composite prices | Equal blend | Registered 2025 forecast |",
     "|---|---:|---:|---:|---:|",
 ]
 for t in TENURES:

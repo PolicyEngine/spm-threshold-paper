@@ -1,0 +1,200 @@
+{
+  "inputs": {
+    "data/inkind/SHA256SUMS": {
+      "sha256": "c2a3b9e9ee94c10a773b846ae3fde5dd73de0c483cac3b8cdcc335b3466d9487"
+    },
+    "data/inkind/ce_inkind_bls_components_2019_2025.json": {
+      "sha256": "e9bd3d30a93612c098dfea926dbf4f0a844378b940c780e2a7f4b072b2e9ec08"
+    },
+    "data/inkind/ce_inkind_replication_2019_2025.json": {
+      "sha256": "ea463f56f96ae5425d31ef5e58ed58d20be8759a5a07f91e811b6fa233c1c7d3"
+    }
+  },
+  "accounting": {
+    "anchor_share": 0.82,
+    "other_multiplier": 0.2,
+    "shared_benefits": [
+      "nslp",
+      "wic",
+      "broadband"
+    ],
+    "tenure_benefits": [
+      "liheap",
+      "rental_assistance"
+    ],
+    "rental_assistance_term": "0.82 × (renter band mean + 0.2 × pooled band mean)",
+    "definition": "data/inkind/ce_inkind_bls_components_2019_2025.json#/accountings/other_spread",
+    "combined_terms_check": "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/growth_2022_2025/by_tenure/renter/other_spread/imputed_term_dollars"
+  },
+  "renter_growth_2024_2025": {
+    "published_percent": 6.325008979367741,
+    "without_benefits_percent": 5.708066410292778,
+    "without_rental_assistance_percent": 5.75887754866069,
+    "benefits_points": 0.616942569074963,
+    "rental_assistance_points": 0.5661314307070509
+  },
+  "rental_assistance_per_renter": {
+    "bls": {
+      "2024": 940.2158093833841,
+      "2025": 1242.8632160031184
+    },
+    "package": {
+      "2024": 1276.7468349226347,
+      "2025": 1447.951153497822
+    },
+    "package_item_level": {
+      "2024": 1241.0942704088368,
+      "2025": 1252.086442662948
+    }
+  },
+  "growth_2022_2025": {
+    "cpi_u_percent": 10.007688233585622,
+    "fcsuti_percent": 14.192313080838726,
+    "thresholds_percent": {
+      "owner_with_mortgage": 21.614302298034225,
+      "owner_without_mortgage": 20.63292795641822,
+      "renter": 22.145514846673642
+    },
+    "whole_threshold_captured_percent": {
+      "owner_with_mortgage": 36.05379505182938,
+      "owner_without_mortgage": 39.38381586121539,
+      "renter": 34.475899027432895
+    },
+    "whole_threshold_left_percent": {
+      "owner_with_mortgage": 63.94620494817062,
+      "owner_without_mortgage": 60.61618413878461,
+      "renter": 65.52410097256711
+    }
+  },
+  "sources": {
+    "renter_growth_2024_2025": {
+      "published_percent": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter"
+      ],
+      "without_benefits_percent": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band"
+      ],
+      "without_rental_assistance_percent": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band/by_tenure/renter/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band/pooled/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band/by_tenure/renter/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band/pooled/rental_assistance"
+      ],
+      "benefits_points": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band"
+      ],
+      "rental_assistance_points": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band/by_tenure/renter/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band/pooled/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band/by_tenure/renter/rental_assistance",
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band/pooled/rental_assistance"
+      ]
+    },
+    "rental_assistance_per_renter": {
+      "bls": {
+        "2024": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2024/band/by_tenure/renter/rental_assistance"
+        ],
+        "2025": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/band/by_tenure/renter/rental_assistance"
+        ]
+      },
+      "package": {
+        "2024": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/runs/package/years/2024/with_in_kind/rental_assistance_per_renter_by_implicate"
+        ],
+        "2025": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/runs/package/years/2025/with_in_kind/rental_assistance_per_renter_by_implicate"
+        ]
+      },
+      "package_item_level": {
+        "2024": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/runs/package_item_level/years/2024/with_in_kind/rental_assistance_per_renter_by_implicate"
+        ],
+        "2025": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/runs/package_item_level/years/2025/with_in_kind/rental_assistance_per_renter_by_implicate"
+        ]
+      }
+    },
+    "growth_2022_2025": {
+      "cpi_u_percent": [
+        "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025"
+      ],
+      "fcsuti_percent": [
+        "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+        "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025"
+      ],
+      "thresholds_percent": {
+        "owner_with_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_with_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_with_mortgage"
+        ],
+        "owner_without_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_without_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_without_mortgage"
+        ],
+        "renter": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/renter",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter"
+        ]
+      },
+      "whole_threshold_captured_percent": {
+        "owner_with_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_with_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_with_mortgage"
+        ],
+        "owner_without_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_without_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_without_mortgage"
+        ],
+        "renter": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/renter",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter"
+        ]
+      },
+      "whole_threshold_left_percent": {
+        "owner_with_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_with_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_with_mortgage"
+        ],
+        "owner_without_mortgage": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/owner_without_mortgage",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/owner_without_mortgage"
+        ],
+        "renter": [
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/inputs/cpi/cpi_u_ratio_2022_2025",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2022",
+          "data/inkind/ce_inkind_replication_2019_2025.json#/bls_fcsuti_index/levels_2013_100/2025",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2022/published_thresholds/renter",
+          "data/inkind/ce_inkind_bls_components_2019_2025.json#/bls/years/2025/published_thresholds/renter"
+        ]
+      }
+    }
+  }
+}

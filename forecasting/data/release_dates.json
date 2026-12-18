@@ -1,0 +1,22 @@
+{
+  "description": "Release dates of each target year's SPM thresholds and of the inputs a projection rule needs, checked on bls.gov on 2026-12-17. 'verb' quotes how BLS's own threshold page describes the date.",
+  "retrieved": "2026-12-17",
+  "notes": [
+    "BLS publishes the CE public-use files with each year's CE data release (https://www.bls.gov/cpi/additional-resources/handling-missing-2025-CE-data.htm).",
+    "Under the method BLS has used since its revised 2019 thresholds, the year-T window runs from (T-5)Q2 through TQ1 and ends with the CE files for year T-1. Each year's Interview files hold the first quarter of the following year (https://www.bls.gov/cex/pumd-getting-started-guide.htm, section 2.2).",
+    "Under the earlier method, the 2018 and original 2019 windows end with the CE files for year T."
+  ],
+  "current_method": [
+    {"target_year": 2020, "thresholds": {"date": "2021-09", "verb": "published in September 2021", "url": "https://blsmon1.bls.gov/pir/spm/spm_thresholds_2024.htm"}, "ce_files_year": 2019, "ce_release": {"date": "2020-09-09", "url": "https://www.bls.gov/news.release/archives/cesan_09092020.htm"}, "december_cpi": {"date": "2021-01-13", "url": "https://www.bls.gov/news.release/archives/cpi_01132021.htm"}},
+    {"target_year": 2021, "thresholds": {"date": "2022-06-01", "verb": "released", "url": "https://blsmon1.bls.gov/pir/spm/spm_thresholds_2021.htm"}, "ce_files_year": 2020, "ce_release": {"date": "2021-09-09", "url": "https://www.bls.gov/news.release/archives/cesan_09092021.htm"}, "december_cpi": {"date": "2022-01-12", "url": "https://www.bls.gov/news.release/archives/cpi_01122022.htm"}},
+    {"target_year": 2022, "thresholds": {"date": "2023-09-07", "verb": "published", "url": "https://blsmon1.bls.gov/pir/spm/spm_thresholds_2022.htm"}, "ce_files_year": 2021, "ce_release": {"date": "2022-09-08", "url": "https://www.bls.gov/news.release/archives/cesan_09082022.htm"}, "december_cpi": {"date": "2023-01-12", "url": "https://www.bls.gov/news.release/archives/cpi_01122023.htm"}},
+    {"target_year": 2023, "thresholds": {"date": "2024-05-13", "verb": "finalized", "url": "https://blsmon1.bls.gov/pir/spm/spm_thresholds_2023.htm"}, "ce_files_year": 2022, "ce_release": {"date": "2023-09-08", "url": "https://www.bls.gov/news.release/archives/cesan_09082023.htm"}, "december_cpi": {"date": "2024-01-11", "url": "https://www.bls.gov/news.release/archives/cpi_01112024.htm"}},
+    {"target_year": 2024, "thresholds": {"date": "2025-04-23", "verb": "finalized", "url": "https://blsmon1.bls.gov/pir/spm/spm_thresholds_2024.htm"}, "ce_files_year": 2023, "ce_release": {"date": "2024-09-25", "url": "https://www.bls.gov/news.release/archives/cesan_09252024.htm"}, "december_cpi": {"date": "2025-01-15", "url": "https://www.bls.gov/news.release/archives/cpi_01152025.htm"}},
+    {"target_year": 2025, "thresholds": {"date": "2026-08-24", "verb": "finalized", "url": "https://www.bls.gov/pir/spm/spm_thresholds_2025.htm"}, "ce_files_year": 2024, "ce_release": {"date": "2025-12-19", "url": "https://www.bls.gov/news.release/archives/cesan_12192025.htm"}, "december_cpi": {"date": "2026-01-13", "url": "https://www.bls.gov/news.release/archives/cpi_01132026.htm"}},
+    {"target_year": 2026, "thresholds": null, "ce_files_year": 2025, "ce_release": {"date": "2026-10-29", "url": "https://www.bls.gov/cex/notices/2026/annual-data-release-2025.htm"}, "december_cpi": null}
+  ],
+  "earlier_method": [
+    {"target_year": 2018, "thresholds": {"date": "2019-09-10", "verb": "released", "url": "https://www.bls.gov/pir/spm/spm_thresholds_2018.htm"}, "ce_files_year": 2018, "ce_release": {"date": "2019-09-10", "url": "https://www.bls.gov/news.release/archives/cesan_09102019.htm"}},
+    {"target_year": 2019, "thresholds": {"date": "2020-09-09", "verb": "released", "url": "https://www.bls.gov/pir/spm/spm_thresholds_2019.htm"}, "ce_files_year": 2019, "ce_release": {"date": "2020-09-09", "url": "https://www.bls.gov/news.release/archives/cesan_09092020.htm"}}
+  ]
+}

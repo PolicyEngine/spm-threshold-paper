@@ -5,7 +5,6 @@ or to the seed's scripts could break these tables without a failure.
 """
 
 import hashlib
-import os
 import shutil
 import subprocess
 import sys
@@ -15,7 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SEED = REPO / "forecasting"
-# The seed's copies of these tables at db25f11, as forecasting/README.md
+# The seed's copies of these tables at db25f11, as forecasting/SEED.md
 # records them.
 TABLE_SHA256 = {
     "inkind_accounting.md": "3d6d1b6d71184310204f9271a97b650c6f47918c3a2c15047a2af26a0c4c383a",
@@ -39,13 +38,17 @@ class ForecastingSeedTests(unittest.TestCase):
             for path in (REPO / "data").iterdir():
                 if path.name != "inkind":
                     (root / "data" / path.name).symlink_to(path)
+            # Only expose the copied scripts for the generator's sibling import.
             result = subprocess.run(
-                [sys.executable, "-B", "forecasting/scripts/build_inkind_tables.py", "--output-root", str(output)],
+                [sys.executable, "-IB", "-c",
+                 "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); "
+                 "runpy.run_path(sys.argv.pop(1),run_name='__main__')",
+                 str(root / "forecasting/scripts"), "forecasting/scripts/build_inkind_tables.py",
+                 "--output-root", str(output)],
                 cwd=root,
                 capture_output=True,
                 text=True,
                 check=False,
-                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             for name, digest in TABLE_SHA256.items():
