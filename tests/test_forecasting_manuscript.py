@@ -229,7 +229,8 @@ class GeneratedArtifactTests(unittest.TestCase):
                     "data/threshold_series.json", "data/nowcast_2025.json", "data/bls_2025_thresholds.json",
                     "data/COMMITMENT-MANIFEST.txt", "data/census_wp2026_17_rates.json", "data/bls_cpi_series.json",
                     "data/inkind/ce_replicate_uncertainty_2019_2025.json", "forecasting/data/release_dates.json",
-                    "data/spm_thresholds_current_2026-09-04.xlsx"):
+                    "data/spm_thresholds_current_2026-09-04.xlsx",
+                    "data/inkind/ce_inkind_bls_components_2019_2025.json"):
             path = cls.root / key
             path.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(REPO / key, path)
@@ -383,6 +384,18 @@ class GeneratedArtifactTests(unittest.TestCase):
             changed["scenarios"]["zero_real"]["years"]["2030"]["ce_window"]["observed_quarters"] = 0
             path.write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError, "different CE windows"):
+                guard.claims(self.root)
+        finally:
+            path.write_text(original)
+
+    def test_item_level_sample_matches_the_text(self):
+        path = self.root / "data/inkind/ce_inkind_bls_components_2019_2025.json"
+        original = path.read_text()
+        try:
+            changed = json.loads(original)
+            changed["runs"]["package_item_level"]["sample_policy"]["tenure5"] = "exclude"
+            path.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "item-level runs no longer use the sample"):
                 guard.claims(self.root)
         finally:
             path.write_text(original)

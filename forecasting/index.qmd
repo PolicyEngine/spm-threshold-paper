@@ -347,7 +347,14 @@ benefits, we impute school lunches, WIC, LIHEAP and broadband with
 participation models fitted to the Current Population Survey Annual
 Social and Economic Supplement (CPS ASEC), and rental assistance with a
 model of CE renters' rents. Our main run is the summary run without home
-internet or benefits.
+internet or benefits. The replication paper's main run is instead the
+item-level run with home internet and benefits, and it calls the
+adjusted run its published-definitions run [@ghenis2026replicating].
+The item-level run also uses a different sample. It counts adults and
+children from the CE's member file and groups rent-free units with
+owners without mortgages. The other two runs take those counts from the
+CE's family-level file and leave rent-free units out. Before 2024Q2, the
+item-level run takes food at home from the CE's summary.
 
 To bring earlier quarters to threshold-year dollars, we weight the same
 five CPI components by the spending of the CE units with children in
@@ -635,7 +642,8 @@ by 0.96 percent, and its blend by 1.33 percent. The later release
 leaves out units that the registered replication counted as renters: units that occupy their homes without paying cash rent, and
 units in student housing. It also leaves out units made up only of
 children, which the registered replication kept. If we count rent-free
-and student-housing units as renters again in the later release, replication growth
+and student-housing units as renters again in the later release, while
+still leaving out units made up only of children, replication growth
 misses 2025 by 0.73 percent and the blend by 1.18 percent, against
 0.75 and 1.17 percent for the registered replication and forecast. We
 keep the registered
@@ -734,10 +742,10 @@ each area equally, by mean absolute percentage error (MAPE). For the
 349 modeled areas in the 2035 window, the support rows give three
 counts of the 2024 donor records behind each area: distinct donors,
 the donors our allocation expects, and a donor-collapsed Kish count,
-which reflects unequal weights and is not an effective sample size. We
-call an area's support thin when the smallest of the three falls below
-30. Local topcoding warnings flag areas whose own median may depend on
-topcoded rents. Index warnings also flag the local or national medians
+which reflects unequal weights but is not a survey-design effective
+sample size. We call an area's support thin when the smallest of the
+three falls below 30. Local topcoding warnings flag areas whose own
+median may depend on topcoded rents or utility charges. Index warnings also flag the local or national medians
 in the ratios behind each index.
 :::
 
@@ -797,8 +805,8 @@ computes from those files, or that `forecasting/data/cited_figures.json`
 records from a cited source, in the section that states it. The guard
 fails on any it cannot tie. It does not read other expressions of
 quantity, such as "once" or "a dozen". For a cited figure, it checks
-the recorded phrase and the citation key in its paragraph, not the
-cited work. The evaluation script, `evaluate_nowcast_2025.py`, scores
+the recorded phrase and any citation keys recorded with it in its
+paragraph, not the cited work. The evaluation script, `evaluate_nowcast_2025.py`, scores
 the registered forecast's recorded dollar values. It rebuilds
 the rules for replication growth and composite prices from the
 forecast's recorded growth ratios, and the CPI-U rule from annual CPI-U

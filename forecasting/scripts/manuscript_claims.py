@@ -249,7 +249,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"against {mae('cpi_u', earlier)} percent for CPI-U",
         f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
         f"{all_mae} percent across the runs we score",
-        f"blend of our main run's growth with composite prices misses by {blend[MAE]:.2f} percent",
+        f"An equal blend of our main run's growth with composite prices misses by {blend[MAE]:.2f} percent",
         f"With {years} overlapping years, we cannot rank the replication runs",
         f"Before BLS published its {last} thresholds",
         "fell short by " + by_tenure(f"{v} percent" for v in shortfalls),
@@ -365,6 +365,24 @@ def claims(repo: Path) -> dict[str, list[str]]:
     header, *comparison = table(repo, "composite_validation", header=True)
     cpi_columns = [i for i, title in enumerate(header) if title.endswith("CPI-U")]
     different, = (row[0] for row in comparison if len({row[i] for i in cpi_columns}) > 1)
+    # The two papers name their runs differently, and the item-level runs use
+    # another sample and keep the food-at-home summary until a set quarter.
+    component_receipt = read("data/inkind/ce_inkind_bls_components_2019_2025.json")
+    item_runs = [v for k, v in component_receipt["runs"].items() if k.endswith("_item_level")]
+    if len(item_runs) != 2 or any(
+        (v["sample_policy"]["tenure5"], v["sample_policy"]["unit_rule"]) != ("owner_without_mortgage", "member_file")
+        for v in item_runs
+    ):
+        raise ValueError("the item-level runs no longer use the sample the text describes")
+    rules_off = component_receipt["item_level"]["all_rules_off_check"]
+    if (rules_off["sample_policy"]["tenure5"], rules_off["sample_policy"]["unit_rule"]) != ("exclude", "fmli") or max(
+        abs(x) for x in rules_off["largest_relative_difference_from_fcsuti"].values()
+    ) > rules_off["tolerance"]:
+        raise ValueError("the summary run no longer uses the sample the text describes")
+    food_switch = {v["item_steps"]["food_at_home"] for v in item_runs}
+    food_quarter = re.fullmatch(r"from_(\d{4})q([1-4])", food_switch.pop()) if len(food_switch) == 1 else None
+    if not food_quarter:
+        raise ValueError("the item-level runs no longer switch food at home in one quarter")
     pins[f"{number.capitalize()} projection rules"] = [
         f"including the corrected {revision_span} series",
         f"compare each rule's {horizon}-year growth with BLS's",
@@ -388,6 +406,12 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
         f"we build the thresholds {word(len(feasible))} ways",
         f"Each run comes in {stage_count} stages",
+        "The replication paper's main run is instead the item-level run with home internet and benefits, "
+        "and it calls the adjusted run its published-definitions run",
+        "It counts adults and children from the CE's member file and groups rent-free units with owners "
+        "without mortgages",
+        "The other two runs take those counts from the CE's family-level file and leave rent-free units out",
+        f"Before {food_quarter[1]}Q{food_quarter[2]}, the item-level run takes food at home from the CE's summary",
         f"home internet and up to {n_benefits} imputed benefits",
         f"we weight the same {word(len(components))} CPI components",
         f"window ends with the {q_end} quarter of the target year",
@@ -399,7 +423,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"December {last} CPI on {full_date(dates[last]['december_cpi']['date'])}",
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
-        f"inputs about {approximate(min(lags))} to {approximate(max(lags))} months before the date BLS's pages give",
+        f"The price rules and our main run's replication growth therefore had their CPI and CE inputs about "
+        f"{approximate(min(lags))} to {approximate(max(lags))} months before the date BLS's pages give",
         f"We take PCE as of {vintage}",
         f"came out {word(round((date.fromisoformat(dates[last]['thresholds']['date']) - date.fromisoformat(revision)).days / 7))} "
         f"weeks before the {last} thresholds",
@@ -509,7 +534,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"equal blend to BLS's corrected {base} thresholds",
         f"registered a forecast for {last}, our only registered target year",
         f"requested every quarter of the {last} CE window, {quarters[0]} through {quarters[-1]}",
-        f"CPI for the {observed} months of {last} BLS published",
+        f"For the composite, we used CPI for the {observed} months of {last} BLS published",
         f"On {full_date(amended_on)}, we amended",
         f"amended forecasts differ from the original by {extent(amendments, 1)} percent",
         f"On {full_date(archived_on).split(',')[0]}, we archived both versions",
@@ -588,6 +613,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"replication we rebuilt in {recorded} with a later release of the calculator",
         f"It misses {last} by {replication['annual_mean_absolute_error_percent'][last]:.2f} percent, "
         f"and its blend by {blend['annual_mean_absolute_error_percent'][last]:.2f} percent",
+        f"while still leaving out units made up only of children, "
         f"replication growth misses {last} by {sample_mae(restored, 1):.2f} percent and the blend by "
         f"{sample_mae(restored, 0.5):.2f} percent, against "
         f"{100 * ev['CE replication growth ratio alone']['mae']:.2f} and {100 * committed['mae']:.2f} percent "
@@ -629,7 +655,20 @@ def claims(repo: Path) -> dict[str, list[str]]:
     support = re.fullmatch(r"min\(([^)]*)\)<(\d+)", assumptions["acs"]["support_rule"].split(";")[0])
     if not support or int(support[2]) != threshold:
         raise ValueError("the thin-support rule no longer matches its threshold")
+    measures = {"unique originals": "distinct donors",
+                "allocation-expected originals": "the donors our allocation expects",
+                "donor-collapsed Kish": "a donor-collapsed Kish count"}
     support = support[1].split(", ")
+    if support != list(measures):
+        raise ValueError("the thin-support rule no longer uses the three counts the caption names")
+    if assumptions["acs"]["kish_interpretation"] != "Unequal-weight diagnostic; not survey-design effective sample size":
+        raise ValueError("the Kish count's recorded interpretation has changed")
+    diagnostics = projected[final]["median_diagnostics"]
+    diagnostics = diagnostics.values() if isinstance(diagnostics, dict) else diagnostics
+    if {frozenset(d["component_topcoding_weight_shares"]) for d in diagnostics} != {
+        frozenset({"rent", "electricity", "fuel", "gas", "water"})
+    }:
+        raise ValueError("the topcoding warnings no longer cover rent and the four utilities")
     donor = assumptions["acs"]["donor_year"]
 
     def rate(entry):
@@ -678,7 +717,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"and {projection('zero_real', cutoff)[2]} with {zero} real growth",
         f"Projected thresholds for the reference unit of {reference}",
         f"from CE files available on {info}",
-        f"Under the CE trend, we assume real growth of {rate(fit)} percent a year",
+        f"Under the CE trend, we assume real growth of {rate(fit)} percent a year in the spending of "
+        f"projected CE records",
         f"and with {zero} real growth, none",
         f"The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
@@ -686,7 +726,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
         f"projected {target} indexes with Census's for {validation['area_count']} areas",
         f"For the {modeled} modeled areas in the {final} window, the support rows give {word(len(support))} "
-        f"counts of the {donor} donor records behind each area",
+        f"counts of the {donor} donor records behind each area: "
+        + ", ".join(list(measures.values())[:-1]) + ", and " + list(measures.values())[-1]
+        + ", which reflects unequal weights but is not a survey-design effective sample size",
+        "Local topcoding warnings flag areas whose own median may depend on topcoded rents or utility charges",
         f"smallest of the {word(len(support))} falls below {threshold}",
     ]
     majority = "more than half" if min(spending) > 50 else "at most half"
