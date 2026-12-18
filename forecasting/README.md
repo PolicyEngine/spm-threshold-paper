@@ -6,9 +6,9 @@ the replication paper, [`paper/index.qmd`](../paper/index.qmd), no longer
 reports. [`SEED.md`](SEED.md) records where each starting file came from.
 
 **Status:** in progress. The manuscript, `index.qmd`, is written from the
-current evidence and replaces the September 2026 text in `draft.qmd`, which
-stays as the record [`SEED.md`](SEED.md) describes until the review finishes.
-Nothing here is published.
+current evidence and replaces the September 2026 text in `draft.qmd`. That
+file stays as the starting record [`SEED.md`](SEED.md) describes; nothing
+renders or checks it. Nothing here is published.
 
 ## The question
 
@@ -62,7 +62,10 @@ Appendices cover the release timing of each input and reproducibility.
   `forecasting/data/inkind` predate the item-level runs and serve only the seed's
   tables.
 - **Each figure has a generator and a check.** The September text lost its guard
-  when it moved here. The new manuscript gets its own before it renders.
+  when it moved here. The manuscript has its own:
+  `scripts/check_manuscript.py` regenerates each table and data file the paper
+  includes and ties each figure in the text to one of them or to a cited
+  source. Quarto runs it before it renders the paper.
 
 ## Inputs added for this paper
 
