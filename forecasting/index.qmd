@@ -99,7 +99,7 @@ each projection from the last published threshold. Three of them need
 only published aggregates: CPI-U, a composite of the threshold basket's
 CPI components, and Corinth's per-capita PCE rule. We score those three
 over 2006–2019 under BLS's earlier method and over 2020–2025 under its
-current one. The other two need CE microdata: growth in thresholds we
+revised one. The other two need CE microdata: growth in thresholds we
 replicate from the public CE files, and an equal blend of that growth
 with composite prices. We score them over 2020–2025, the years our
 replication covers [@ghenis2026replicating]. Before BLS published its
@@ -148,7 +148,7 @@ alone would have left the 2025 thresholds 10 to 13 percent below BLS's.
 
 Cumulative growth of BLS's thresholds and of each rule's chained
 one-year growth factors, in percent. The 2005–2019 span uses BLS's
-earlier method and the 2019–2025 span its current one.
+earlier method and the 2019–2025 span its revised one.
 :::
 
 ## Why CPI-U falls short, 2022–2025
@@ -246,7 +246,7 @@ F_T=\frac15\sum_{y=T-5}^{T-1}c_y\frac{I_T}{I_y},\qquad
 g_T=\frac{F_T}{F_{T-1}}.
 $$
 
-The five-year window matches the years BLS's current method represents.
+The five-year window matches the years BLS's revised method represents.
 For each target year, we take PCE and population from the vintage
 published on February 15 of year $T+1$, so the rule uses only data a
 forecaster had then, as real-time forecast evaluations do
@@ -260,15 +260,15 @@ replaces $I$ with the composite.
 B_{T-1,h}$, where $\widetilde B$ is our replication of BLS's threshold
 from the public CE Interview files [@ghenis2026replicating]. The
 replication deflates spending with the composite, not BLS's FCSUti
-index, because BLS publishes the index's value for year $T$ only with
-the year-$T$ thresholds [@bls2025thresholds].
+index. BLS publishes the index's value for year $T$ only with the
+year-$T$ thresholds [@bls2025thresholds].
 
 **Equal blend.** $g_{T,h}$ averages the composite's and the
 replication's growth factors.
 
 Every rule needs the target year's December CPI, which BLS releases in
 the middle of January of the following year. The replication also needs
-the CE files that complete the window. Under BLS's current method, the
+the CE files that complete the window. Under BLS's revised method, the
 window ends with the first quarter of the target year. Each year's
 public Interview files hold the first quarter of the following year
 [@blspumdguide], so the files for the year before the target year
@@ -427,9 +427,9 @@ to before BLS published.
 Before BLS published its 2025 thresholds on August 24, 2026, we
 registered a forecast that applied the equal blend to BLS's corrected
 2024 thresholds [@forecastrecord]. Its replication covered the complete 2025
-CE window, 2020Q2 through 2025Q1, and its composite used CPI through
-eleven months of 2025, because BLS published no October 2025 index for
-those series [@blscpi2025shutdown]. Its composite chain-linked each component at
+CE window, 2020Q2 through 2025Q1, and its composite used CPI for
+eleven months of 2025. BLS published no October 2025 index for the
+composite's components [@blscpi2025shutdown]. Its composite chain-linked each component at
 the prior year. On July 18, 2026, we amended an earlier version, whose
 price calculation combined CPI components with different index bases;
 the amendment moved the forecasts by 0.1 to 0.3 percent. On August 7,
