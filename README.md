@@ -1,8 +1,12 @@
 # Replicating Supplemental Poverty Measure thresholds from public data
 
-[Read the paper](https://spm-threshold-paper.vercel.app/) ·
-[Download the PDF](https://spm-threshold-paper.vercel.app/index.pdf) ·
+[Read the paper](https://policyengine.org/us/spm-calculator/paper) ·
+[Download the PDF](https://policyengine.org/us/spm-calculator/paper/web/index.pdf) ·
 [Manuscript source](paper/index.qmd)
+
+The render at
+[spm-threshold-paper.vercel.app](https://spm-threshold-paper.vercel.app/)
+is a snapshot of an earlier version, from September 13, 2026.
 
 The Bureau of Labor Statistics calculates Supplemental Poverty Measure (SPM)
 thresholds from spending on basic needs. The U.S. Census Bureau adjusts them
