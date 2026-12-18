@@ -339,8 +339,11 @@ the thresholds three ways [@ghenis2026replicating]. In the summary run,
 we take spending from the CE's family-level summaries. In the adjusted
 run, we adjust those summaries toward BLS's published definitions. In
 the item-level run, we start from the food, shelter and utility
-summaries and remove each item record that those definitions leave
-out, and from 2024Q2 we build food at home from item records. In every
+summaries and remove each item record that, on our reading, those
+definitions leave out. For renters' utilities and for some property
+codes, BLS's documents give conflicting guidance or none, so we choose a
+treatment ourselves. From 2024Q2, we also build food at home from item
+records. In every
 run, we take clothing from the CE's apparel summary. The replication
 paper lists where each run departs from BLS's definitions. Each run
 comes in three stages: without home internet or benefits, with home
@@ -387,7 +390,7 @@ in the year than the 2023 files, and December 2025 CPI on January 13,
 the 2026 window, on October 29, 2026 [@blscerelease2025].
 
 For the price rules and our main run's replication growth, December
-CPI was therefore the last dated input, and it came out about three to
+CPI was therefore the last input with a date in the table, and it came out about three to
 eight months before the date BLS's pages give for each threshold
 (@tbl-timing). We take PCE as of February 15, about a month after
 December CPI. For the runs with imputed benefits, we also need CPS ASEC
@@ -417,8 +420,8 @@ those for 2023 through 2025. They give no day for 2020, so the table
 gives no interval for that year. Census's reports date some final
 thresholds earlier: those for 2022 to May 11, 2023 [@p60-283, p. 34],
 and those for 2025 to July 15, 2026 [@p60-290, p. 14]. Each interval
-runs to the date on BLS's page. [Appendix A](#reproducibility) lists
-the bls.gov page for each of the table's dates.
+runs to the date on BLS's page. [Appendix A](#reproducibility) names
+the file that lists the bls.gov page for each of the table's dates.
 :::
 
 ::: {#tbl-composite}
@@ -733,7 +736,9 @@ available on September 9, 2026. Under the CE trend, we assume real
 growth of 0.91 percent a year in the spending of projected CE records. From 2026 through 2029, each window
 holds both observed and projected quarters, and from 2030 on, only
 projected ones.
-In each window, we re-estimate the thresholds from all its records.
+In each window, we re-estimate the thresholds from the records our
+sample rules keep, and we project each tenure's threshold by moving
+BLS's published 2025 threshold by the growth in our estimate since 2025.
 The 2025 values are BLS's published thresholds.
 :::
 

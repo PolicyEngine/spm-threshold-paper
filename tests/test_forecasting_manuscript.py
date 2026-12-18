@@ -400,6 +400,18 @@ class GeneratedArtifactTests(unittest.TestCase):
         finally:
             path.write_text(original)
 
+    def test_no_unit_has_tenure_code_three(self):
+        path = self.root / "data/inkind/ce_inkind_bls_components_2019_2025.json"
+        original = path.read_text()
+        try:
+            changed = json.loads(original)
+            changed["item_level"]["definition_check"]["2025"]["member_roles"]["code_3_units"] = 1
+            path.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "tenure code 3, which the text says none has"):
+                guard.claims(self.root)
+        finally:
+            path.write_text(original)
+
     def test_item_level_sample_matches_the_text(self):
         path = self.root / "data/inkind/ce_inkind_bls_components_2019_2025.json"
         original = path.read_text()

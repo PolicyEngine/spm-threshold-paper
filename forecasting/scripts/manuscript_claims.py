@@ -378,6 +378,12 @@ def claims(repo: Path) -> dict[str, list[str]]:
         for v in item_runs
     ):
         raise ValueError("the item-level runs no longer use the sample the text describes")
+    code_3 = [
+        window["member_roles"]["code_3_units"]
+        for window in component_receipt["item_level"]["definition_check"].values()
+    ]
+    if not code_3 or any(code_3):
+        raise ValueError("a unit in these files has tenure code 3, which the text says none has")
     rules_off = component_receipt["item_level"]["all_rules_off_check"]
     if (
         rules_off["sample_policy"]["tenure3"], rules_off["sample_policy"]["tenure5"], rules_off["sample_policy"]["unit_rule"]
@@ -412,7 +418,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
         f"we build the thresholds {word(len(feasible))} ways",
         f"Each run comes in {stage_count} stages",
-        f"and from {food_quarter[1]}Q{food_quarter[2]} we build food at home from item records",
+        f"From {food_quarter[1]}Q{food_quarter[2]}, we also build food at home from item records",
+        "The item-level run also differs in its sample. "
         "In it, we count adults and children from the CE's member file and group rent-free units with "
         "owners without mortgages. In the other two runs, we take those counts from the CE's family-level "
         "file and leave rent-free units out",
@@ -430,7 +437,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
         "For the price rules and our main run's replication growth, December CPI was therefore the last "
-        f"dated input, and it came out about {approximate(min(lags))} to {approximate(max(lags))} months "
+        f"input with a date in the table, and it came out about {approximate(min(lags))} to {approximate(max(lags))} months "
         "before the date BLS's pages give",
         f"We take PCE as of {vintage}",
         f"came out {word(round((date.fromisoformat(dates[last]['thresholds']['date']) - date.fromisoformat(revision)).days / 7))} "
@@ -620,6 +627,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"replication we rebuilt in {recorded} with a later release of the calculator",
         f"It misses {last} by {replication['annual_mean_absolute_error_percent'][last]:.2f} percent, "
         f"and its blend by {blend['annual_mean_absolute_error_percent'][last]:.2f} percent",
+        "If we count rent-free and student-housing units as renters again, "
         f"while still leaving out units made up only of children, "
         f"replication growth misses {last} by {sample_mae(restored, 1):.2f} percent and the blend by "
         f"{sample_mae(restored, 0.5):.2f} percent, against "
@@ -728,7 +736,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"from CE files available on {info}",
         f"Under the CE trend, we assume real growth of {rate(fit)} percent a year in the spending of "
         f"projected CE records",
-        f"The {anchor} values are BLS's published thresholds",
+        f"we project each tenure's threshold by moving BLS's published {anchor} threshold by the growth "
+        f"in our estimate since {anchor}. The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
         f"indexes missed Census's published values by a mean absolute {validation['mean_absolute_percentage_error']:.2f} "
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
@@ -764,7 +773,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
     ]
     pins["Appendix A: Reproducibility {#reproducibility .unnumbered}"] = [
         f"behind the registered forecast and the {recorded} receipts",
-        f"and the CPI-U rule from annual CPI-U levels, with {last} averaged over the "
+        "It rebuilds the rules for replication growth and composite prices from the forecast's recorded "
+        f"growth ratios, and the CPI-U rule from annual CPI-U levels, with {last} averaged over the "
         f"{observed} months BLS published",
     ]
     return pins
