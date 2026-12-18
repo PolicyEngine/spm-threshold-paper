@@ -10,6 +10,10 @@ from datetime import date
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tests"))
+from forecasting_generator import assert_rejected
+sys.path.pop(0)
+
 SCRIPT = Path("forecasting/scripts/build_release_timing.py")
 SOURCE = Path("forecasting/data/release_dates.json")
 TABLE = Path("forecasting/tables/release_timing.md")
@@ -60,10 +64,7 @@ class ReleaseTimingTests(unittest.TestCase):
             shutil.copyfile(REPO / SCRIPT, root / SCRIPT)
             (root / SOURCE).parent.mkdir(parents=True)
             (root / SOURCE).write_text(json.dumps(doc))
-            result = generate(root, output)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(problem, result.stderr)
-            self.assertFalse(output.exists())
+            assert_rejected(self, root / SCRIPT, output, problem)
 
     def test_reject_invalid_dates_and_month(self):
         for keys, value in (

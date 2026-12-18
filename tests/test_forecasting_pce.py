@@ -9,12 +9,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from statistics import mean
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from forecasting.scripts.build_pce_rule import percent
+sys.path.pop(0)
+sys.path.insert(0, str(REPO / "tests"))
+from forecasting_generator import assert_rejected
+sys.path.pop(0)
 
 SCRIPT = Path("forecasting/scripts/build_pce_rule.py")
 PCE = Path("forecasting/data/pce")
@@ -190,14 +195,33 @@ class PceScoreTests(unittest.TestCase):
 
 
 class PceMutationTests(unittest.TestCase):
-    def build_with_change(self, path, replacement, *, reseal=True):
+    @classmethod
+    def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        root, output = Path(tmp.name) / "repo", Path(tmp.name) / "out"
-        shutil.copytree(REPO / PCE, root / PCE)
+        cls.addClassCleanup(tmp.cleanup)
+        cls.root = Path(tmp.name) / "repo"
+        shutil.copytree(REPO / PCE, cls.root / PCE)
         for name in (SCRIPT, CURRENT, EARLIER, CPI):
-            (root / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REPO / name, root / name)
+            (cls.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / name, cls.root / name)
+
+    @contextmanager
+    def changed_input(self, path, replacement, *, reseal=True):
+        # Restore both files before the next mutation, including subtests.
+        try:
+            self.write_replacement(path, replacement, reseal)
+            with tempfile.TemporaryDirectory() as tmp:
+                yield Path(tmp) / "out"
+        finally:
+            if (REPO / path).exists():
+                shutil.copyfile(REPO / path, self.root / path)
+            else:
+                (self.root / path).unlink(missing_ok=True)
+            if reseal and path.suffix == ".csv":
+                shutil.copyfile(REPO / PCE / "SHA256SUMS", self.root / PCE / "SHA256SUMS")
+
+    def write_replacement(self, path, replacement, reseal):
+        root = self.root
         if replacement is None:
             (root / path).unlink()
         else:
@@ -214,13 +238,10 @@ class PceMutationTests(unittest.TestCase):
                     digest = hashlib.sha256((root / path).read_bytes()).hexdigest()
                 entries.append(f"{digest}  {name}")
             manifest.write_text("\n".join(entries) + "\n")
-        return generate(root, output), output
 
     def reject(self, path, replacement, problem, *, reseal=True):
-        result, output = self.build_with_change(path, replacement, reseal=reseal)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(problem, result.stderr)
-        self.assertFalse(output.exists())
+        with self.changed_input(path, replacement, reseal=reseal) as output:
+            assert_rejected(self, self.root / SCRIPT, output, problem)
 
     def test_hash_mismatch_including_unused_vintage(self):
         for name in ("CPIAPPNS.csv", "vintages/PCECA_2017.csv", "vintages/A794RC0A052NBEA_2014.csv"):
@@ -237,6 +258,9 @@ class PceMutationTests(unittest.TestCase):
         path = PCE / "SHA256SUMS"
         lines = (REPO / path).read_text().splitlines()
         self.reject(path, "\n".join(lines[1:]), "Missing from forecasting/data/pce/SHA256SUMS")
+        extra = PCE / "unlisted.csv"
+        self.reject(extra, "", "Missing from forecasting/data/pce/SHA256SUMS", reseal=False)
+        self.assertFalse((self.root / extra).exists())
 
     def test_wrong_vintage_date(self):
         path = PCE / "vintages/PCECA_2018.csv"
@@ -304,9 +328,10 @@ class PceMutationTests(unittest.TestCase):
                 line = line.split(",")[0] + ",195.36"
             if not line.startswith("2006-04-"):
                 rows.append(line)
-        result, output = self.build_with_change(path, "\n".join(rows))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        scores = json.loads((output / SCORES).read_bytes())
+        with self.changed_input(path, "\n".join(rows)) as output:
+            result = generate(self.root, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            scores = json.loads((output / SCORES).read_bytes())
         self.assertEqual(scores["cpi_cross_check_skipped_years"]["CUUR0000SA0"], [2006, 2025])
         self.assertEqual(scores["rules"], read(SCORES)["rules"])
 

@@ -11,6 +11,10 @@ from pathlib import Path
 from statistics import mean
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tests"))
+from forecasting_generator import assert_rejected
+sys.path.pop(0)
+
 SCRIPT = Path("forecasting/scripts/build_text_figures.py")
 OUTPUT = Path("forecasting/data/text_figures.json")
 COMPONENTS = Path("data/inkind/ce_inkind_bls_components_2019_2025.json")
@@ -145,10 +149,7 @@ class TextFigureMutationTests(unittest.TestCase):
                     checksum = digest(root / name)
                 lines.append(f"{checksum}  {name}")
             (root / MANIFEST).write_text("\n".join(lines) + "\n")
-            result = generate(root, output)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(problem, result.stderr)
-            self.assertFalse(output.exists())
+            assert_rejected(self, root / SCRIPT, output, problem)
 
     def test_stale_hashes(self):
         self.reject({}, "SHA-256 mismatch", rehash=False)

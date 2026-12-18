@@ -11,6 +11,7 @@ import csv
 import json
 import re
 from datetime import date
+from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
 from forecasting.scripts.build_pce_rule import VARIANT, WEIGHTS, FRED
@@ -33,6 +34,12 @@ def word(n):
 def extent(values, places=2):
     values = list(values)
     return f"{min(values):.{places}f} to {max(values):.{places}f}"
+
+
+def composite_gap_bound(gaps):
+    """Round the largest absolute annual gap up to preserve the 'within' claim."""
+    largest = Decimal(str(max(map(abs, gaps))))
+    return largest.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
 
 
 def triple(values):
@@ -115,6 +122,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
     cells = sum(len(row) for row in cpi["cells"].values())
     runs = scores["runs"]
     stages = runs["package"]["stages"]
+    stage_count = word(len(stages))
     feasible = [r["stages"] for r in runs.values() if r["feasible"]]
     internet = [s for run in feasible for s in run.values() if s["within_one_standard_error"] is not None]
     all_mae = extent(s[MAE] for run in feasible for s in run.values())
@@ -283,7 +291,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"{sum(weights)}) on the CPI-U indexes for food and beverages, apparel, shelter, fuels and utilities, "
         "and telephone services",
         f"From {first} to {last}, a fixed-base version of the composite grew within "
-        f"{max(map(abs, evaluation['composite_vs_bls_fcsuti_gap_pp'].values())):.2f} points",
+        f"{composite_gap_bound(evaluation['composite_vs_bls_fcsuti_gap_pp'].values())} points",
         f"published no {month} {last} index for most CPI series, including all {word(len(missing))} our rules use",
         f"For its {last} thresholds, BLS filled that month",
         f"rules average the {observed} months BLS published",
@@ -350,7 +358,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
     ]
     pins["The growth rule under each replication definition"] = [
         f"builds its thresholds {word(len(feasible))} ways",
-        f"Each comes in {word(len(stages))} stages",
+        f"Each comes in {stage_count} stages",
         f"home internet and the {n_benefits} imputed benefits",
         f"mean absolute error ranges from {extent(s[MAE] for s in internet)} percent across the "
         f"{word(len(internet))} runs with home internet",
@@ -359,7 +367,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"summary-based run without home internet, which uses, scores {summary[MAE]:.2f} percent",
         f"raise it for the other {word(sum(r['with_in_kind'][MAE] > r['without_in_kind'][MAE] for r in feasible))}",
         f"growth rule's {horizon}-year projection errors, {later}",
-        f"without or with the {n_benefits} imputed benefits",
+        f"in each of its {stage_count} stages",
         "counts errors within one standard error",
         f"Deflated with BLS's own FCSUti index, the same runs miss by {retrospective} percent",
     ]
@@ -429,8 +437,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
         return f"${rent[name][base]:,.0f} to ${rent[name][last]:,.0f}"
 
     pins["How it scored"] = [
+        # The prose scan replaces the table reference inside parentheses with a space.
         "BLS published " + triple(f"${evaluation['actual_2025'][t]:,.0f}" for t in TENURES)
-        + ", with standard errors of " + triple(f"${errors[t]:,.0f}" for t in TENURES),
+        + " ( ), with standard errors of " + triple(f"${errors[t]:,.0f}" for t in TENURES),
         f"registered blend fell short by {triple(shortfalls)} percent, a mean absolute error of "
         f"{100 * committed['mae']:.2f} percent",
         f"The {word(owner_count)} owner forecasts fell within one of BLS's standard errors",

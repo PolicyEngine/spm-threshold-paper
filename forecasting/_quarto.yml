@@ -15,4 +15,6 @@ format:
     include-in-header:
       - text: |
           \usepackage{fancyvrb}
-          \AddToHook{env/longtable/begin}{\footnotesize\setlength{\tabcolsep}{3pt}}
+          % Keep the appendix's long file paths inside their table cells.
+          \newcommand{\tablecode}[1]{{\scriptsize\ttfamily #1}}
+          \AddToHook{env/longtable/begin}{\footnotesize\setlength{\tabcolsep}{3pt}\let\texttt\tablecode}

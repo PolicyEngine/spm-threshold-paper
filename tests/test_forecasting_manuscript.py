@@ -1,70 +1,98 @@
 """Mutation tests for the forecast paper. All edits are to private copies."""
 
 import json
-import re
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from functools import cache
 from pathlib import Path
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from forecasting.scripts import check_manuscript as guard
+from forecasting.scripts import check_manuscript as guard, manuscript_claims
 
 SOURCE = (REPO / "forecasting/index.qmd").read_text()
 BIB = (REPO / "forecasting/references.bib").read_text()
-
-
-def supported_copy(text):
-    """Isolate the paper's known drafting gaps from each mutation.
-
-    Remove only the unsupported phrases on the input copy. Supply incoming
-    links for the unused targets and let Quarto number the appendix. The
-    production guard has no exemptions for these passages or IDs.
-    """
-    if not guard.MARKER.search(text):
-        return text
-    for phrase in (
-        "projections of 2021 poverty adjusted the\n2019 thresholds",
-        "rise 2.9 percent a year after\n2020, their average annual growth over the five years through 2020",
-        "estimates for 2020 and 2021\nused the 2019 thresholds",
-        "In September 2025,\nCensus reported that CPI-U growth from the 2023 thresholds",
-        "at 12.4 percent", "through 2033", "from 2007 to 2021, 42 percent\nagainst 38 percent",
-        "units with exactly two children", "two-bedroom", "October or November 2025",
-        "for 2025Q4 represent a\nthird",
-    ):
-        text = text.replace(phrase, "…")
-    text = text.replace("{#sec-reproducibility .unnumbered}", "{#sec-reproducibility}")
-    for key in ("sec-intro", "sec-growth", "sec-rules", "sec-registered", "sec-rolling",
-                "sec-discussion", "tbl-evaluation-levels"):
-        if "{#" + key + "}" in text and "@" + key not in text:
-            text += f"\nSee @{key}.\n"
-    return re.sub(r"\[PENDING(?:-GEN)?:[^\[\]]*\]", "", text)
+CITED_DOC = json.loads((REPO / "forecasting/data/cited_figures.json").read_bytes())
+CITED = guard.cited_figures(CITED_DOC, BIB)
 
 
 class ManuscriptTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pins = guard.claims(REPO)
-        cls.copy = supported_copy(SOURCE)
+        # Most edits affect a single section. Reuse the scan only when the
+        # entire text, heading, starting line and every pin are unchanged.
+        scan = cache(guard.check_section)
+
+        def check_section(section, raw, first_line, phrases):
+            return scan(section, raw, first_line, tuple(phrases)).copy()
+
+        cls.enterClassContext(patch.object(guard, "check_section", check_section))
 
     def check(self, text, allow=False):
-        return guard.check_text(text, BIB, self.pins, allow)
+        return guard.check_text(text, BIB, self.pins, CITED, allow)
 
     def reject(self, old, new, reason="expected once"):
-        self.assertIn(old, self.copy)
-        errors = self.check(self.copy.replace(old, new, 1))
+        self.assertIn(old, SOURCE)
+        errors = self.check(SOURCE.replace(old, new, 1))
         self.assertTrue(any(reason in error for error in errors), (old, new, errors))
 
     def test_all_sourced_claims_and_citations_pass(self):
-        # A draft can have missing sources. Every computed phrase still
-        # has to match on the untouched manuscript.
-        errors = self.check(SOURCE, allow=True)
-        self.assertFalse([e for e in errors if "unpinned" not in e
-                          and not e.startswith(("unreferenced target", "unresolved reference"))])
-        self.assertEqual(self.check(self.copy), [])
+        self.assertEqual(self.check(SOURCE), [])
+
+    def test_cited_phrases_are_unique_and_section_specific(self):
+        self.reject("rise 2.9", "rise 2.8")
+        phrase = "SPM poverty rate at 12.4 percent"
+        self.reject(phrase, f"{phrase} and {phrase}", "expected once, found 2")
+        moved = SOURCE.replace(phrase, "") + f"\n\n{phrase} [@creamer2025]."
+        self.assertIn(f"Introduction: expected once, found 0: {phrase!r}", self.check(moved))
+        entry = dict(CITED_DOC["figures"][0], section="Missing heading")
+        cited = guard.cited_figures(dict(CITED_DOC, figures=[entry, *CITED_DOC["figures"][1:]]), BIB)
+        self.assertIn("missing section Missing heading", guard.check_figures(SOURCE, self.pins, cited))
+
+    def test_citations_must_be_in_the_same_paragraph(self):
+        self.reject("[@wheaton2021]", "", "missing @wheaton2021 in paragraph")
+        for separator in ("\n  \n", "\r\n \r\n"):
+            with self.subTest(separator=separator):
+                self.reject("[@wheaton2021]", separator + "[@wheaton2021]", "missing @wheaton2021 in paragraph")
+        self.reject("[@wheaton2021]", "<!-- @wheaton2021 -->", "missing @wheaton2021 in paragraph")
+        # Both required keys matter. The second is cited twice in this paragraph.
+        self.reject("@blsce2025shutdown;", "", "missing @blsce2025shutdown in paragraph")
+        self.assertEqual(self.check(SOURCE.replace(";\n@blscepumd2025]", "]", 1)), [])
+        errors = self.check(SOURCE.replace(";\n@blscepumd2025]", "]").replace("[@blscepumd2025]", ""))
+        self.assertTrue(any("missing @blscepumd2025 in paragraph" in e for e in errors), errors)
+
+    def test_cited_figure_record_validation(self):
+        first = CITED_DOC["figures"][0]
+
+        def reject(entry, reason):
+            document = dict(CITED_DOC, figures=[entry, *CITED_DOC["figures"][1:]])
+            with self.assertRaisesRegex(ValueError, reason):
+                guard.cited_figures(document, BIB)
+
+        for field in ("section", "phrase", "citations", "locator", "url", "quote", "checked"):
+            with self.subTest(field=field):
+                reject({k: v for k, v in first.items() if k != field}, field)
+                reject(dict(first, **{field: 1}), field)
+        reject(dict(first, citations=[False]), "citations")
+        reject(dict(first, citations=["unknown2023"]), "unknown citation @unknown2023")
+        reject(dict(first, checked="2026-02-29"), "checked date")
+        reject(dict(first, url="http://example.org"), "https URL")
+        reject(dict(first, url="https://"), "https URL")
+        reject(dict(first, phrase=CITED_DOC["figures"][-1]["phrase"]), "duplicate phrase")
+
+    def test_composite_gap_rounds_outward(self):
+        bound = manuscript_claims.composite_gap_bound([-0.66277843, 0.41])
+        self.assertGreater(bound, 0.66277843)
+        self.assertEqual(str(bound), "0.67")
+        self.assertEqual(str(manuscript_claims.composite_gap_bound([0.14])), "0.14")
+        self.reject("0.67 points a year", "0.66 points a year")
+        self.reject("of its three stages", "of its two stages")
 
     def test_abstract_scope_and_inventory(self):
         self.reject("2.29 percent", "12.29 percent")
@@ -77,7 +105,7 @@ class ManuscriptTests(unittest.TestCase):
     def test_each_contextual_pin_rejects_a_mutation(self):
         # Use the actual section slices, including the abstract and captions.
         with patch.object(guard, "check_section", wraps=guard.check_section) as check:
-            self.assertEqual(guard.check_figures(self.copy, self.pins), [])
+            self.assertEqual(guard.check_figures(SOURCE, self.pins, CITED), [])
         for call in check.call_args_list:
             section, raw, first, phrases = call.args
             text = " ".join(raw.split())
@@ -94,19 +122,19 @@ class ManuscriptTests(unittest.TestCase):
                       "one year", "2022–2025", "9th", "0.49 to 0.66", r"\$1,252", "$400 and $900",
                       "$4.01$ percent", "[@creamer2025, 8 percent]"):
             with self.subTest(extra=extra):
-                self.assertTrue(any("unpinned" in e for e in self.check(self.copy + "\n" + extra)))
+                self.assertTrue(any("unpinned" in e for e in self.check(SOURCE + "\n" + extra)))
         self.reject("only 33 to 39 percent", "only 33 to 39 percent and 33 to 39 percent", "unpinned")
 
     def test_code_table_comments_and_line_wrapping(self):
         extra = "\n\n~~~\n42 @bad\n~~~\n\n| 9001 |\n|---|\n| 33 |\n\n<!-- 18 @missing -->\n"
-        self.assertEqual(self.check(self.copy.replace("annual growth run", "annual\n growth run")
+        self.assertEqual(self.check(SOURCE.replace("annual growth run", "annual\n growth run")
                                     + extra + "Inline \x60123\x60."), [])
         self.reject("CPI-U rose 10.01", "CPI-U rose \x6010.01\x60")
 
     def test_phrase_cannot_move_to_a_different_section(self):
         phrase = "the threshold outgrew CPI-U by 11.61 points"
-        self.assertIn(phrase, self.copy)
-        moved = self.copy.replace(phrase, "the threshold outgrew CPI-U") + "\n" + phrase
+        self.assertIn(phrase, SOURCE)
+        moved = SOURCE.replace(phrase, "the threshold outgrew CPI-U") + "\n" + phrase
         self.assertTrue(any("Why CPI-U falls short" in e and "expected once" in e for e in self.check(moved)))
         self.reject("## How it scored", "## How it scored\n\n## How it scored", "duplicate section")
         self.reject("## How it scored", "## Different", "missing section")
@@ -146,7 +174,7 @@ class ManuscriptTests(unittest.TestCase):
 
     def test_markers_only(self):
         for marker in ("[NEEDS CITATION here]", "[PENDING-GEN: test]", "TODO"):
-            draft = self.copy + "\n" + marker
+            draft = SOURCE + "\n" + marker
             self.assertTrue(any("unresolved marker" in e for e in self.check(draft)))
             self.assertEqual(self.check(draft, allow=True), [])
             self.assertTrue(self.check(draft + " 49 percent", allow=True))
@@ -154,31 +182,46 @@ class ManuscriptTests(unittest.TestCase):
 
     def test_disallowed_phrases(self):
         for phrase in ("AS bls DOES", "Closest", "as close\nas possible"):
-            self.assertTrue(any("prohibited" in e for e in self.check(self.copy + "\n" + phrase, True)))
+            self.assertTrue(any("prohibited" in e for e in self.check(SOURCE + "\n" + phrase, True)))
 
     def test_citations_and_targets_both_directions(self):
         self.reject("@corinth2023", "@unknown2023", "unknown citation")
         self.reject("@tbl-rolling)", "@tbl-missing)", "unresolved reference")
         self.reject("@sec-scores", "@sec-missing", "unresolved reference")
-        self.reject("@tbl-rolling)", "there)", "unreferenced target #tbl-rolling")
+        # The appendix now supplies a second reference to each table.
+        self.assertIn("unreferenced target #tbl-rolling", self.check(
+            SOURCE.replace("@tbl-rolling)", "there)").replace("@tbl-rolling,", "there,")
+        ))
         self.reject("@sec-scores", "the main results", "unreferenced target #sec-scores")
-        self.reject("{#sec-reproducibility}", "{#sec-reproducibility .unnumbered}", "unnumbered")
+        self.reject("{#sec-growth}", "{#sec-growth .unnumbered}", "unnumbered")
         self.reject("{#tbl-rolling}", "{#tbl-rolling}\n::: {#tbl-rolling}", "duplicate target")
-        self.assertTrue(guard.check_references(self.copy, BIB.replace("{corinth2023,", "{other,")))
+        self.assertTrue(guard.check_references(SOURCE, BIB.replace("{corinth2023,", "{other,")))
 
 
 class GeneratedArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.outputs = guard.regenerate(REPO)
+        # The strict subprocess independently regenerates and verifies every
+        # included table and JSON. Reuse those verified bytes for mutations.
+        paths = [f"forecasting/tables/{name}.md" for name in guard.TABLES.values()]
+        cls.outputs = {key: (REPO / key).read_bytes() for key in [*paths, *guard.JSON_OUTPUTS]}
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.root = Path(tmp.name)
-        for key in cls.outputs:
-            if (REPO / key).exists():
-                path = cls.root / key
-                path.parent.mkdir(exist_ok=True, parents=True)
-                shutil.copyfile(REPO / key, path)
+        for key, content in cls.outputs.items():
+            path = cls.root / key
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(content)
+
+    def test_strict_guard_on_committed_manuscript(self):
+        env = os.environ.copy()
+        env.pop("FORECASTING_ALLOW_MARKERS", None)
+        run = subprocess.run(
+            [sys.executable, "-IB", "forecasting/scripts/check_manuscript.py"],
+            cwd=REPO, env=env, text=True, capture_output=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("Forecasting manuscript: 0 failure(s).", run.stdout)
 
     def test_all_includes_and_json_match(self):
         self.assertEqual(guard.check_artifacts(REPO, SOURCE, self.outputs), [])
@@ -206,6 +249,12 @@ class GeneratedArtifactTests(unittest.TestCase):
                     path.write_bytes(original)
 
     def test_claims_follow_values_even_after_an_artifact_is_rebuilt(self):
+        # Re-read every file. Identical bytes (especially the 25 MB rolling
+        # receipt) can share a parse, while each edit forces a fresh decode.
+        with patch.object(manuscript_claims, "json", loads=cache(json.loads)):
+            self.check_rebuilt_claims()
+
+    def check_rebuilt_claims(self):
         for key in ("data/current/rolling_forecast_2026_09_09.json", "data/current/ce_replication_2019_2025.json",
                     "data/threshold_series.json", "data/nowcast_2025.json", "data/bls_2025_thresholds.json",
                     "data/COMMITMENT-MANIFEST.txt", "data/census_wp2026_17_rates.json",
@@ -214,8 +263,7 @@ class GeneratedArtifactTests(unittest.TestCase):
             path.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(REPO / key, path)
         (self.root / "forecasting/data/pce").symlink_to(REPO / "forecasting/data/pce", target_is_directory=True)
-        source = supported_copy(SOURCE)
-        self.assertEqual(guard.check_figures(source, guard.claims(self.root)), [])
+        self.assertEqual(guard.check_figures(SOURCE, guard.claims(self.root), CITED), [])
         for key, fields, new, phrase in (
             ("forecasting/data/text_figures.json", "renter_growth_2024_2025.rental_assistance_points",
              100, "rental assistance alone"),
@@ -237,7 +285,7 @@ class GeneratedArtifactTests(unittest.TestCase):
                         entry = entry[name]
                     entry[field] = new
                     path.write_text(json.dumps(changed))
-                    errors = guard.check_figures(source, guard.claims(self.root))
+                    errors = guard.check_figures(SOURCE, guard.claims(self.root), CITED)
                     self.assertTrue(any(phrase in e for e in errors), errors)
                 finally:
                     path.write_text(original)
@@ -262,7 +310,7 @@ class GeneratedArtifactTests(unittest.TestCase):
             original = path.read_text()
             try:
                 path.write_text(original.replace(old, new))
-                errors = guard.check_figures(source, guard.claims(self.root))
+                errors = guard.check_figures(SOURCE, guard.claims(self.root), CITED)
                 self.assertTrue(any(phrase in e for e in errors), errors)
             finally:
                 path.write_text(original)

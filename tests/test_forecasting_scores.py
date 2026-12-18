@@ -9,8 +9,13 @@ import tempfile
 import unittest
 from pathlib import Path
 from statistics import mean
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tests"))
+from forecasting_generator import assert_rejected
+sys.path.pop(0)
+
 SCRIPT = Path("forecasting/scripts/build_rule_scores.py")
 CURRENT = Path("data/current/ce_replication_2019_2025.json")
 COMPONENTS = Path("data/inkind/ce_inkind_bls_components_2019_2025.json")
@@ -179,7 +184,23 @@ class ForecastingScoreTests(unittest.TestCase):
 
 
 class ScoreMutationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Each run still checks every digest. Reuse the generator's decoded
+        # receipts only for byte-identical inputs that it reads without edits.
+        cls.decoded = dict.fromkeys((REPO / path).read_bytes() for path in INPUTS)
+        cls.addClassCleanup(cls.decoded.clear)
+
     def reject(self, changes, problem, rehash=True):
+        loads = json.loads
+
+        def decode(raw, **options):
+            if raw not in self.decoded:
+                return loads(raw, **options)
+            if self.decoded[raw] is None:
+                self.decoded[raw] = loads(raw, **options)
+            return self.decoded[raw]
+
         with tempfile.TemporaryDirectory() as tmp:
             root, output = Path(tmp) / "repo", Path(tmp) / "out"
             (root / SCRIPT).parent.mkdir(parents=True)
@@ -200,10 +221,8 @@ class ScoreMutationTests(unittest.TestCase):
                         digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
                     lines.append(f"{digest}  {name}")
                 (root / path).write_text("\n".join(lines) + "\n")
-            result = generate(root, output)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(problem, result.stderr)
-            self.assertFalse(output.exists())
+            with patch.object(json, "loads", decode):
+                assert_rejected(self, root / SCRIPT, output, problem)
 
     def test_manifest_mismatch(self):
         for path in INPUTS:
@@ -211,6 +230,7 @@ class ScoreMutationTests(unittest.TestCase):
                 self.reject({path: {}}, f"SHA-256 mismatch for {path}", rehash=False)
 
     def test_missing_and_extra_dimensions(self):
+        docs = {path: read(path) for path in (CURRENT, COMPONENTS, UNCERTAINTY)}
         year = ("runs", "package", "years")
         growth = ("runs", "fcsuti", "growth")
         for path, keys, key, problem in (
@@ -224,11 +244,11 @@ class ScoreMutationTests(unittest.TestCase):
             (UNCERTAINTY, growth + ("2024-2025", "bls_growth"), "renter", "bls_growth tenures"),
             (CURRENT, ("projection_evaluation", "rows", 0, "errors_percent"), "renter", "tenures"),
         ):
+            doc = node = docs[path]
+            for part in keys:
+                node = node[part]
             for missing in (True, False):
-                with self.subTest(path=path, keys=keys, missing=missing):
-                    doc = node = read(path)
-                    for part in keys:
-                        node = node[part]
+                with self.subTest(path=path, keys=keys, missing=missing), patch.dict(node):
                     if missing:
                         del node[key]
                     else:
