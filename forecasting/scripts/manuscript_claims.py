@@ -235,7 +235,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
 
     pins = {}
     population = (repo / "forecasting/data/pce/PROVENANCE.md").read_text()
-    age = re.search(r"population aged (\d+) and over", population)[1]
+    age = re.search(r"Civilian noninstitutional population aged (\d+) and over", population)[1]
     pins["abstract"] = [
         f"From {date_span}, BLS's thresholds for {reference} rose {extent(new_bls, 0)} percent",
         f"(CPI-U) rose {new:.0f} percent",
@@ -243,8 +243,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"compare each rule's {horizon}-year growth with BLS's",
         f"Over {later}, CPI-U misses BLS's thresholds by a mean absolute {cpi[MAE]:.2f} percent",
         f"composite of the threshold basket's CPI components misses by {comp[MAE]:.2f} percent",
-        f"thresholds with {pce_window}-year averages of personal consumption expenditures per person "
-        f"aged {age} and over, from data as published at the time, misses by {mae('pce', later)} percent",
+        f"Our adaptation of Corinth's rule misses by {mae('pce', later)} percent",
+        f"we grow the thresholds with {pce_window}-year averages of personal consumption expenditures "
+        f"per member of the civilian noninstitutional population aged {age} and over, with consumption "
+        "and population as published at the time",
         f"Over {earlier}, our adaptation of Corinth's rule misses by {mae('pce', earlier)} percent, "
         f"against {mae('cpi_u', earlier)} percent for CPI-U",
         f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
@@ -367,15 +369,19 @@ def claims(repo: Path) -> dict[str, list[str]]:
     different, = (row[0] for row in comparison if len({row[i] for i in cpi_columns}) > 1)
     # The two papers name their runs differently, and the item-level runs use
     # another sample and keep the food-at-home summary until a set quarter.
+    # Tenure code 3 also differs; the replication paper finds no unit with it.
     component_receipt = read("data/inkind/ce_inkind_bls_components_2019_2025.json")
     item_runs = [v for k, v in component_receipt["runs"].items() if k.endswith("_item_level")]
     if len(item_runs) != 2 or any(
-        (v["sample_policy"]["tenure5"], v["sample_policy"]["unit_rule"]) != ("owner_without_mortgage", "member_file")
+        (v["sample_policy"]["tenure3"], v["sample_policy"]["tenure5"], v["sample_policy"]["unit_rule"])
+        != ("exclude", "owner_without_mortgage", "member_file")
         for v in item_runs
     ):
         raise ValueError("the item-level runs no longer use the sample the text describes")
     rules_off = component_receipt["item_level"]["all_rules_off_check"]
-    if (rules_off["sample_policy"]["tenure5"], rules_off["sample_policy"]["unit_rule"]) != ("exclude", "fmli") or max(
+    if (
+        rules_off["sample_policy"]["tenure3"], rules_off["sample_policy"]["tenure5"], rules_off["sample_policy"]["unit_rule"]
+    ) != ("owner_with_mortgage", "exclude", "fmli") or max(
         abs(x) for x in rules_off["largest_relative_difference_from_fcsuti"].values()
     ) > rules_off["tolerance"]:
         raise ValueError("the summary run no longer uses the sample the text describes")
@@ -406,12 +412,12 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
         f"we build the thresholds {word(len(feasible))} ways",
         f"Each run comes in {stage_count} stages",
-        "The replication paper's main run is instead the item-level run with home internet and benefits, "
-        "and it calls the adjusted run its published-definitions run",
-        "It counts adults and children from the CE's member file and groups rent-free units with owners "
-        "without mortgages",
-        "The other two runs take those counts from the CE's family-level file and leave rent-free units out",
-        f"Before {food_quarter[1]}Q{food_quarter[2]}, the item-level run takes food at home from the CE's summary",
+        f"and from {food_quarter[1]}Q{food_quarter[2]} we build food at home from item records",
+        "In it, we count adults and children from the CE's member file and group rent-free units with "
+        "owners without mortgages. In the other two runs, we take those counts from the CE's family-level "
+        "file and leave rent-free units out",
+        "We also treat owners with tenure code 3 differently in the item-level run, but no unit in these "
+        "files has that code",
         f"home internet and up to {n_benefits} imputed benefits",
         f"we weight the same {word(len(components))} CPI components",
         f"window ends with the {q_end} quarter of the target year",
@@ -423,8 +429,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"December {last} CPI on {full_date(dates[last]['december_cpi']['date'])}",
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
-        f"The price rules and our main run's replication growth therefore had their CPI and CE inputs about "
-        f"{approximate(min(lags))} to {approximate(max(lags))} months before the date BLS's pages give",
+        "For the price rules and our main run's replication growth, December CPI was therefore the last "
+        f"dated input, and it came out about {approximate(min(lags))} to {approximate(max(lags))} months "
+        "before the date BLS's pages give",
         f"We take PCE as of {vintage}",
         f"came out {word(round((date.fromisoformat(dates[last]['thresholds']['date']) - date.fromisoformat(revision)).days / 7))} "
         f"weeks before the {last} thresholds",
@@ -566,8 +573,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
     def dollars(name):
         return f"${rent[name][base]:,.0f} to ${rent[name][last]:,.0f}"
 
-    # The later release drops rent-free and student-housing units (CUTENURE
-    # 5 and 6) and minor-only units, which the registered replication kept.
+    # In the later replication we drop rent-free and student-housing units
+    # (CUTENURE 5 and 6) and minor-only units, which the registered one kept.
     # Rescore its saved sensitivity that counts codes 5 and 6 as renters.
     sample_rows = {(r["rule"], r["target_year"]): r for r in ce["projection_evaluation"]["rows"]}
     later_rows = [sample_rows["replication_ratio", int(last)], sample_rows["fcsuti_cpi", int(last)]]
@@ -656,11 +663,13 @@ def claims(repo: Path) -> dict[str, list[str]]:
     if not support or int(support[2]) != threshold:
         raise ValueError("the thin-support rule no longer matches its threshold")
     measures = {"unique originals": "distinct donors",
-                "allocation-expected originals": "the donors our allocation expects",
+                "allocation-expected originals": "the expected donors under our population-weighted allocation",
                 "donor-collapsed Kish": "a donor-collapsed Kish count"}
     support = support[1].split(", ")
     if support != list(measures):
         raise ValueError("the thin-support rule no longer uses the three counts the caption names")
+    if not assumptions["acs"]["geography_method"].startswith("Population-weighted"):
+        raise ValueError("the donor allocation is no longer population-weighted")
     if assumptions["acs"]["kish_interpretation"] != "Unequal-weight diagnostic; not survey-design effective sample size":
         raise ValueError("the Kish count's recorded interpretation has changed")
     diagnostics = projected[final]["median_diagnostics"]
@@ -719,18 +728,17 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"from CE files available on {info}",
         f"Under the CE trend, we assume real growth of {rate(fit)} percent a year in the spending of "
         f"projected CE records",
-        f"and with {zero} real growth, none",
         f"The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
         f"indexes missed Census's published values by a mean absolute {validation['mean_absolute_percentage_error']:.2f} "
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
         f"projected {target} indexes with Census's for {validation['area_count']} areas",
-        f"For the {modeled} modeled areas in the {final} window, the support rows give {word(len(support))} "
-        f"counts of the {donor} donor records behind each area: "
+        f"For the {modeled} modeled areas in the {final} window, the support rows give, across areas, the "
+        f"range of {word(len(support))} counts of the {donor} donor records behind each area: "
         + ", ".join(list(measures.values())[:-1]) + ", and " + list(measures.values())[-1]
         + ", which reflects unequal weights but is not a survey-design effective sample size",
-        "Local topcoding warnings flag areas whose own median may depend on topcoded rents or utility charges",
-        f"smallest of the {word(len(support))} falls below {threshold}",
+        f"smallest of the {word(len(support))} falls below {threshold}. Local topcoding warnings flag areas "
+        "whose own median may depend on topcoded rents or utility charges",
     ]
     majority = "more than half" if min(spending) > 50 else "at most half"
     if not (pce["rules"][VARIANT]["periods"][later][MAE] < periods[later][MAE]
@@ -743,8 +751,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"For {horizon}-year projections, our adaptation of Corinth's rule beats both price rules over {earlier} and {later}",
         f"Over {later}, the only years we can test it, replication growth does better",
         f"With {years} target years, we cannot rank the replication runs",
-        f"when we add {last}, our main run and the item-level run with home internet but without benefits swap places",
-        f"beats our adaptation over {later} and loses to it over {earlier}",
+        f"when we add {last}, our main run and the item-level run with home internet but without benefits "
+        "reverse their order",
+        "The composite variant of the aggregate-consumption rule differs from our adaptation of Corinth's "
+        f"rule only in its price index. It beats our adaptation over {later} and loses to it over {earlier}",
         f"Our registered forecast covers only {last}",
         f"revised {revised_start} thresholds and corrected its {revision_span} thresholds in "
         + date.fromisoformat(revision).strftime("%B %Y"),

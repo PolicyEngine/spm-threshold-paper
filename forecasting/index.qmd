@@ -36,10 +36,11 @@ abstract: |
   so the scores compare each rule's one-year growth with BLS's. Over
   2020–2025, CPI-U misses BLS's thresholds by a mean absolute 2.29
   percent, and a composite of the threshold basket's CPI components
-  misses by 1.65 percent. Our adaptation of Corinth's rule, which grows
+  misses by 1.65 percent. Our adaptation of Corinth's rule misses by 1.20 percent. In it, we grow
   the thresholds with five-year averages of personal consumption
-  expenditures per person aged 16 and over, from data as published at
-  the time, misses by 1.20 percent. Over the same years, with each run's
+  expenditures per member of the civilian noninstitutional population
+  aged 16 and over, with consumption and population as published at the
+  time. Over the same years, with each run's
   own CPI weights, growth in thresholds we replicate from public
   Consumer Expenditure (CE) Survey files misses by 0.51 percent in our
   main run and by 0.49 to 0.66 percent across the runs we score. With
@@ -334,27 +335,32 @@ replaces $I$ with the composite.
 **Replication growth.** $g_{T,h}=\widetilde B_{T,h}/\widetilde
 B_{T-1,h}$, where $\widetilde B$ is our replication of BLS's threshold
 from the public CE Interview files. In the replication paper, we build
-the thresholds three ways: from the CE's spending summaries, from those
-summaries adjusted toward BLS's published definitions, and with food,
-shelter and utilities rebuilt from item-level spending records
-[@ghenis2026replicating]. Each run takes clothing from the CE's apparel
-summary. We call them the summary run, the adjusted run and the
-item-level run. The replication paper lists where each run departs
-from BLS's definitions. Each run comes in three
-stages: without home internet or benefits, with home internet, and with
-home internet and up to five imputed benefits. For the stage with
+the thresholds three ways [@ghenis2026replicating]. In the summary run,
+we take spending from the CE's family-level summaries. In the adjusted
+run, we adjust those summaries toward BLS's published definitions. In
+the item-level run, we start from the food, shelter and utility
+summaries and remove each item record that those definitions leave
+out, and from 2024Q2 we build food at home from item records. In every
+run, we take clothing from the CE's apparel summary. The replication
+paper lists where each run departs from BLS's definitions. Each run
+comes in three stages: without home internet or benefits, with home
+internet but without benefits, and with home internet and up to five
+imputed benefits. For the stage with
 benefits, we impute school lunches, WIC, LIHEAP and broadband with
 participation models fitted to the Current Population Survey Annual
 Social and Economic Supplement (CPS ASEC), and rental assistance with a
 model of CE renters' rents. Our main run is the summary run without home
-internet or benefits. The replication paper's main run is instead the
-item-level run with home internet and benefits, and it calls the
-adjusted run its published-definitions run [@ghenis2026replicating].
-The item-level run also uses a different sample. It counts adults and
-children from the CE's member file and groups rent-free units with
-owners without mortgages. The other two runs take those counts from the
-CE's family-level file and leave rent-free units out. Before 2024Q2, the
-item-level run takes food at home from the CE's summary.
+internet or benefits. In the replication paper, we bring spending to
+threshold-year dollars with BLS's FCSUti index, and our main run is the
+item-level run with home internet and benefits (@tbl-growth-after).
+There, we call the adjusted run the published-definitions run
+[@ghenis2026replicating]. The item-level run also differs in its
+sample. In it, we count adults and children from the CE's member file
+and group rent-free units with owners without mortgages. In the other
+two runs, we take those counts from the CE's family-level file and
+leave rent-free units out. We also treat owners with tenure code 3
+differently in the item-level run, but no unit in these files has that
+code [@ghenis2026replicating].
 
 To bring earlier quarters to threshold-year dollars, we weight the same
 five CPI components by the spending of the CE units with children in
@@ -380,15 +386,16 @@ in the year than the 2023 files, and December 2025 CPI on January 13,
 2026 [@blsnewsreleases]. BLS released the 2025 files, which complete
 the 2026 window, on October 29, 2026 [@blscerelease2025].
 
-The price rules and our main run's replication growth therefore had
-their CPI and CE inputs about three to eight months before the date
-BLS's pages give for each threshold (@tbl-timing). We take PCE as of
-February 15, about a month after December CPI. The replication runs
-that impute benefits also need CPS ASEC files, which the table does not
-date. Each rule also starts from the prior year's threshold under the
-target year's method, and the table does not show when that threshold
-came out. The intervals therefore show when the CPI and CE inputs
-came out, not when a forecaster could have made each projection. We
+For the price rules and our main run's replication growth, December
+CPI was therefore the last dated input, and it came out about three to
+eight months before the date BLS's pages give for each threshold
+(@tbl-timing). We take PCE as of February 15, about a month after
+December CPI. For the runs with imputed benefits, we also need CPS ASEC
+files, which the table does not date. Each rule also starts from the
+prior year's threshold under the target year's method. The table does
+not show when that threshold came out. Because of those gaps, the
+intervals do not show when a forecaster could have made each
+projection. We
 score every rule from the corrected series, which came out five weeks
 before the 2025 thresholds. We use the CE and CPI files
 as we retrieved them in 2026, not the versions available at each date.
@@ -410,8 +417,8 @@ those for 2023 through 2025. They give no day for 2020, so the table
 gives no interval for that year. Census's reports date some final
 thresholds earlier: those for 2022 to May 11, 2023 [@p60-283, p. 34],
 and those for 2025 to July 15, 2026 [@p60-290, p. 14]. Each interval
-runs to the date on BLS's page. [Appendix A](#reproducibility) points
-to the bls.gov page for each date.
+runs to the date on BLS's page. [Appendix A](#reproducibility) lists
+the bls.gov page for each of the table's dates.
 :::
 
 ::: {#tbl-composite}
@@ -491,8 +498,9 @@ the adjusted run's error falls, and the other two runs' errors rise.
 {{< include tables/growth_rule_runs.md >}}
 
 One-year errors of replication growth, 2020–2025, over 18 tenure-years,
-for each replication run and stage, in percent of BLS's threshold. Each
-run brings spending to threshold-year dollars with its own CPI weights.
+for each replication run and stage, in percent of BLS's threshold.
+@sec-rules defines the runs and stages, including the item-level run's
+different sample. Each run brings spending to threshold-year dollars with its own CPI weights.
 The standard errors, in percentage points of growth, measure
 replicate-weight sampling variation. For the stage with benefits, they
 also include the variation across the benefits' five imputations. They
@@ -515,6 +523,7 @@ deflator.
 One-year errors of replication growth, 2020–2025, over 18 tenure-years,
 for each run and stage when it brings spending to threshold-year dollars
 with BLS's FCSUti index, which BLS reports on its threshold pages.
+@sec-rules defines the runs.
 Standard errors are in percentage points of growth and, for the stage
 with benefits, include the imputations' variation. Dashes mark the
 stage without home internet or benefits, for which the receipts give
@@ -638,11 +647,12 @@ those its 2025 threshold page states.
 
 In @sec-scores, our main run comes from a replication we rebuilt in
 September 2026 with a later release of the calculator. It misses 2025
-by 0.96 percent, and its blend by 1.33 percent. The later release
-leaves out units that the registered replication counted as renters: units that occupy their homes without paying cash rent, and
-units in student housing. It also leaves out units made up only of
+by 0.96 percent, and its blend by 1.33 percent. In that
+replication, we left out units that the registered replication counted
+as renters: units that occupy their homes without paying cash rent, and
+units in student housing. We also left out units made up only of
 children, which the registered replication kept. If we count rent-free
-and student-housing units as renters again in the later release, while
+and student-housing units as renters again, while
 still leaving out units made up only of children, replication growth
 misses 2025 by 0.73 percent and the blend by 1.18 percent, against
 0.75 and 1.17 percent for the registered replication and forecast. We
@@ -720,8 +730,7 @@ shelter mean; we have not separated those effects.
 Projected thresholds for the reference unit of two adults and two
 children, in nominal dollars, under each scenario, from CE files
 available on September 9, 2026. Under the CE trend, we assume real
-growth of 0.91 percent a year in the spending of projected CE records,
-and with zero real growth, none. From 2026 through 2029, each window
+growth of 0.91 percent a year in the spending of projected CE records. From 2026 through 2029, each window
 holds both observed and projected quarters, and from 2030 on, only
 projected ones.
 In each window, we re-estimate the thresholds from all its records.
@@ -739,9 +748,10 @@ against 1.73 percent for carrying the 2023 indexes forward
 Diagnostics for the projected rent indexes. In the ACS test, we
 compare projected 2024 indexes with Census's for 341 areas, weighting
 each area equally, by mean absolute percentage error (MAPE). For the
-349 modeled areas in the 2035 window, the support rows give three
-counts of the 2024 donor records behind each area: distinct donors,
-the donors our allocation expects, and a donor-collapsed Kish count,
+349 modeled areas in the 2035 window, the support rows give, across
+areas, the range of three counts of the 2024 donor records behind each
+area: distinct donors, the expected donors under our population-weighted
+allocation, and a donor-collapsed Kish count,
 which reflects unequal weights but is not a survey-design effective
 sample size. We call an area's support thin when the smallest of the
 three falls below 30. Local topcoding warnings flag areas whose own
@@ -766,8 +776,8 @@ the CE microdata and a replication.
 
 With six target years, we cannot rank the replication runs. For
 example, when we add 2025, our main run and the item-level run with
-home internet but without benefits swap places. The composite variant
-of the aggregate rule differs from our adaptation of Corinth's rule
+home internet but without benefits reverse their order. The composite
+variant of the aggregate-consumption rule differs from our adaptation of Corinth's rule
 only in its price index. It beats our adaptation over 2020–2025 and
 loses to it over 2006–2019. Our registered forecast
 covers only 2025.
@@ -819,7 +829,7 @@ every pull request once the manuscript holds no drafting markers.
 |---|---|---|
 | @tbl-cumulative, @tbl-pce | `build_pce_rule.py` | PCE and population vintages from ALFRED and CPI from FRED, in `forecasting/data/pce/`, checked against `SHA256SUMS`; BLS's CPI in `data/bls_cpi_series.json`; BLS's thresholds in `data/threshold_series.json` and `data/current/ce_replication_2019_2025.json` |
 | @tbl-inkind-accounting | `build_inkind_tables.py` | BLS's published thresholds and shares and the CPI-U ratio in the in-kind component receipt, and BLS's FCSUti index and the price factor in the in-kind replication receipt, both under `forecasting/data/inkind/` |
-| @tbl-timing | `build_release_timing.py` | `forecasting/data/release_dates.json`, which gives the bls.gov page for each date |
+| @tbl-timing | `build_release_timing.py` | `forecasting/data/release_dates.json`, which gives the bls.gov page for each of the table's dates |
 | @tbl-composite, @tbl-evaluation, @tbl-evaluation-levels | `evaluate_nowcast_2025.py` | The registered forecast in `data/nowcast_2025.json` and the original at tag `v1.0-original-nowcast`; BLS's 2025 thresholds in `data/bls_2025_thresholds.json`; `data/bls_cpi_series.json`; `data/threshold_series.json` |
 | @tbl-rule-scores, @tbl-growth-runs, @tbl-growth-after | `build_rule_scores.py` | The CE replication receipt under `data/current/`, and the in-kind component and replicate-uncertainty receipts under `data/inkind/` |
 | @tbl-backtest, @tbl-nowcast | `build_tables.py` | `data/nowcast_2025.json`, `data/replication_results.json`, `data/bls_cpi_series.json` and `data/threshold_series.json` |
