@@ -1,6 +1,6 @@
 """Score aggregate consumption and price projections of SPM thresholds.
 
-Run python3 -B forecasting/scripts/build_pce_rule.py --output-root .
+Run python3 -IB forecasting/scripts/build_pce_rule.py --output-root .
 from the repository root to refresh the forecasting paper's JSON and tables.
 """
 
@@ -44,13 +44,15 @@ WEIGHTS = {
     "CUUR0000SAF": 30, "CUUR0000SAA": 5, "CUUR0000SAH1": 45,
     "CUUR0000SAH2": 12, "CUUR0000SEED": 4,
 }
+CONSUMPTION_WINDOW_YEARS = 5
+PROXY_INCREMENT = 0.001
 VARIANT = "pce_composite_chosen_after_scoring"
 RULES = {
     "cpi_u": ("CPI-U", "Annual CPI-U ratio"),
     "fcsuti_cpi": ("Composite prices", "Weighted mean of five annual CPI component ratios"),
     "pce": (
-        "Aggregate consumption (Corinth's rule)",
-        "Five-year mean of per-capita PCE with CPI-U growth plus 0.001 (primary)",
+        "Aggregate consumption (adapted from Corinth)",
+        f"Five-year mean of per-capita PCE with CPI-U growth plus {PROXY_INCREMENT} (primary)",
     ),
     VARIANT: (
         "Aggregate consumption with composite prices (chosen after scoring)",
@@ -139,7 +141,7 @@ def annual_mean(months: dict, label: str) -> float:
 def price_growth(files: dict, bls: dict) -> tuple[dict, dict, dict]:
     levels, skipped = {}, {}
     # The denominator for the first target reaches back to 2000.
-    years = range(TARGETS.start - 6, TARGETS.stop)
+    years = range(TARGETS.start - CONSUMPTION_WINDOW_YEARS - 1, TARGETS.stop)
     for series, fred in FRED.items():
         monthly = observations(files, f"{fred}.csv", fred)
         annual = bls[series]
@@ -164,9 +166,10 @@ def price_growth(files: dict, bls: dict) -> tuple[dict, dict, dict]:
         return levels[series][year] / levels[series][year - 1]
 
     cpi_u, composite = {}, {}
+    total_weight = sum(WEIGHTS.values())
     for year in years[1:]:
         cpi_u[year] = ratio(ALL_ITEMS, year)
-        composite[year] = math.fsum(w * ratio(s, year) for s, w in WEIGHTS.items()) / 96
+        composite[year] = math.fsum(w * ratio(s, year) for s, w in WEIGHTS.items()) / total_weight
     return cpi_u, composite, skipped
 
 
@@ -177,7 +180,7 @@ def per_capita(files: dict, target: int) -> dict:
     annual = observations(files, pce, f"PCECA_{vintage:%Y%m%d}")
     monthly = observations(files, population, f"CNP16OV_{vintage:%Y%m%d}")
     values = {}
-    for year in range(target - 6, target):
+    for year in range(target - CONSUMPTION_WINDOW_YEARS - 1, target):
         amount = annual.get(year, {}).get(1)
         if amount is None:
             raise ValueError(f"Missing PCE for {year} in {pce}")
@@ -191,7 +194,7 @@ def consumption_growth(values: dict, prices: dict, target: int) -> float:
     def adjusted_mean(end):
         return mean(
             values[y] * math.prod(prices[k] for k in range(y + 1, end + 1))
-            for y in range(end - 5, end)
+            for y in range(end - CONSUMPTION_WINDOW_YEARS, end)
         )
 
     return adjusted_mean(target) / adjusted_mean(target - 1)
@@ -199,11 +202,15 @@ def consumption_growth(values: dict, prices: dict, target: int) -> float:
 
 def growth_factors(files: dict, bls: dict) -> tuple[dict, dict]:
     cpi_u, composite, skipped = price_growth(files, bls)
-    proxy = {year: factor + 0.001 for year, factor in cpi_u.items()}
-    factors = {"cpi_u": cpi_u, "fcsuti_cpi": composite, "pce": {}, VARIANT: {}}
+    proxy = {year: factor + PROXY_INCREMENT for year, factor in cpi_u.items()}
+    factors = {
+        "cpi_u": cpi_u, "fcsuti_cpi": composite, "pce": {}, VARIANT: {},
+        "pce_without_increment": {},
+    }
     for year in TARGETS:
         values = per_capita(files, year)
         factors["pce"][year] = consumption_growth(values, proxy, year)
+        factors["pce_without_increment"][year] = consumption_growth(values, cpi_u, year)
         factors[VARIANT][year] = consumption_growth(values, composite, year)
     return factors, skipped
 
@@ -230,6 +237,20 @@ def thresholds(docs: dict, base: int, end: int) -> dict:
     return levels
 
 
+def score_period(rule: str, factors: dict, levels: dict, targets: range) -> tuple[dict, list]:
+    cells, errors = {}, []
+    for year in targets:
+        factor = number(factors[rule][year], f"{rule} {year} growth factor")
+        cells[str(year)] = {}
+        for tenure in TENURES:
+            projection = levels[year - 1][tenure] * factor
+            error = 100 * (projection / levels[year][tenure] - 1)
+            number(error, f"{rule} {year} {tenure} error", signed=True)
+            cells[str(year)][tenure] = {"growth_factor": factor, "error_percent": error}
+            errors.append(error)
+    return cells, errors
+
+
 def score_rules(docs: dict, factors: dict) -> tuple[dict, dict]:
     rules = {
         rule: {
@@ -246,25 +267,20 @@ def score_rules(docs: dict, factors: dict) -> tuple[dict, dict]:
             bls_growth[tenure][span] = 100 * (levels[end][tenure] / levels[base][tenure] - 1)
 
         targets = range(base + 1, end + 1)
+        period = f"{base + 1}–{end}"
         for rule, score in rules.items():
-            errors = []
-            for year in targets:
-                factor = number(factors[rule][year], f"{rule} {year} growth factor")
-                cells = {}
-                for tenure in TENURES:
-                    projection = levels[year - 1][tenure] * factor
-                    error = 100 * (projection / levels[year][tenure] - 1)
-                    number(error, f"{rule} {year} {tenure} error", signed=True)
-                    cells[tenure] = {"growth_factor": factor, "error_percent": error}
-                    errors.append(error)
-                score["cells"][str(year)] = cells
-            score["periods"][f"{base + 1}–{end}"] = {
+            cells, errors = score_period(rule, factors, levels, targets)
+            score["cells"].update(cells)
+            score["periods"][period] = {
                 "mean_absolute_error_percent": mean(map(abs, errors)),
                 "mean_signed_error_percent": mean(errors),
                 "largest_absolute_error_percent": max(map(abs, errors)),
             }
             chain = math.prod(factors[rule][year] for year in targets)
             score["cumulative_growth_percent"][span] = 100 * (chain - 1)
+        _, errors = score_period("pce_without_increment", factors, levels, targets)
+        sensitivity = rules["pce"]["periods"][period]
+        sensitivity["mean_absolute_error_without_increment_percent"] = mean(map(abs, errors))
     return rules, bls_growth
 
 
@@ -346,6 +362,9 @@ def main() -> None:
     scores = {
         "inputs": inputs,
         "tenures": TENURES,
+        "composite_weights": WEIGHTS,
+        "consumption_window_years": CONSUMPTION_WINDOW_YEARS,
+        "proxy_increment": PROXY_INCREMENT,
         "vintages": {str(year): vintage.isoformat() for year, vintage in VINTAGES.items()},
         "cpi_cross_check_skipped_years": skipped,
         "rules": rules,

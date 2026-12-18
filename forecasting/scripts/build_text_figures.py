@@ -163,6 +163,12 @@ def figures(components: dict, replication: dict) -> dict:
     )
     # The shares reconstruct the published thresholds to within $0.00001.
     check(share, spread["imputed_share_of_growth_beyond_cpi_u_percent"], "share beyond CPI-U", 1e-6)
+    # The price rule indexes the full starting threshold, including benefits.
+    start, end = SPAN
+    captured = {
+        t: 100 * (price - cpi) / (thresholds[end][t] / thresholds[start][t] - cpi)
+        for t in TENURES
+    }
     return {
         "renter_growth_2024_2025": {
             "published_percent": published,
@@ -176,6 +182,8 @@ def figures(components: dict, replication: dict) -> dict:
             "cpi_u_percent": growth(1, cpi),
             "fcsuti_percent": growth(1, price),
             "thresholds_percent": {t: growth(*(thresholds[y][t] for y in SPAN)) for t in TENURES},
+            "whole_threshold_captured_percent": captured,
+            "whole_threshold_left_percent": {t: 100 - captured[t] for t in TENURES},
         },
     }
 
@@ -188,6 +196,10 @@ def sources() -> dict:
         f"{bls}/{y}/band/{group}/rental_assistance"
         for y in RECENT for group in ("by_tenure/renter", "pooled")
     ]
+    cpi = [f"{COMPONENTS}#/inputs/cpi/cpi_u_ratio_2022_2025"]
+    price = [f"{REPLICATION}#/bls_fcsuti_index/levels_2013_100/{y}" for y in SPAN]
+    thresholds = {t: [f"{bls}/{y}/published_thresholds/{t}" for y in SPAN] for t in TENURES}
+    whole_threshold = {t: cpi + price + thresholds[t] for t in TENURES}
     return {
         "renter_growth_2024_2025": {
             "published_percent": published,
@@ -204,11 +216,11 @@ def sources() -> dict:
             } for run in RUNS},
         },
         "growth_2022_2025": {
-            "cpi_u_percent": [f"{COMPONENTS}#/inputs/cpi/cpi_u_ratio_2022_2025"],
-            "fcsuti_percent": [f"{REPLICATION}#/bls_fcsuti_index/levels_2013_100/{y}" for y in SPAN],
-            "thresholds_percent": {
-                t: [f"{bls}/{y}/published_thresholds/{t}" for y in SPAN] for t in TENURES
-            },
+            "cpi_u_percent": cpi,
+            "fcsuti_percent": price,
+            "thresholds_percent": thresholds,
+            "whole_threshold_captured_percent": whole_threshold,
+            "whole_threshold_left_percent": whole_threshold,
         },
     }
 

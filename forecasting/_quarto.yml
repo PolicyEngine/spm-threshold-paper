@@ -15,6 +15,19 @@ format:
     include-in-header:
       - text: |
           \usepackage{fancyvrb}
-          % Keep the appendix's long file paths inside their table cells.
-          \newcommand{\tablecode}[1]{{\scriptsize\ttfamily #1}}
-          \AddToHook{env/longtable/begin}{\footnotesize\setlength{\tabcolsep}{3pt}\let\texttt\tablecode}
+          % Allow long paths to wrap after a slash, including in the appendix table.
+          \ExplSyntaxOn
+          \NewDocumentCommand{\pathcode}{m}{
+            \group_begin:
+            \ttfamily
+            \tl_set:Nn \l_tmpa_tl {#1}
+            \tl_replace_all:Nnn \l_tmpa_tl {/} {\slash}
+            \tl_use:N \l_tmpa_tl
+            \group_end:
+          }
+          \ExplSyntaxOff
+          \let\texttt\pathcode
+          \newcommand{\tablecode}[1]{{\scriptsize\pathcode{#1}}}
+          % Give long URLs in the bibliography a little room to shrink.
+          \AtBeginDocument{\Urlmuskip=0mu plus 1mu minus 0.1mu}
+          \AddToHook{env/longtable/begin}{\footnotesize\setlength{\tabcolsep}{2.5pt}\let\texttt\tablecode}

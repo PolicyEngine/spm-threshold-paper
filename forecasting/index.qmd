@@ -28,24 +28,30 @@ abstract: |
   The Bureau of Labor Statistics (BLS) publishes each year's Supplemental
   Poverty Measure (SPM) thresholds in the following year, so anyone who
   projects SPM poverty sooner has to estimate them. From 2019 to 2025,
-  BLS's thresholds rose 40 to 44 percent and CPI-U rose 26 percent. We
-  score five rules that project each threshold one year ahead from the
-  last published one. Over 2020–2025, CPI-U misses BLS's thresholds by a
-  mean absolute 2.29 percent, and a composite of the threshold basket's
-  CPI components misses by 1.65 percent. Corinth's rule, which grows the
-  thresholds with five-year averages of per-capita personal consumption
-  expenditures, misses by 1.20 percent as we apply it, with the data
-  available at the time. Over 2006–2019, it misses by 0.74 percent,
-  against 1.15 percent for CPI-U. Growth in thresholds we replicate from public Consumer
-  Expenditure (CE) Survey files misses by 0.49 to 0.66 percent over
-  2020–2025 across the replication runs we score, but six overlapping
-  years cannot rank them. Before BLS published its 2025
-  thresholds, we registered a forecast that averaged replication growth
-  and composite prices. It fell short by 0.69 percent for owners with
+  BLS's thresholds for two adults and two children rose 40 to 44
+  percent, and the Consumer Price Index for All Urban Consumers (CPI-U)
+  rose 26 percent. We score five rules that grow BLS's threshold for one
+  year into a projection for the next. We score them after the fact,
+  projecting from and comparing with BLS's thresholds as they now stand,
+  so the scores compare each rule's one-year growth with BLS's. Over
+  2020–2025, CPI-U misses BLS's thresholds by a mean absolute 2.29
+  percent, and a composite of the threshold basket's CPI components
+  misses by 1.65 percent. Our adaptation of Corinth's rule, which grows
+  the thresholds with five-year averages of per-capita personal
+  consumption expenditures as published at the time, misses by 1.20
+  percent. Over 2006–2019, it misses by 0.74 percent, against 1.15
+  percent for CPI-U. Growth in thresholds we replicate from public
+  Consumer Expenditure (CE) Survey files misses by 0.51 percent in our
+  main run and by 0.49 to 0.66 percent across the runs we score. An
+  equal blend of that growth with composite prices misses by 0.90
+  percent. With six overlapping years, we cannot rank the replication
+  runs.
+  Before BLS published its 2025 thresholds, we registered a forecast
+  with the equal blend. It fell short by 0.69 percent for owners with
   mortgages, 0.55 percent for owners without mortgages and 2.27 percent
-  for renters. From BLS's published shares, out-of-pocket spending
-  beyond BLS's own price index supplies 54 to 60 percent of the
-  thresholds' 2022–2025 growth beyond CPI-U.
+  for renters. From BLS's published shares, we estimate that
+  out-of-pocket spending beyond BLS's own price index accounts for 54 to
+  60 percent of the thresholds' 2022–2025 growth beyond CPI-U.
 ---
 
 <!--
@@ -55,60 +61,68 @@ fact catalogs and the registered forecast record.
 
 # Introduction
 
+In September 2025, the Census Bureau reported that updating the 2023
+Supplemental Poverty Measure (SPM) thresholds with inflation in the
+Consumer Price Index for All Urban Consumers (CPI-U) would have put the
+2024 SPM poverty rate at 12.4 percent. With the 2024 thresholds the
+Bureau of Labor Statistics (BLS) published, Census put the rate at 12.9
+percent [@creamer2025; @p60-287].
+
 BLS publishes each year's SPM thresholds in the following year. It
 published the 2025 thresholds on August 24, 2026 [@bls2025thresholds].
 Anyone who estimates SPM poverty for a year before BLS publishes that
 year's thresholds, or who projects the effect of a policy that starts
-later, needs an estimate of them.
+later, needs an estimate of them. The analysts we found start from
+thresholds BLS has already published, and most move them with a price
+index, a past trend or not at all.
 
-The projections we found start from the last thresholds BLS published
-and move them with a price index, a past trend or not at all. For
-example, the Urban Institute's projections of 2021 poverty adjusted the
-2019 thresholds for projected inflation [@wheaton2021], and the Budget
-Lab at Yale grows the thresholds with CPI-U [@yale2025tariffs]. The
-Century Foundation assumed the average SPM threshold would rise 2.9
-percent a year after 2020, its average year-to-year change from 2016
-to 2020 [@collyer2022]. Columbia's monthly poverty estimates for 2020 and 2021
-used the 2019 thresholds and noted that projecting new ones would need
-more timely consumption data [@parolin2022]. In September 2025,
-Census reported that CPI-U growth from the 2023 thresholds would have
-put the 2024 SPM poverty rate at 12.4 percent, against the 12.9 percent
-it published with BLS's 2024 thresholds [@creamer2025; @p60-287].
+For example, the Urban Institute adjusted the 2019 thresholds for
+projected inflation in its projections of 2021 poverty [@wheaton2021],
+and the Budget Lab at Yale grows the thresholds with CPI-U in its
+baseline without tariffs [@yale2025tariffs]. The Century Foundation
+assumed the average SPM threshold would rise 2.9 percent a year after
+2020, its average year-to-year change from 2016 to 2020 [@collyer2022].
+Parolin and colleagues [-@parolin2022] used the 2019 thresholds in
+Columbia's monthly poverty estimates for 2020 and 2021. They noted that
+projecting new thresholds would need more timely consumption data.
 
 A price index misses part of what moves the thresholds. BLS sets them
-from five years of CE Interview spending on food, clothing, shelter,
-utilities, telephone and internet (FCSUti), and re-estimates them every
-year [@blsspmhome]. When spending near the middle of the distribution
-grows faster than prices, the thresholds outgrow any price index
-(@sec-growth).
-Anchored SPM measures hold a threshold fixed in real terms on purpose
-[@wimer2016; @nasem2019], and Creamer [-@sehsd2026] proposes a standard
-that updates once a decade and follows CPI-U in between. Those measures
-answer a different question from ours: we predict the thresholds BLS
-will publish.
+from five years of spending on food, clothing, shelter, utilities,
+telephone and internet (FCSUti) in the Consumer Expenditure (CE)
+Interview Survey [@blsspmhome]. It re-estimates them every year. The
+thresholds rose faster than CPI-U from 2019 to 2025, and from 2022 to
+2025 faster than BLS's own FCSUti price index (@sec-growth).
+Researchers who anchor the SPM hold a threshold fixed in real terms on
+purpose [@wimer2016; @nasem2019]. Creamer [-@sehsd2026] proposes a
+standard that updates once a decade and follows CPI-U in between. We
+ask a different question: how well each rule predicts the thresholds
+BLS will publish.
 
 Corinth [-@corinth2023, pp. 10–12] projects average SPM thresholds
 through 2033 with the five-year average of per-capita personal
-consumption expenditures (PCE). The paper compares the rule with
-BLS's thresholds by cumulative growth from 2007 to 2021: 42 percent
-for thresholds grown with PCE, against 38 percent for BLS's
-[-@corinth2023, pp. 12–13]. Apart from the registered forecast we
-report here, we found no published score of year-ahead projections
-against the thresholds BLS went on to publish.
+consumption expenditures (PCE). Corinth checks the approach against
+BLS's thresholds over 2007–2021, with BLS's FCSUti index for prices:
+thresholds grown with PCE rose 42 percent, and BLS's average threshold
+across tenures 38 percent [-@corinth2023, pp. 12–13]. Apart from the
+registered forecast we report here, we found no published score of
+year-ahead projections against the thresholds BLS went on to publish.
 
-We score five rules against BLS's thresholds, one year ahead, starting
-each projection from the last published threshold (@sec-rules). Three of them need
-only published aggregates: CPI-U, a composite of the threshold basket's
-CPI components, and Corinth's per-capita PCE rule. We score those three
-over 2006–2019 under BLS's earlier method and over 2020–2025 under its
-revised one. The other two need CE microdata: growth in thresholds we
-replicate from the public CE files, and an equal blend of that growth
-with composite prices. We score them over 2020–2025, the years our
-replication covers [@ghenis2026replicating]. Before BLS published its
-2025 thresholds, we registered a forecast with the equal blend, and we
-report it as scored (@sec-registered). Finally, we project the CE and rent records to
-2035 under stated assumptions and report the results as conditional
-scenarios (@sec-rolling).
+We score five rules that grow each of BLS's thresholds one year ahead
+(@sec-rules). Three need only published aggregates: CPI-U, a composite
+of the threshold basket's CPI components, and our adaptation of
+Corinth's per-capita PCE rule. We score those three over 2006–2019
+under BLS's earlier method and over 2020–2025 under its revised one.
+The other two need CE microdata: growth in thresholds we replicate from
+the public CE files, and an equal blend of that growth with composite
+prices. We score them over 2020–2025, the years our replication covers
+[@ghenis2026replicating]. We ran all of these comparisons after BLS
+published the thresholds we score them against. Over 2020–2025,
+replication growth has the smallest mean absolute error, 0.51 percent,
+against 2.29 percent for CPI-U (@sec-scores).
+Before BLS published its 2025 thresholds, we registered a forecast with
+the equal blend, and we report it as scored (@sec-registered). Finally,
+we project the CE and rent records to 2035 under stated assumptions and
+report the results as conditional scenarios (@sec-rolling).
 
 # How BLS's thresholds outgrow CPI-U {#sec-growth}
 
@@ -118,25 +132,43 @@ BLS sets a threshold for a reference unit of two adults and two
 children in each of three housing tenures: owners with mortgages,
 owners without mortgages and renters [@blsspmhome]. Since its revised
 2019 thresholds, BLS ranks consumer units with children by their
-FCSUti spending, scaled to the reference unit. It takes the mean of the
-47th to 53rd percentiles, multiplies it by 1.2, and swaps in each
-tenure's own shelter and utilities. It then sets the threshold at 82
-percent of the result [@blsspmhome; @bls2026corrected]. Before it
-estimates the thresholds, BLS adds the value of five in-kind benefits to
-each unit's out-of-pocket spending [@blsspmhome].
+FCSUti spending, scaled to the reference unit, and takes the mean
+spending of the units between the 47th and 53rd percentiles. It
+multiplies that mean by 1.2 to allow for other basic goods and
+services. For each tenure, it then replaces the band's mean
+spending on shelter and utilities with the mean for that tenure's
+units in the band [@blsspmhome]. It sets the threshold at 82 percent of
+the result; before it corrected the series on July 17, 2026, it used
+83 percent [@blsspmhome; @bls2026corrected].
 
-The window lags a year. BLS bases its 2024 thresholds on CE interviews
-from 2019Q2 through 2024Q1, "to represent the years 2019 through 2023"
-[@blsspmhome]. It brings earlier quarters to threshold-year dollars with
-its FCSUti price index, which it builds as a twelve-month annual average
-of the matching CPI components [@blsspmhome]. For its 2005–2019
-thresholds, BLS used the five most recent years without the lag, a
-band around the 33rd percentile of units with exactly two children, and
-the all-items CPI-U [@blsspmhome]. BLS reissued its 2019–2024
-thresholds on July 17, 2026, after it found errors in the code that
-produced them [@bls2026corrected]. We score against that corrected
-series, with its revised 2019 thresholds, and against the 2025
-thresholds BLS published in August 2026.
+Before it estimates the thresholds, BLS adds imputed in-kind benefits
+from the Low Income Home Energy Assistance Program (LIHEAP), school
+lunches, the Special Supplemental Nutrition Program for Women, Infants,
+and Children (WIC) and rental assistance to each unit's out-of-pocket
+spending, and from the 2023 thresholds on, broadband benefits too
+[@blsspmhome; @blsthresholdsxlsx]. It adds WIC only where a state has
+not fully moved WIC to electronic benefit transfer [@blsspmhome]. It
+adds no benefits from the Supplemental Nutrition Assistance Program
+(SNAP), because it assumes households spend them like cash, so that
+reported food spending already includes them [@blsspmhome].
+
+BLS's revised window lags a year. For example, BLS bases its 2024
+thresholds on CE interviews from 2019Q2 through 2024Q1, "to represent
+the years 2019 through 2023" [@blsspmhome]. It brings earlier quarters
+to threshold-year dollars with its FCSUti price index, which it builds
+as a twelve-month annual average of the matching CPI components
+[@blsspmhome].
+
+For its 2005–2019 thresholds, BLS used the five most recent years
+without the lag, a band around the 33rd percentile of units with
+exactly two children, and the all-items CPI-U [@blsspmhome]. BLS
+therefore reports 2019 thresholds under both methods. Those under its
+earlier method end our 2005–2019 span, and those under its revised
+method start our 2019–2025 span. BLS reissued its 2019–2024
+thresholds on July 17, 2026, after it found errors in the
+code that produced them [@bls2026corrected]. We take every threshold
+from BLS's series as it now stands: the corrected 2019–2024 thresholds
+and the 2025 thresholds BLS published in August 2026.
 
 ## Cumulative growth
 
@@ -144,13 +176,19 @@ From 2005 to 2019, BLS's thresholds rose 38.8 to 41.6 percent and
 CPI-U 30.9 percent. From 2019 to 2025, they rose 40.0 to 44.2 percent
 and CPI-U 25.9 percent (@tbl-cumulative). Over the second span, CPI-U
 alone would have left the 2025 thresholds 10 to 13 percent below BLS's.
+For each rule in the table, we chain its one-year growth factors from
+the span's first year. In @sec-scores, we instead start each year's
+projection from BLS's threshold for the year before.
 
 ::: {#tbl-cumulative}
 {{< include tables/cumulative_growth.md >}}
 
-Cumulative growth of BLS's thresholds and of each rule's chained
-one-year growth factors, in percent. The 2005–2019 span uses BLS's
-earlier method and the 2019–2025 span its revised one.
+Cumulative growth, in percent, of BLS's thresholds and of four
+aggregate rules, each chained from its one-year growth factors. The
+earlier span starts from BLS's 2005 thresholds under its earlier
+method, and the later span from its revised 2019 thresholds.
+Replication growth and the equal blend need CE files and appear only in
+the one-year scores.
 :::
 
 ## Why CPI-U falls short, 2022–2025
@@ -158,10 +196,13 @@ earlier method and the 2019–2025 span its revised one.
 From 2022 to 2025, CPI-U rose 10.01 percent and BLS's FCSUti index
 14.19 percent. BLS's thresholds rose 21.61 percent for owners with
 mortgages, 20.63 percent for owners without mortgages and 22.15 percent
-for renters. BLS publishes each threshold's shares by component,
-including the five in-kind benefits [@blsspmshares], so we can split
-each threshold's growth beyond CPI-U into three parts without our
-replication (@tbl-inkind-accounting).
+for renters. BLS publishes each threshold's shares by component
+[@blsspmshares]. They include each in-kind benefit and an Other share
+for the part of the threshold the multiplier adds. From those shares,
+we split each threshold's growth beyond CPI-U into three parts without our
+replication (@tbl-inkind-accounting). In our main accounting, each
+benefit's term includes its part of Other, and broadband takes the
+pooled band's mean.
 
 Let $B_y$ be a threshold, $I_y$ its in-kind benefits' terms,
 $O_y=B_y-I_y$ its out-of-pocket terms, $\pi$ CPI-U's growth factor and
@@ -175,42 +216,48 @@ $$
 =100\left(\frac{B_{2025}}{B_{2022}}-\pi\right).
 $$
 
-For owners with mortgages, the threshold outgrew CPI-U by 11.61 points.
-The FCSUti index's lead over CPI-U supplies 4.11 of those points,
-benefits 0.57 and out-of-pocket spending beyond the index 6.92. For
-owners without mortgages, the parts are 4.10, 0.81 and 5.72 of 10.63
-points, and for renters 4.04, 1.57 and 6.54 of 12.14 points. Prices
-therefore supply 33 to 39 percent of the growth beyond CPI-U, benefits
-4.9 to 12.9 percent and out-of-pocket spending 54 to 60 percent.
+The out-of-pocket terms include food bought with SNAP benefits, which
+BLS counts as reported spending.
 
-BLS also publishes an Other share, the 0.2 multiplier's part of the
-threshold. When each benefit's term carries its part of Other, as
-above, benefits supply 4.9, 7.6 and 12.9 percent. When we keep Other
-separate and count it with out-of-pocket spending, benefits supply 3.5,
-5.8 and 11.8 percent, and out-of-pocket spending with Other 60.9, 55.4
-and 54.8 percent.
+For owners with mortgages, the threshold outgrew CPI-U by 11.61 points.
+We estimate that the FCSUti index's lead over CPI-U accounts for 4.11
+of those points, benefits for 0.57 and out-of-pocket spending beyond the
+index for 6.92. For owners without mortgages, the parts are 4.10, 0.81
+and 5.72 of 10.63 points, and for renters 4.04, 1.57 and 6.54 of 12.14
+points. Prices therefore account for 33 to 39 percent of the growth
+beyond CPI-U, benefits for 4.9 to 12.9 percent and out-of-pocket
+spending for 54 to 60 percent.
+
+In the main accounting, benefits account for 4.9, 7.6 and 12.9 percent.
+In another accounting, we count Other with out-of-pocket spending, and
+we give each tenure the broadband mean of its own units in the band, so
+that each term matches BLS's published share. Benefits then account
+for 3.5, 5.8 and 11.8 percent, and out-of-pocket spending with Other
+for 60.9, 55.4 and 54.8 percent.
 
 ::: {#tbl-inkind-accounting}
 {{< include tables/inkind_accounting.md >}}
 
 BLS's 2022–2025 threshold growth beyond CPI-U in three parts, in points
 of the 2022 threshold, from BLS's published shares, its FCSUti index and
-CPI-U. In the upper rows, each benefit's term carries its part of BLS's
-Other share; in the lower rows, Other counts with out-of-pocket
-spending. Parentheses give each part's share of the growth beyond
+CPI-U. Other is BLS's share for the part of the threshold the
+multiplier adds. In the upper rows, each benefit's term includes its part of Other, and
+broadband takes the pooled band's mean. In the lower rows, Other counts
+with out-of-pocket spending, and broadband takes each tenure's own mean
+in the band. Parentheses give each part's share of the growth beyond
 CPI-U.
 :::
 
-The split holds each year's band means as BLS's shares give them. It
-cannot show how the benefits change which units fall in the band, and
-the out-of-pocket part combines real spending growth with changes in the
-sample as newer CE quarters replace older ones. Even so, the price
-index alone, the part a better price rule could capture, accounts for
-only 33 to 39 percent of the gap.
+We take each year's band means as BLS's shares give them, so we cannot
+see how the benefits change which units fall in the band. The
+out-of-pocket part includes real spending growth and changes in the
+sample as newer CE quarters replace older ones. A price rule that grew
+the whole 2022 threshold with BLS's own index would have captured 34 to
+39 percent of the gap.
 
 # Five projection rules {#sec-rules}
 
-Each rule projects a tenure's threshold for year $T$ from BLS's
+For each rule, we project a tenure's threshold for year $T$ from BLS's
 threshold for year $T-1$:
 
 $$
@@ -219,29 +266,37 @@ $$
 
 and we score the projection by its percentage error,
 $e_{T,h}=100(\widehat B_{T,h}/B_{T,h}-1)$. A negative error means the
-projection falls short of BLS.
+projection falls short of BLS. We take every $B$ from BLS's thresholds
+as they now stand, including the corrected 2019–2024 series
+[@bls2026corrected]. The scores therefore compare each rule's one-year
+growth with BLS's. For 2020–2025, a forecaster before July 17, 2026,
+would have started from the uncorrected thresholds. For 2020–2024, BLS's
+original releases of the targets also differ from the values we score
+against.
 
 **CPI-U.** $g_T$ is the ratio of CPI-U's annual averages for $T$ and
 $T-1$.
 
-**Composite prices.** $g_T=\sum_i w_i\,p_{i,T}/p_{i,T-1}$, with weights
-of 30, 5, 45, 12 and 4 (normalized by their sum of 96) on the CPI-U
-indexes for food and beverages, apparel, shelter, fuels and utilities,
-and telephone services. The composite stands in for BLS's FCSUti index,
-which BLS publishes with the thresholds it deflates [@bls2025thresholds].
-From 2020 to 2025, a fixed-base version of the composite grew within
-0.67 points a year of BLS's index (@tbl-composite). BLS published no
-October 2025 index for most CPI series, including all six our rules use
-[@blscpi2025shutdown]. For its 2025 thresholds, BLS filled that month in the
-FCSUti index, and in the CPI-U it reports beside it, by geometric
-interpolation between September and November [@bls2025thresholds]. Our
-composite and CPI-U rules average the eleven months BLS published, as
-BLS's official annual averages do [@blscpi2025shutdown].
+**Composite prices.** $g_T=\sum_i w_i\,p_{i,T}/p_{i,T-1}$. We weight the
+CPI-U indexes for food and beverages, apparel, shelter, fuels and
+utilities, and telephone services by 30, 5, 45, 12 and 4, and divide by
+their sum of 96. The composite stands in for BLS's FCSUti index, which
+BLS reports on its threshold pages [@bls2025thresholds]. From 2020 to
+2025, a fixed-base version of the composite grew within 0.67 points a
+year of BLS's index (@tbl-composite). BLS published no October 2025
+index for most CPI series, including the six behind our price rules
+[@blscpi2025shutdown]. For its 2025 thresholds, BLS filled that month in
+the FCSUti index, and in the CPI-U it reports beside it, by geometric
+interpolation between September and November [@blsspmhome;
+@bls2025thresholds]. For our composite and CPI-U rules, we average the
+eleven months BLS published, as BLS's official annual averages do
+[@blscpi2025shutdown].
 
-**Aggregate consumption.** We follow Corinth [-@corinth2023, pp. 10–12].
-Let $c_y$ be PCE divided by the civilian noninstitutional population
-aged 16 and over, and $I$ a price index that grows 0.1 point a year
-faster than CPI-U, the paper's stand-in for the FCSUti index. Then
+**Aggregate consumption.** We adapt Corinth's rule
+[-@corinth2023, pp. 10–12]. Let $c_y$ be PCE, which the Bureau of Economic Analysis
+(BEA) publishes, divided by the civilian noninstitutional population
+aged 16 and over. Let $I$ be a price index that grows 0.1 point a year
+faster than CPI-U, Corinth's stand-in for the FCSUti index. Then
 
 $$
 F_T=\frac15\sum_{y=T-5}^{T-1}c_y\frac{I_T}{I_y},\qquad
@@ -249,177 +304,219 @@ g_T=\frac{F_T}{F_{T-1}}.
 $$
 
 The five-year window matches the years BLS's revised method represents.
-For each target year, we take PCE and population from the vintage
-published on February 15 of year $T+1$, so the rule uses only data a
-forecaster had then, as real-time forecast evaluations do
-[@croushore2001; @alfred2026]. Corinth applies the rule to projected
-PCE and to average thresholds by family size; we apply it to realized
-PCE and to each of BLS's three tenure thresholds for the reference
-unit. We also score one variant, chosen after we saw the scores, that
+For each target year, we take PCE and population as available on
+February 15 of year $T+1$ in the Federal Reserve Bank of St. Louis's
+archive of data vintages (ALFRED). The rule's consumption data are
+therefore those a forecaster had then, as in real-time forecast
+evaluations [@croushore2001; @alfred2026]. We take its CPI from files
+we retrieved in 2026. Corinth set the 0.1-point increment to the mean
+gap between FCSUti and CPI-U growth over 2002–2021
+[-@corinth2023, pp. 10–11], so for our earlier target years the
+increment reflects later data. Without the increment, the rule's mean absolute errors
+round to the same 0.74 and 1.20 percent.
+
+Corinth applies the rule to the Congressional Budget Office's
+projections of PCE, population and CPI-U, and to average thresholds by
+family size [-@corinth2023, pp. 10–11]. In the historical check,
+Corinth grows one tenure-weighted 2007 threshold each year, with BLS's
+FCSUti index for prices [-@corinth2023, p. 12]. We apply the rule to realized PCE,
+population and CPI. We restart it each year from BLS's prior-year
+threshold for each tenure, and we use the 0.1-point proxy in every
+year. We also score one variant, chosen after we saw the scores, that
 replaces $I$ with the composite.
 
-**CE replication growth.** $g_{T,h}=\widetilde B_{T,h}/\widetilde
+**Replication growth.** $g_{T,h}=\widetilde B_{T,h}/\widetilde
 B_{T-1,h}$, where $\widetilde B$ is our replication of BLS's threshold
-from the public CE Interview files [@ghenis2026replicating]. The
-replication deflates spending with the composite, not BLS's FCSUti
-index. BLS publishes the index's value for year $T$ only with the
-year-$T$ thresholds [@bls2025thresholds].
+from the public CE Interview files. In the replication paper, we build
+the thresholds three ways: from the CE's spending summaries, from those
+summaries adjusted toward BLS's published definitions, and from
+item-level spending records [@ghenis2026replicating]. That paper lists
+where each run departs from BLS's definitions. Each run comes in three
+stages: without home internet or benefits, with home internet, and with
+home internet and the five imputed benefits. For the stage with
+benefits, we impute school lunches, WIC, LIHEAP and broadband with
+participation models fitted to the Current Population Survey Annual
+Social and Economic Supplement (CPS ASEC), and rental assistance with a
+model of CE renters' rents. Our main run is the summary-based run without home internet or benefits.
+
+To bring earlier quarters to threshold-year dollars, we weight the same
+five CPI components by the spending of the CE units with children in
+each window. In the stages with home internet, we add the CPI for
+internet services. We do not use BLS's FCSUti index, because we treat
+each year's index as unknown to a forecaster until BLS publishes that
+year's thresholds.
 
 **Equal blend.** $g_{T,h}$ averages the composite's and the
 replication's growth factors.
 
 Every rule needs the target year's December CPI, which BLS releases in
-the middle of January of the following year. The replication also needs
-the CE files that complete the window. Under BLS's revised method, the
-window ends with the first quarter of the target year. Each year's
-public Interview files hold the first quarter of the following year
-[@blspumdguide], so the files for the year before the target year
+the middle of January of the following year. Replication growth also
+needs the CE files that complete the window. Under BLS's revised
+method, the window ends with the first quarter of the target year. Each
+year's public Interview files hold the first quarter of the following
+year [@blspumdguide], so the files for the year before the target year
 complete the window. BLS publishes those files with each year's CE data
-release [@blscemissing2025], and from 2020 to 2025 the release came out
-before December CPI. The 2024 files, which complete the 2025 window,
-came out on December 19, 2025, almost three months later in the year
-than the 2023 files, and December 2025 CPI on January 13, 2026
-[@blsnewsreleases]. BLS released
-the 2025 files, which complete the 2026 window, on October 29, 2026
-[@blscerelease2025].
+release [@blscemissing2025]. From 2020 to 2025, that release came out
+before December CPI. For example, the 2024 files, which complete the
+2025 window, came out on December 19, 2025, almost three months later
+in the year than the 2023 files, and December 2025 CPI on January 13,
+2026 [@blsnewsreleases]. BLS released the 2025 files, which complete
+the 2026 window, on October 29, 2026 [@blscerelease2025].
 
-All five rules could therefore project each threshold about three to
-eight months before BLS released or finalized it (@tbl-timing). Under BLS's
-earlier method, a replication could not have. Its window ran a year
-later, through the first quarter after the target year, and BLS
-released the CE files that completed the 2018 and original 2019
-windows on the same days it released those thresholds
+A forecaster could therefore project each threshold with the price
+rules or replication growth about three to eight months before BLS
+issued it (@tbl-timing). With PCE as of February 15, a
+forecaster could apply the aggregate-consumption rule about a month
+later. These intervals show when each series became available. We
+use the CE and CPI files as we retrieved them in 2026, not the versions
+available at each date.
+
+Under BLS's earlier method, the window ran a year later, through the
+first quarter after the target year, so a replication needed the target
+year's own CE files. For 2018 and the original 2019 thresholds, BLS
+released those files on the same days it released the thresholds
 [@blsnewsreleases].
 
 ::: {#tbl-timing}
 {{< include tables/release_timing.md >}}
 
 Release dates of each target year's December CPI, of the CE files that
-complete its window, and of BLS's thresholds, with the days between
-December CPI and the thresholds. BLS's threshold pages say it released
-the 2021 thresholds, published those for 2020, 2022 and 2025, and
-finalized those for 2023 and 2024. They give no day for 2020.
-[Appendix A](#reproducibility) points to the bls.gov page for each date.
+complete its window, and of BLS's thresholds, with the days from
+December CPI to the thresholds. BLS's threshold pages say it released
+the 2021 thresholds, published those for 2020 and 2022, and finalized
+those for 2023 through 2025. They give no day for 2020, so the table
+gives no interval for that year. [Appendix A](#reproducibility) points
+to the bls.gov page for each date.
 :::
 
 ::: {#tbl-composite}
 {{< include tables/composite_validation.md >}}
 
-Annual growth of BLS's FCSUti index and of the composite on a fixed
-2019 base, with CPI-U as BLS's 2025 page gives it, with October
-interpolated, and as the average of the eleven months BLS published.
+Annual growth, in percent, of BLS's FCSUti index and of the composite
+on a fixed 2019 base. Gap is the composite's growth minus BLS's, in
+percentage points. CPI-U appears as BLS's threshold pages give it, with
+October 2025 interpolated, and as the average of the months BLS
+published; the two differ only in 2025.
 :::
 
 # How the rules score {#sec-scores}
 
 ## Price and aggregate-consumption rules, 2006–2025
 
-The aggregate-consumption rule beats CPI-U under both of BLS's methods
-(@tbl-pce). Over 2006–2019, with PCE as published each February, it
-misses BLS's thresholds by a mean absolute 0.74 percent, against 1.15
-percent for CPI-U and 1.27 percent for composite prices. Over
-2020–2025, it misses by 1.20 percent, against 2.29 and 1.65 percent.
+Our adaptation of Corinth's rule beats CPI-U under both of BLS's
+methods (@tbl-pce). Over 2006–2019, with PCE as available each
+February 15, it misses BLS's thresholds by a mean absolute 0.74 percent,
+against 1.15 percent for CPI-U and 1.27 percent for composite prices.
+Over 2020–2025, it misses by 1.20 percent, against 2.29 and 1.65
+percent.
 
-The composite variant shows how little six years can settle. Over
-2020–2025, it misses by 0.78 percent, better than Corinth's version.
-Over 2006–2019, it misses by 1.18 percent, worse than Corinth's and
-about the same as CPI-U. BLS deflated with the all-items CPI-U for
-its 2005–2019 thresholds and with its FCSUti index since, and the variant gains only in the
-second period, when the FCSUti index outgrew CPI-U by 4.18 points from
-2022 to 2025 alone.
+Over 2020–2025, the variant with composite prices misses by 0.78
+percent, less than our adaptation of Corinth's rule. Over 2006–2019, it
+misses by 1.18 percent, more than our adaptation and about the same as
+CPI-U. BLS deflated with the all-items CPI-U for its 2005–2019
+thresholds and with its FCSUti index since. The variant scores better
+only in the second period, when the FCSUti index outgrew CPI-U by 4.18
+points from 2022 to 2025 alone.
 
 ::: {#tbl-pce}
 {{< include tables/pce_rule_scores.md >}}
 
-One-year projection errors against BLS's thresholds, in percent: mean
-absolute, mean signed and largest absolute error over three tenures and
-each span's target years. The aggregate-consumption rules use PCE and
-population as published on February 15 of the year after the target
-year. We chose the composite variant after seeing the scores.
+One-year projection errors against BLS's thresholds, in percent of
+BLS's threshold; negative errors fall short. Each statistic pools the
+three tenures over each span's target years. The aggregate-consumption
+rules use PCE and population as available on February 15 of the year
+after the target year. We chose the composite variant after seeing the
+scores.
 :::
 
-## All five rules, 2020–2025
+## Replication and price rules, 2020–2025
 
 Over 2020–2025, CPI-U falls short of BLS in 15 of 18 tenure-years and
 composite prices in 17 (@tbl-rule-scores). Their largest misses come in
 2023 and 2024, when BLS's thresholds grew 7.5 to 9.1 percent and 5.3 to
-7.5 percent. CE replication growth misses by a mean absolute 0.51
-percent, falls short in 8 of 18 cells and has a mean signed error of
-−0.04 percent. The equal blend misses by 0.90 percent and, like the
-composite it averages in, falls short in 17 of 18 cells.
+7.5 percent. In our main run, replication growth misses by a mean
+absolute 0.51 percent, falls short in 8 of 18 tenure-years and has a
+mean signed error of −0.04 percent. The equal blend misses by 0.90
+percent and, like the composite it averages in, falls short in 17 of
+18. Over the same years, our adaptation of Corinth's rule misses by
+1.20 percent (@tbl-pce).
 
 ::: {#tbl-rule-scores}
 {{< include tables/rule_scores.md >}}
 
-Mean absolute error of one-year projections across the three tenures,
-by target year, and over all 18 tenure-years. The replication behind
-these scores uses the CE's spending summaries, without home internet or
-in-kind benefits, with inputs recorded in September 2026.
+One-year projection errors, 2020–2025, in percent of BLS's threshold.
+The year columns give the mean absolute error across the three tenures.
+The summary columns pool all 18 tenure-years, and negative signed
+errors fall short of BLS. Replication growth uses our main run, from
+the CE's spending summaries without home internet or in-kind benefits,
+with inputs recorded in September 2026.
 :::
 
 ## The growth rule under each replication definition
 
-The replication paper builds its thresholds three ways: from the CE's
-spending summaries, with BLS's published definitions applied to those
-summaries, and from item-level spending records
-[@ghenis2026replicating]. Each comes in three stages: without home
-internet or benefits, with home internet, and with home internet and
-the five imputed benefits. Under the composite deflator, the growth
-rule's mean absolute error ranges from 0.49 to 0.66 percent across the
-six runs with home internet (@tbl-growth-runs). The item-level
-replication with home internet scores best, at 0.49 percent, and the
-published-definitions run with home internet worst, at 0.66 percent.
-The summary-based run without home internet, which @tbl-rule-scores
-uses, scores 0.51 percent. The imputed benefits lower the error of the
-published-definitions run and raise it for the other two.
+With each run's own CPI weights as deflator, replication growth misses
+by a mean absolute 0.49 to 0.66 percent across the nine combinations of
+run and stage (@tbl-growth-runs). The item-level run with home internet
+scores best, at 0.49 percent, and the published-definitions run with
+home internet worst, at 0.66 percent. Our main run scores 0.51 percent.
+With the imputed benefits, the published-definitions run's error falls,
+and the other two runs' errors rise.
 
 ::: {#tbl-growth-runs}
 {{< include tables/growth_rule_runs.md >}}
 
-The growth rule's one-year projection errors, 2020–2025, under each
-replication run deflated with our composite of CPI components, in each
-of its three stages. The standard errors measure replicate-weight
-sampling variation in each run's annual growth. The uncertainty
-receipts give none for the stage without home internet or benefits. The last column counts errors within one standard error, after
-dividing it by BLS's growth factor to match the error's scale.
+One-year errors of replication growth, 2020–2025, over 18 tenure-years,
+for each replication run and stage, in percent of BLS's threshold. Each
+run brings spending to threshold-year dollars with its own CPI weights.
+The standard errors, in percentage points of growth, measure
+replicate-weight sampling variation. For the stage with benefits, they
+also include the variation across the benefits' five imputations. They
+hold the fitted benefit and rent models fixed and treat BLS's growth as
+known. The uncertainty receipts give none for the stage without home
+internet or benefits, shown as dashes. The last column counts the
+errors that fall within one standard error, after we divide each
+standard error by BLS's growth factor to match the error's scale.
 :::
 
-Deflated with BLS's own FCSUti index, the same runs miss by 0.33 to
-0.57 percent (@tbl-growth-after). A forecaster cannot use those runs:
-BLS publishes the index's growth for a year on the page that carries
-that year's thresholds [@bls2025thresholds]. They show how much of the
-growth rule's error comes from the deflator, not from the spending
-data.
+With BLS's own FCSUti index as deflator, the same runs miss by 0.33 to
+0.57 percent (@tbl-growth-after). Under our assumption that each year's
+index appears only with that year's thresholds, a forecaster would not
+have had those runs. They show how sensitive the growth rule is to its
+deflator.
 
 ::: {#tbl-growth-after}
 {{< include tables/growth_rule_after_the_fact.md >}}
 
-The same scores for the runs deflated with BLS's FCSUti index, which
-BLS publishes with the thresholds. These describe growth after the
-fact and are not projections.
+One-year errors of replication growth, 2020–2025, over 18 tenure-years,
+for each run and stage when it brings spending to threshold-year dollars
+with BLS's FCSUti index, which BLS reports on its threshold pages.
+Standard errors are in percentage points of growth and, for the stage
+with benefits, include the imputations' variation; dashes mark the stage
+without them. These runs describe growth after the fact and are not
+projections.
 :::
 
 ## What six years can show
 
-Six target years cannot rank the replication definitions. Adjacent
-windows share 16 of their 20 quarters, the three tenures share one
-pooled spending distribution, and every rule faces the same BLS
+With six target years, we cannot rank the replication definitions.
+Adjacent windows share 16 of their 20 quarters, the three tenures share
+one pooled spending distribution, and all rules meet the same BLS
 outcome each year. For the six runs with home internet, the replicate
-standard errors of annual growth run from 0.38 to 2.28 points, and 11 to
-15 of each run's 18 errors fall within one standard error. A single year changes the order. Over
-2020–2024, the summary-based run without home internet misses by 0.42
-percent and the item-level run with home internet by 0.46 percent. With 2025
-added, the order reverses, to 0.51 and 0.49 percent.
+standard errors of annual growth run from 0.38 to 2.28 points, and 11
+to 15 of each run's 18 errors fall within one standard error. For
+example, over 2020–2024, our main run misses by 0.42 percent and the
+item-level run with home internet by 0.46 percent. With 2025 added,
+their order reverses, to 0.51 and 0.49 percent.
 
-The scores do separate some rules. Every replication definition beats
-both price rules and the aggregate-consumption rule in 2020–2025. The
-aggregate-consumption rule, as Corinth specifies it, beats both price
-rules in both periods; the composite variant does not. Over 2020–2025, the price rules fall short of BLS in 15
-and 17 of 18 tenure-years, and replication growth in 8.
+Across these six years, every replication run has a lower mean absolute
+error than both price rules and our adaptation of Corinth's rule. That
+adaptation has a lower one than both price rules in both periods; the
+composite variant does not. These are sample means. We did not estimate
+the uncertainty of the differences between rules, which share BLS's
+outcomes and, for the replication runs, most of their CE quarters.
 
-We ran these comparisons after BLS published every outcome they score.
-The registered 2025 forecast, next, is the one projection we committed
-to before BLS published.
+The registered 2025 forecast is the only projection we committed to
+before BLS published its outcome.
 
 # The registered 2025 forecast {#sec-registered}
 
@@ -427,212 +524,253 @@ to before BLS published.
 
 Before BLS published its 2025 thresholds on August 24, 2026, we
 registered a forecast that applied the equal blend to BLS's corrected
-2024 thresholds [@forecastrecord]. Its replication covered the complete 2025
-CE window, 2020Q2 through 2025Q1, and its composite used CPI for
-eleven months of 2025. BLS published no October 2025 index for the
-composite's components [@blscpi2025shutdown]. Its composite chain-linked each component at
-the prior year. On July 18, 2026, we amended an earlier version, whose
-price calculation combined CPI components with different index bases;
-the amendment moved the forecasts by 0.1 to 0.3 percent. On August 7,
-we archived both versions on a public page and tagged them in the
-repository [@forecastrecord].
+2024 thresholds [@forecastrecord]. Its replication covered the complete
+2025 CE window, 2020Q2 through 2025Q1, and left out home internet and
+the in-kind benefits [@spmcalculatorjuly2026]. Its composite used CPI for
+the eleven months of 2025 BLS published [@blscpi2025shutdown], and we
+chain-linked each component to the prior year. On July 18, 2026, we
+amended an earlier version, whose price calculation combined CPI
+components with different index bases. The amended forecasts differ
+from the original by 0.1 to 0.3 percent. On August 7, we archived both
+versions on a public page and tagged them in the repository
+[@forecastrecord].
 
-When we registered, the evidence for the rules was a five-year
-benchmark, 2020–2024, built with the forecast's own replication
-(@tbl-backtest). CE replication growth missed by a mean absolute 0.41
-percent, the equal blend 0.76 percent, composite prices 1.57 percent
-and CPI-U 2.23 percent. The July amendment had moved replication growth
-to first place in that benchmark, and the registered forecast kept the
-equal blend [@forecastrecord].
+We originally chose the blend because it scored best in the original
+five-year benchmark, 2020–2024, which carried the same price error. In
+the repaired benchmark, with the forecast's own replication
+(@tbl-backtest), replication growth missed by a mean absolute 0.41
+percent, the equal blend by 0.76 percent, composite prices by 1.57
+percent and CPI-U by 2.23 percent. We kept the equal blend as the
+primary forecast before BLS published the outcome [@forecastrecord].
 
 ::: {#tbl-backtest}
 {{< include tables/backtest.md >}}
 
-The five-year benchmark available at registration: one-year projection
-errors, 2020–2024, with the registered forecast's replication and the
-composite on a fixed 2019 base.
+The five-year benchmark as we repaired it on July 18, 2026: one-year
+projection errors, 2020–2024, in percent of BLS's threshold. The year
+columns give the mean absolute error across the three tenures, and the
+last column averages the five years. Replication growth uses the
+registered forecast's replication, and composite prices use a fixed
+2019 base.
 :::
 
 The registered values were \$41,036.34 for owners with mortgages,
 \$34,135.99 for owners without mortgages and \$40,755.98 for renters
-(@tbl-nowcast). Our replication grew 4.4 to 6.0 percent from 2024 to
-2025, the composite 3.2 percent and CPI-U 2.6 percent.
+(@tbl-nowcast). With the registered replication, we estimated growth of
+4.4 to 6.0 percent from 2024 to 2025. The composite grew 3.2 percent
+and CPI-U 2.6 percent.
 
 ::: {#tbl-nowcast}
 {{< include tables/nowcast.md >}}
 
-The registered 2025 forecast for the reference unit: each tenure's
-growth factors and the blend applied to BLS's corrected 2024 threshold.
+The registered 2025 forecast for the reference unit of two adults and
+two children: each tenure's growth factors from 2024 to 2025, and the
+blend applied to BLS's corrected 2024 threshold, in dollars. This
+composite grows each component from its prior-year level, unlike the
+fixed-base composite in @tbl-composite.
 :::
 
 ## How it scored
 
-BLS published \$41,323, \$34,326 and \$41,701 (@tbl-evaluation-levels),
-with standard errors of
-\$327, \$560 and \$393 [@bls2025thresholds]. The registered blend fell
-short by 0.69, 0.55 and 2.27 percent, a mean absolute error of 1.17
-percent (@tbl-evaluation). The two owner forecasts fell within one of
-BLS's standard errors, and the renter forecast fell 2.4 standard errors
-short, by \$944.58. CE replication growth alone would have missed by
-0.75 percent, composite prices by 2.02 percent and CPI-U by 2.58
-percent. The superseded version of the blend would have missed by 0.98
-percent.
+The registered blend fell short of BLS's 2025 thresholds by 0.69
+percent for owners with mortgages, 0.55 percent for owners without
+mortgages and 2.27 percent for renters, a mean absolute error of 1.17
+percent (@tbl-evaluation). BLS published \$41,323, \$34,326 and
+\$41,701, with standard errors of \$327, \$560 and \$393
+(@tbl-evaluation-levels) [@bls2025thresholds; @blsthresholdsxlsx]. The two owner forecasts
+fell within one of BLS's standard errors. The renter forecast fell 2.4
+standard errors short, by \$944.58. Replication growth alone would have
+missed by 0.75 percent, composite prices by 2.02 percent and CPI-U by
+2.58 percent. The original version of the blend would have missed by
+0.98 percent.
 
 ::: {#tbl-evaluation}
 {{< include tables/evaluation_main.md >}}
 
-Errors of the registered forecast and of each component rule against
-BLS's published 2025 thresholds, in percent.
+Errors of the registered forecast, of each rule it combines and of
+CPI-U as a benchmark, against BLS's published 2025 thresholds, in
+percent of BLS's threshold; negative errors fall short. The last column
+averages the absolute errors across the three tenures.
 :::
 
 ::: {#tbl-evaluation-levels}
 {{< include tables/evaluation_levels_main.md >}}
 
-BLS's published 2025 thresholds and the registered forecast, with each
-one's growth from BLS's corrected 2024 threshold.
+BLS's published 2025 thresholds and the registered forecast for the
+reference unit, in dollars, with each one's growth from BLS's corrected
+2024 threshold. BLS's thresholds appear rounded to whole dollars, and
+the errors use the workbook's unrounded values. BLS's growth rates are
+those its 2025 threshold page states.
 :::
 
-The renter miss came from growth. BLS's renter threshold grew 6.33
-percent, against 4.62 percent for our replication and 3.92 percent for
-the blend. Without the in-kind benefits' terms in both years, BLS's
-renter threshold grows 5.71 percent, and rental assistance alone
-accounts for 0.57 of the 0.62-point difference. BLS's rental assistance
-per renter in the band rose from \$940 to \$1,243. We estimate a rise
-from \$1,241 to \$1,252 with our item-level replication deflated by the
-composite, and from \$1,277 to \$1,448 with the summary-based run. These figures describe the
-gap; they do not show that rental assistance caused the miss.
+In @sec-scores, our main run comes from a replication we rebuilt in
+September 2026 with a later release of the calculator. It misses 2025
+by 0.96 percent, and its blend by 1.33 percent. We keep the registered
+forecast's scores as the record and treat every later rescoring as
+after the fact.
 
-The 2025 scores in @sec-scores differ from these. The six-year
-comparison's replication, built later with a different sample policy,
-misses 2025 by 0.96 percent, and its blend by 1.33 percent. We keep the
-registered forecast's scores as the record and treat every later
-rescoring as after the fact.
+BLS's renter threshold grew 6.33 percent from 2024 to 2025, against
+4.62 percent for the registered replication and 3.92 percent for the
+blend. From BLS's published shares, the renter threshold without the
+in-kind benefits' terms in both years grows 5.71 percent, 0.62 points
+less than with them. Without rental assistance alone, it grows 0.57
+points less. BLS's rental assistance per renter in the band rose from
+\$940 to \$1,243. In our later replications, which impute the benefits,
+we estimate a rise from \$1,241 to \$1,252 with the item-level run and
+from \$1,277 to \$1,448 with the summary-based run, each with its own
+CPI weights. We treat these as diagnostics of the renter gap, not as
+its cause.
 
 # Projections beyond the observed data {#sec-rolling}
 
 ## Method
 
 To project thresholds past the last CE window, we supply the missing
-quarters and re-estimate each twenty-quarter window [@spmcalculator2026].
-These scenarios use CE files available on September 9, 2026, which run
-through 2025Q1. Since then, BLS has released the 2025 Interview files,
-which reach 2026Q1 [@blscerelease2025; @blspumdguide]. The scenarios
-below do not use them.
+quarters and re-estimate each twenty-quarter window with our main
+replication run, without home internet or benefits. We recompute the
+CPI weights for each future window from its spending
+[@spmcalculator2026]. These scenarios use CE files available on
+September 9, 2026, which run through 2025Q1. Since then, BLS has
+released the 2025 Interview files, which reach 2026Q1
+[@blscerelease2025; @blspumdguide]. We have not rerun the scenarios
+with them.
 
 For each future quarter, we reuse the records from the latest observed
 quarter of the same season, with their survey weights and composition.
-A donor record from year $d$ projected to year $t$ has its spending
-multiplied by $(P_t/P_d)\exp[r(t-d)]$, where $P$ is the price level of
-the record's spending and $r$ an annual real growth rate. We take CPI-U through 2035 from the
-Congressional Budget Office's February 2026 projections, rebased to the
-observed 2025 average, and apply it to every expenditure component and
-to rents [@cbodata2026]. We anchor each tenure's projected threshold
-and housing share to BLS's published 2025 values and move them by the
-replicated growth since 2025.
+We multiply the spending of a donor record from year $d$ projected to
+year $t$ by $(P_t/P_d)\exp[r(t-d)]$, where $P$ is the price level of
+the record's spending and $r$ an annual real growth rate. We take CPI-U
+through 2035 from the Congressional Budget Office's February 2026
+projections, rebase it to the observed 2025 average, and apply it to
+every expenditure component and to rents [@cbodata2026]. We anchor each
+tenure's projected threshold and housing share to BLS's published 2025
+values and move them by the replicated growth since 2025.
 
-We report two scenarios. One sets $r$ to zero. The other takes half the
-slope of a regression of log band means on year over five annual blocks
-of CE data ending in 2021 through 2025, which gives real growth of 0.91
-percent a year. With ten blocks, the same method gives 0.82 percent.
-Without the blocks ending in 2021 and 2022, it gives −0.14 percent.
-These sensitivities show how much the trend depends on the pandemic
-years; neither they nor the zero-growth scenario bound the forecast's
-uncertainty.
+In the zero-growth scenario, we set $r$ to zero. In the CE-trend
+scenario, we set it to half the slope of a regression of log band
+means on year over five annual blocks of CE data ending in 2021
+through 2025, which gives real growth
+of 0.91 percent a year. With ten blocks, we estimate 0.82 percent.
+Without the blocks ending in 2021 and 2022, we estimate −0.14 percent.
+The trend therefore depends heavily on the pandemic years. We estimate
+no forecast intervals for either scenario.
+
+We take two-bedroom rents from American Community Survey (ACS)
+five-year files through the 2020–2024 product, reuse the 2024 cohort
+for future years, and bridge the old and new products over their common
+years [@acs2024pumd]. Both scenarios share these rent indexes. From
+2029 through 2035, each area's index relative to the nation stays the
+same.
 
 ## Results
 
-Under the CE trend, the 2035 thresholds reach \$56,790 for owners with
-mortgages, \$46,380 for owners without mortgages and \$58,520 for
-renters (@tbl-rolling). With zero real growth, they reach \$52,437,
-\$42,923 and \$54,735. The rolling windows can reorder the scenarios in a
-given year. For example, the 2026 renter threshold comes out at \$43,830 under the
-CE trend and \$43,888 with zero real growth, because the two scenarios
-put different units in the percentile band.
+Under the CE trend, we estimate that the 2035 thresholds reach \$56,790
+for owners with mortgages, \$46,380 for owners without mortgages and
+\$58,520 for renters (@tbl-rolling). With zero real growth, we estimate
+\$52,437, \$42,923 and \$54,735. The scenarios can reorder in a given
+year. For example, we estimate the 2026 renter threshold at \$43,830
+under the CE trend and \$43,888 with zero real growth. Real growth
+raises the spending of only the projected records in each window, so it
+can shift both which records fall in the band and the band's pooled
+shelter mean; we have not separated those effects.
 
 ::: {#tbl-rolling}
 {{< include tables/rolling_projection.md >}}
 
-Projected thresholds for the reference unit under each scenario, from
-CE files available on September 9, 2026. The 2025 values are BLS's
-published thresholds.
+Projected thresholds for the reference unit of two adults and two
+children, in nominal dollars, under each scenario, from CE files
+available on September 9, 2026. The CE trend assumes real growth of
+0.91 percent a year in band spending, and the other scenario none. The
+2025 values are BLS's published thresholds.
 :::
 
-The projections also move each area's rent index. We take two-bedroom
-rents from American Community Survey (ACS) five-year files through the
-2020–2024 product, reuse the 2024 cohort for future years, and bridge
-the old and new products over their common years [@acs2024pumd]. In a
-one-year test from 2023 to 2024 across 341 areas, these indexes missed
-Census's published values by a mean absolute 1.25 percent, against 1.73
-percent for carrying the 2023 indexes forward (@tbl-rolling-validation).
-That test covers one geographic step; it does not test the national CE
-projection.
+In a one-year test from 2023 to 2024 across 341 areas, our rent indexes
+missed Census's published values by a mean absolute 1.25 percent,
+against 1.73 percent for carrying the 2023 indexes forward
+(@tbl-rolling-validation). The test covers only the geographic step.
 
 ::: {#tbl-rolling-validation}
 {{< include tables/rolling_validation.md >}}
 
-Diagnostics for the projected rent indexes: the one-year ACS test,
-donor support in the 2035 window and topcoding warnings.
+Diagnostics for the projected rent indexes. The ACS test compares
+projected 2024 indexes with Census's for 341 areas, each weighted
+equally, by mean absolute percentage error (MAPE). The support rows
+count the distinct 2024 donor records behind the 349 modeled areas in
+the 2035 window; donor-collapsed Kish is an unequal-weight diagnostic,
+not an effective sample size. Topcoding warnings flag areas whose
+medians may depend on topcoded rents.
 :::
 
 # Discussion
 
-BLS's thresholds follow spending more than prices. From 2019 to 2025,
-they grew 14 to 18 points more than CPI-U, and from BLS's own shares,
-out-of-pocket spending beyond BLS's price index supplies more than half
-of the 2022–2025 gap. Over those years, a price rule that matched BLS's
-own index exactly would still have left 61 to 67 percent of the gap.
+BLS's thresholds track spending more closely than prices. From 2019 to
+2025, they grew 14 to 18 points more than CPI-U. From BLS's own shares,
+we estimate that out-of-pocket spending beyond BLS's price index
+accounts for more than half of the 2022–2025 gap. Over those years, a
+price rule that grew the whole threshold with BLS's own index would
+still have left 61 to 66 percent of the gap.
 
-Consumption rules close part of it. Corinth's per-capita PCE rule needs
-only data BEA and BLS publish, and as we apply it, it beats CPI-U over
-2006–2019 and 2020–2025 with the data available at the time. Growth in
-replicated CE thresholds does better over 2020–2025, the only years we
-can test it, but it needs the CE microdata and a replication.
+For one-year projections, consumption rules come closer than price
+rules. Our adaptation of Corinth's rule needs only data BEA and BLS
+publish, and with PCE as published at the time, it beats CPI-U over
+2006–2019 and 2020–2025. Replication growth does better over 2020–2025,
+the only years we can test it, but it needs the CE microdata and a
+replication.
 
-Six years can separate some rules but cannot rank the replication
-definitions. One year more or less reverses their order. A rule that
-scores best in one period can also lose in another, as the composite
-variant of the aggregate rule does. Our 2025 forecast
-is the one score we registered in advance, and it is a single year.
+With six target years, we cannot rank the replication runs: adding
+2025 reverses the order of our main run and the item-level run with
+home internet. Rules that differ only in their price index can also
+swap places across periods. The composite variant of the aggregate rule
+beats our adaptation of Corinth's rule over 2020–2025 and loses to it
+over 2006–2019. Our registered forecast covers only 2025.
 
-The method itself also changes. BLS moved to a new method with its
-revised 2019 thresholds and corrected its 2019–2024 thresholds in July
-2026 [@bls2026corrected]. A rule's past fit says little about how it
-will track a method BLS has not yet adopted.
+BLS also changed its method during the years we score. It moved to its
+revised method with the revised 2019 thresholds and corrected its
+2019–2024 thresholds in July 2026 [@blsspmhome; @bls2026corrected].
+We cannot learn from a rule's past fit how it will track a method BLS has not yet
+adopted.
 
-The 2026 window also holds a gap. Census collected no CE interviews in
-October or November 2025, so the public records for 2025Q4 represent a
-third of the country's consumer units [@blsce2025shutdown;
-@blscepumd2025]. BLS adjusted its own published CE estimates for the
-gap but not the public files' weights. Its prescribed adjustment works
-on monthly expenditure records, and BLS notes that users of the
-quarterly summary variables, which our summary-based replication uses,
-cannot apply it [@blscepumd2025]. We found no BLS statement on how its
-2026 thresholds will treat the missing months.
+The 2026 window also contains a gap in the CE. Census collected no CE
+interviews in October or November 2025, so the public records for
+2025Q4 represent a third of the country's consumer units
+[@blsce2025shutdown; @blscepumd2025]. BLS adjusted its own published CE
+estimates for the gap but not the public files' weights. BLS prescribes
+an adjustment for monthly expenditure records and notes that users of
+the quarterly summary variables, which our main run uses, cannot apply
+it [@blscepumd2025]. Our September scenarios predate the 2025 files. We
+found no BLS statement on how it will treat the missing months in its
+2026 thresholds.
 
 # Appendix A: Reproducibility {#reproducibility .unnumbered}
 
-Every table in this paper comes from a script in `forecasting/scripts/`
-that reads files committed to the paper's repository. The guard,
-`forecasting/scripts/check_manuscript.py`, runs each script in a
-temporary folder and compares its output byte for byte with the
-committed tables and data files. It then ties each figure in the text
-to a value those files hold, or to a cited source recorded in
+Each table the paper includes from `forecasting/tables/` comes from a
+script in `forecasting/scripts/` that reads files committed to the
+paper's repository. The guard, `forecasting/scripts/check_manuscript.py`,
+runs each script in a temporary folder and compares its output byte for
+byte with the committed tables and data files. It then ties each number
+in the prose and captions, outside equations and tables, to a value
+those files hold, or to a cited source recorded in
 `forecasting/data/cited_figures.json`, in the section that states it,
-and fails on any figure it cannot tie. Quarto runs the guard before it
-renders the paper, and the repository's continuous integration runs it
-on every pull request.
+and fails on any number it cannot tie. It reproduces the registered
+forecast's scores from the forecast's recorded growth ratios and does
+not rerun the CE estimates behind them. Quarto runs the guard before it
+renders the paper. The repository's continuous integration runs it on
+every pull request once the manuscript holds no drafting markers.
 
 | Tables | Script | Inputs |
 |---|---|---|
-| @tbl-cumulative, @tbl-pce | `build_pce_rule.py` | PCE, population and CPI vintages from ALFRED and FRED in `forecasting/data/pce/`, checked against `SHA256SUMS`; BLS's published thresholds |
+| @tbl-cumulative, @tbl-pce | `build_pce_rule.py` | PCE and population vintages from ALFRED and CPI from FRED, in `forecasting/data/pce/`, checked against `SHA256SUMS`; BLS's CPI in `data/bls_cpi_series.json`; BLS's thresholds in `data/threshold_series.json` and `data/current/ce_replication_2019_2025.json` |
 | @tbl-inkind-accounting | `build_inkind_tables.py` | BLS's published shares in the in-kind component receipt under `forecasting/data/inkind/` |
 | @tbl-timing | `build_release_timing.py` | `forecasting/data/release_dates.json`, which gives the bls.gov page for each date |
-| @tbl-composite, @tbl-evaluation, @tbl-evaluation-levels | `evaluate_nowcast_2025.py` | The registered forecast in `data/nowcast_2025.json` and BLS's published 2025 thresholds |
-| @tbl-rule-scores, @tbl-growth-runs, @tbl-growth-after | `build_rule_scores.py` | The CE replication receipts and their replicate-weight uncertainty under `data/current/` and `data/inkind/` |
-| @tbl-backtest, @tbl-nowcast | `build_tables.py` | The benchmark and nowcast receipts under `data/` |
+| @tbl-composite, @tbl-evaluation, @tbl-evaluation-levels | `evaluate_nowcast_2025.py` | The registered forecast in `data/nowcast_2025.json` and the original at tag `v1.0-original-nowcast`; BLS's 2025 thresholds in `data/bls_2025_thresholds.json`; `data/bls_cpi_series.json`; `data/threshold_series.json` |
+| @tbl-rule-scores, @tbl-growth-runs, @tbl-growth-after | `build_rule_scores.py` | The CE replication receipt under `data/current/`, and the in-kind component and replicate-uncertainty receipts under `data/inkind/` |
+| @tbl-backtest, @tbl-nowcast | `build_tables.py` | `data/nowcast_2025.json`, `data/replication_results.json`, `data/bls_cpi_series.json` and `data/threshold_series.json` |
 | @tbl-rolling, @tbl-rolling-validation | `build_current_tables.py` | The rolling forecast of September 9, 2026, under `data/current/` |
 
 `data/PROVENANCE.md` records the SPM calculator commit and the inputs
-behind each receipt under `data/` [@spmcalculator2026], and
-`docs/forecast-record.md` records the registered forecast, its
-amendment and its archive tags [@forecastrecord].
+behind the registered forecast and the September 2026 receipts under
+`data/` [@spmcalculator2026]. `data/inkind/provenance.json` and
+`forecasting/data/inkind/provenance.json` do the same for the benefit
+and uncertainty receipts, and `docs/forecast-record.md` records the
+registered forecast, its amendment and its archive tags
+[@forecastrecord].

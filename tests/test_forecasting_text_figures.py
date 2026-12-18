@@ -127,6 +127,25 @@ class TextFigureTests(unittest.TestCase):
         self.assertAlmostEqual(result["fcsuti_percent"], 100 * (recorded["bls_price_factor"] - 1))
         self.assertEqual(result["thresholds_percent"], recorded["published_growth_percent"])
 
+    def test_whole_threshold_rule_against_dollar_gaps(self):
+        result = read(OUTPUT)["growth_2022_2025"]
+        cpi = read("data/bls_cpi_series.json")["CUUR0000SA0"]
+        replication = read(REPLICATION)
+        price = replication["decompositions"]["2022-2025"]["bls_price_factor"]
+        published = replication["results"]
+        captured = result["whole_threshold_captured_percent"]
+        left = result["whole_threshold_left_percent"]
+        self.assertEqual(set(captured), set(published["2022"]["published"]))
+        self.assertEqual(set(left), set(captured))
+        for tenure, start in published["2022"]["published"].items():
+            with self.subTest(tenure=tenure):
+                end = published["2025"]["published"][tenure]
+                baseline = start * cpi["2025"] / cpi["2022"]
+                projected = start * price
+                gap = end - baseline
+                self.assertAlmostEqual(captured[tenure], 100 * (projected - baseline) / gap, places=11)
+                self.assertAlmostEqual(left[tenure], 100 * (end - projected) / gap, places=11)
+
 
 class TextFigureMutationTests(unittest.TestCase):
     def reject(self, components, problem, replication=None, rehash=True):

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from forecasting.scripts import check_manuscript as guard, manuscript_claims
+from forecasting.scripts import build_text_figures, check_manuscript as guard, manuscript_claims
 
 SOURCE = (REPO / "forecasting/index.qmd").read_text()
 BIB = (REPO / "forecasting/references.bib").read_text()
@@ -38,8 +39,11 @@ class ManuscriptTests(unittest.TestCase):
         return guard.check_text(text, BIB, self.pins, CITED, allow)
 
     def reject(self, old, new, reason="expected once"):
-        self.assertIn(old, SOURCE)
-        errors = self.check(SOURCE.replace(old, new, 1))
+        # Mutations in the prose should survive changes in line wrapping.
+        pattern = r"\s+".join(map(re.escape, old.split()))
+        changed, count = re.subn(pattern, lambda _: new, SOURCE, count=1)
+        self.assertEqual(count, 1, old)
+        errors = self.check(changed)
         self.assertTrue(any(reason in error for error in errors), (old, new, errors))
 
     def test_all_sourced_claims_and_citations_pass(self):
@@ -47,7 +51,7 @@ class ManuscriptTests(unittest.TestCase):
 
     def test_cited_phrases_are_unique_and_section_specific(self):
         self.reject("rise 2.9", "rise 2.8")
-        phrase = "SPM poverty rate at 12.4 percent"
+        phrase = "2024 SPM poverty rate at 12.4 percent"
         self.reject(phrase, f"{phrase} and {phrase}", "expected once, found 2")
         moved = SOURCE.replace(phrase, "") + f"\n\n{phrase} [@creamer2025]."
         self.assertIn(f"Introduction: expected once, found 0: {phrase!r}", self.check(moved))
@@ -63,8 +67,10 @@ class ManuscriptTests(unittest.TestCase):
         self.reject("[@wheaton2021]", "<!-- @wheaton2021 -->", "missing @wheaton2021 in paragraph")
         # Both required keys matter. The second is cited twice in this paragraph.
         self.reject("@blsce2025shutdown;", "", "missing @blsce2025shutdown in paragraph")
-        self.assertEqual(self.check(SOURCE.replace(";\n@blscepumd2025]", "]", 1)), [])
-        errors = self.check(SOURCE.replace(";\n@blscepumd2025]", "]").replace("[@blscepumd2025]", ""))
+        once = SOURCE.replace("; @blscepumd2025]", "]", 1)
+        self.assertNotEqual(once, SOURCE)
+        self.assertEqual(self.check(once), [])
+        errors = self.check(once.replace("[@blscepumd2025]", ""))
         self.assertTrue(any("missing @blscepumd2025 in paragraph" in e for e in errors), errors)
 
     def test_cited_figure_record_validation(self):
@@ -92,13 +98,13 @@ class ManuscriptTests(unittest.TestCase):
         self.assertEqual(str(bound), "0.67")
         self.assertEqual(str(manuscript_claims.composite_gap_bound([0.14])), "0.14")
         self.reject("0.67 points a year", "0.66 points a year")
-        self.reject("of its three stages", "of its two stages")
+        self.reject("comes in three stages", "comes in two stages")
 
     def test_abstract_scope_and_inventory(self):
         self.reject("2.29 percent", "12.29 percent")
         self.reject("0.49 to 0.66", "0.66 to 0.49")
         self.reject("six overlapping", "twenty-six overlapping")
-        self.reject("years cannot rank them.", "years cannot rank them. Also 2025 percent.", "unpinned")
+        self.reject("rank the replication runs.", "rank the replication runs. Also 2025 percent.", "unpinned")
         self.reject("abstract: |", "abstract: |\n  Other.\nabstract: |", "cannot read abstract")
         self.reject("abstract: |", "summary: |", "cannot read abstract")
 
@@ -123,7 +129,7 @@ class ManuscriptTests(unittest.TestCase):
                       "$4.01$ percent", "[@creamer2025, 8 percent]"):
             with self.subTest(extra=extra):
                 self.assertTrue(any("unpinned" in e for e in self.check(SOURCE + "\n" + extra)))
-        self.reject("only 33 to 39 percent", "only 33 to 39 percent and 33 to 39 percent", "unpinned")
+        self.reject("33 to 39 percent", "33 to 39 percent and 33 to 39 percent", "unpinned")
 
     def test_code_table_comments_and_line_wrapping(self):
         extra = "\n\n~~~\n42 @bad\n~~~\n\n| 9001 |\n|---|\n| 33 |\n\n<!-- 18 @missing -->\n"
@@ -141,16 +147,21 @@ class ManuscriptTests(unittest.TestCase):
 
     def test_measurement_units_signs_counts_and_rounding(self):
         for old, new in (
-            ("−0.04 percent", "0.04 percent"), ("0.42\npercent", "0.420\npercent"),
+            ("−0.04 percent", "0.04 percent"), ("0.42 percent", "0.420 percent"),
             ("15 of 18", "15 of 19"), ("16 of their 20", "17 of their 20"),
-            ("Six target years", "Five target years"), ("six runs with home internet", "sixteen runs with home internet"),
-            ("2.28 points", "2.28 percent"), ("11 to\n15", "11 to\n16"),
+            ("six target years", "five target years"), ("six runs with home internet", "sixteen runs with home internet"),
+            ("2.28 points", "2.28 percent"), ("11 to 15", "11 to 16"),
             ("0.38 to 2.28", "0.37 to 2.28"), ("0.46 percent", "0.45 percent"),
-            ("0.33 to\n0.57", "0.31 to\n0.57"), ("0.49 percent, and the", "0.50 percent, and the"),
+            ("0.33 to 0.57", "0.31 to 0.57"), ("0.49 percent, and the", "0.50 percent, and the"),
             ("2020Q2 through 2025Q1", "2020Q3 through 2025Q1"),
             ("January 13, 2026", "January 14, 2026"), ("aged 16", "aged 17"),
             (r"\$944.58", r"\$1,944.58"), ("341 areas", "3410 areas"),
             ("−0.14 percent", "+0.14 percent"), ("ten blocks", "ten-year blocks"),
+            ("nine combinations", "six combinations"), ("five imputations", "four imputations"),
+            ("349 modeled areas", "341 modeled areas"), ("2029 through 2035", "2030 through 2035"),
+            ("34 to 39 percent", "33 to 39 percent"), ("61 to 66 percent", "61 to 67 percent"),
+            ("the same 0.74 and 1.20", "the same 0.74 and 1.21"),
+            ("2023 through 2025", "2023 and 2025"), ("six behind our price rules", "five behind our price rules"),
         ):
             with self.subTest(old=old):
                 self.reject(old, new)
@@ -158,8 +169,10 @@ class ManuscriptTests(unittest.TestCase):
     def test_swapped_neighbours_and_ordered_triples(self):
         for old, new in (
             ("4.10, 0.81 and 5.72", "0.81, 4.10 and 5.72"),
-            ("0.69, 0.55 and 2.27", "0.55, 0.69 and 2.27"),
-            ("0.57 of the 0.62", "0.62 of the 0.57"),
+            ("thresholds by 0.69 percent for owners with mortgages, 0.55",
+             "thresholds by 0.55 percent for owners with mortgages, 0.69"),
+            ("0.62 points less than with them. Without rental assistance alone, it grows 0.57",
+             "0.57 points less than with them. Without rental assistance alone, it grows 0.62"),
             ("2.29 and 1.65 percent", "1.65 and 2.29 percent"),
             (r"\$327, \$560 and \$393", r"\$560, \$327 and \$393"),
             (r"\$1,241 to \$1,252", r"\$1,252 to \$1,241"),
@@ -167,7 +180,7 @@ class ManuscriptTests(unittest.TestCase):
             (r"\$46,380 for owners without", r"\$46,380 for owners with"),
             (r"\$42,923 and \$54,735", r"\$54,735 and \$42,923"),
             ("composite prices by 2.02", "CPI-U by 2.02"),
-            ("Without the in-kind benefits' terms", "Without rental assistance"),
+            ("without the in-kind benefits' terms", "without rental assistance"),
         ):
             with self.subTest(old=old):
                 self.reject(old, new)
@@ -192,7 +205,7 @@ class ManuscriptTests(unittest.TestCase):
         self.assertIn("unreferenced target #tbl-rolling", self.check(
             SOURCE.replace("@tbl-rolling)", "there)").replace("@tbl-rolling,", "there,")
         ))
-        self.reject("@sec-scores", "the main results", "unreferenced target #sec-scores")
+        self.assertIn("unreferenced target #sec-scores", self.check(SOURCE.replace("@sec-scores", "the main results")))
         self.reject("{#sec-growth}", "{#sec-growth .unnumbered}", "unnumbered")
         self.reject("{#tbl-rolling}", "{#tbl-rolling}\n::: {#tbl-rolling}", "duplicate target")
         self.assertTrue(guard.check_references(SOURCE, BIB.replace("{corinth2023,", "{other,")))
@@ -212,6 +225,15 @@ class GeneratedArtifactTests(unittest.TestCase):
             path = cls.root / key
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(content)
+        for key in ("data/current/rolling_forecast_2026_09_09.json", "data/current/ce_replication_2019_2025.json",
+                    "data/threshold_series.json", "data/nowcast_2025.json", "data/bls_2025_thresholds.json",
+                    "data/COMMITMENT-MANIFEST.txt", "data/census_wp2026_17_rates.json", "data/bls_cpi_series.json",
+                    "data/inkind/ce_replicate_uncertainty_2019_2025.json", "forecasting/data/release_dates.json"):
+            path = cls.root / key
+            path.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(REPO / key, path)
+        (cls.root / "forecasting/data/pce").symlink_to(REPO / "forecasting/data/pce", target_is_directory=True)
+        cls.enterClassContext(patch.object(manuscript_claims, "json", loads=cache(json.loads)))
 
     def test_strict_guard_on_committed_manuscript(self):
         env = os.environ.copy()
@@ -248,30 +270,49 @@ class GeneratedArtifactTests(unittest.TestCase):
                 finally:
                     path.write_bytes(original)
 
-    def test_claims_follow_values_even_after_an_artifact_is_rebuilt(self):
-        # Re-read every file. Identical bytes (especially the 25 MB rolling
-        # receipt) can share a parse, while each edit forces a fresh decode.
-        with patch.object(manuscript_claims, "json", loads=cache(json.loads)):
-            self.check_rebuilt_claims()
+    def test_whole_threshold_pins_follow_a_changed_price_index(self):
+        components, replication, _ = build_text_figures.read_inputs()
+        levels = replication["bls_fcsuti_index"]["levels_2013_100"]
+        levels["2025"] *= 1.01
+        replication["decompositions"]["2022-2025"]["bls_price_factor"] = levels["2025"] / levels["2022"]
+        key = "forecasting/data/text_figures.json"
+        path = self.root / key
+        changed = json.loads(self.outputs[key])
+        changed.update(build_text_figures.figures(components, replication))
+        try:
+            path.write_text(json.dumps(changed))
+            errors = guard.check_figures(SOURCE, guard.claims(self.root), CITED)
+            for phrase in ("would have captured", "would still have left"):
+                self.assertTrue(any(phrase in e and "expected once" in e for e in errors), errors)
+            self.assertFalse(any("Prices therefore account" in e for e in errors))
+        finally:
+            path.write_bytes(self.outputs[key])
 
-    def check_rebuilt_claims(self):
-        for key in ("data/current/rolling_forecast_2026_09_09.json", "data/current/ce_replication_2019_2025.json",
-                    "data/threshold_series.json", "data/nowcast_2025.json", "data/bls_2025_thresholds.json",
-                    "data/COMMITMENT-MANIFEST.txt", "data/census_wp2026_17_rates.json",
-                    "forecasting/data/release_dates.json"):
-            path = self.root / key
-            path.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copyfile(REPO / key, path)
-        (self.root / "forecasting/data/pce").symlink_to(REPO / "forecasting/data/pce", target_is_directory=True)
+    def test_increment_pin_requires_same_rounded_mae_in_each_period(self):
+        key = "forecasting/data/pce_rule_scores_2006_2025.json"
+        path = self.root / key
+        for span in ("2006–2019", "2020–2025"):
+            for field in ("mean_absolute_error_without_increment_percent", "mean_absolute_error_percent"):
+                with self.subTest(span=span, field=field):
+                    changed = json.loads(self.outputs[key])
+                    changed["rules"]["pce"]["periods"][span][field] += 0.01
+                    try:
+                        path.write_text(json.dumps(changed))
+                        with self.assertRaisesRegex(ValueError, f"Without the increment, {span}"):
+                            guard.claims(self.root)
+                    finally:
+                        path.write_bytes(self.outputs[key])
+
+    def test_claims_follow_values_even_after_an_artifact_is_rebuilt(self):
         self.assertEqual(guard.check_figures(SOURCE, guard.claims(self.root), CITED), [])
         for key, fields, new, phrase in (
             ("forecasting/data/text_figures.json", "renter_growth_2024_2025.rental_assistance_points",
              100, "rental assistance alone"),
             ("forecasting/data/rule_scores_2020_2025.json",
              "runs.package.stages.without_home_internet.mean_absolute_error_2020_2024_percent",
-             0.38, "summary-based run without"),
+             0.38, "our main run misses"),
             ("forecasting/data/pce_rule_scores_2006_2025.json",
-             "rules.pce.periods.2006–2019.mean_absolute_error_percent", 100, "Over 2006"),
+             "rules.cpi_u.periods.2006–2019.mean_absolute_error_percent", 1.14, "Over 2006"),
             ("data/evaluation_2025.json", "rules.Amended nowcast (50/50 blend, committed).mae",
              1, "registered blend fell short"),
         ):

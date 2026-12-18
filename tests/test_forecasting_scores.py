@@ -66,6 +66,7 @@ class ForecastingScoreTests(unittest.TestCase):
 
     def test_scores_match_receipts(self):
         scores = read(SCORES)
+        self.assertEqual(scores["standard_error_multiple"], 1)
         for row in read(CURRENT)["projection_evaluation"]["rows"]:
             rule = scores["rules"][row["rule"]]
             year = str(row["target_year"])
@@ -104,7 +105,9 @@ class ForecastingScoreTests(unittest.TestCase):
                             se = growth[stage][tenure]["standard_error"]
                             self.assertEqual(cell["growth_standard_error_points"], se)
                             ses.append(se)
-                            within += abs(error * (1 + bls / 100)) <= se
+                            covered = abs(error * (1 + bls / 100)) <= scores["standard_error_multiple"] * se
+                            self.assertIs(cell["within_one_standard_error"], covered)
+                            within += covered
                         other = 100 * ((100 + estimate) / (100 + bls) - 1)
                         self.assertAlmostEqual(cell["error_from_growth_percent"], other, places=10)
                         differences.append(abs(error - other))
@@ -137,6 +140,31 @@ class ForecastingScoreTests(unittest.TestCase):
         table = (REPO / path).read_text()
         self.assertNotIn("-0.00", table)
         return [[cell.strip() for cell in row.strip("|").split("|")] for row in table.splitlines()[2:]]
+
+    def test_registered_forecast_labels(self):
+        benchmark = self.table_rows(TABLES / "backtest.md")
+        self.assertEqual([row[0] for row in benchmark], [
+            "CPI-U", "Composite prices (fixed 2019 base)", "Replication growth", "**Equal blend**",
+        ])
+        self.assertEqual(
+            (REPO / TABLES / "nowcast.md").read_text().splitlines()[0],
+            "| Tenure | Replication growth | Composite prices | Equal blend | Registered 2025 forecast |",
+        )
+        evaluation = self.table_rows(TABLES / "evaluation_main.md")
+        self.assertEqual([row[0] for row in evaluation], [
+            "**Registered equal blend**", "Replication growth", "Composite prices", "CPI-U",
+        ])
+        levels = (REPO / TABLES / "evaluation_levels_main.md").read_text().splitlines()[0]
+        self.assertEqual(levels.split("|")[3].strip(), "Registered forecast")
+
+    def test_growth_run_labels(self):
+        for path, header in ((FEASIBLE, "Run (own CPI weights)"), (AFTER, "Run (BLS FCSUti index)")):
+            with self.subTest(path=path):
+                self.assertTrue((REPO / path).read_text().startswith(f"| {header} |"))
+                self.assertEqual(
+                    [row[0] for row in self.table_rows(path)],
+                    ["Spending summaries"] * 3 + ["Published definitions"] * 3 + ["Item-level records"] * 3,
+                )
 
     def error_columns(self, score):
         errors = [c["error_percent"] for year in score["cells"].values() for c in year.values()]

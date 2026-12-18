@@ -3,35 +3,43 @@
   "figures": [
     {
       "section": "Introduction",
-      "phrase": "Urban Institute's projections of 2021 poverty adjusted the 2019 thresholds for projected inflation",
-      "citations": ["wheaton2021"],
+      "phrase": "the Urban Institute adjusted the 2019 thresholds for projected inflation in its projections of 2021 poverty",
+      "citations": [
+        "wheaton2021"
+      ],
       "locator": "p. 3; p. 34, note 4",
       "url": "https://www.urban.org/sites/default/files/publication/104603/2021-poverty-projections_0_0.pdf#page=7",
-      "quote": "we begin with the 2019 SPM thresholds … adjust for projected inflation between 2019 and 2021",
+      "quote": "2021 Poverty Projections … begin with the 2019 SPM thresholds … adjust for projected inflation",
       "checked": "2026-12-17"
     },
     {
       "section": "Introduction",
       "phrase": "assumed the average SPM threshold would rise 2.9 percent a year after 2020, its average year-to-year change from 2016 to 2020",
-      "citations": ["collyer2022"],
+      "citations": [
+        "collyer2022"
+      ],
       "locator": "methodology appendix, step 1",
       "url": "https://tcf.org/content/report/keeping-up-with-inflation-how-policy-indexation-can-enhance-poverty-reduction/",
-      "quote": "2017 to 2021, representative of 2016 to 2020 … rise by 2.9 percent in each year after 2020",
+      "quote": "representative of 2016 to 2020 … rise by 2.9 percent in each year after 2020",
       "checked": "2026-12-18"
     },
     {
       "section": "Introduction",
-      "phrase": "Columbia's monthly poverty estimates for 2020 and 2021 used the 2019 thresholds",
-      "citations": ["parolin2022"],
-      "locator": "Monthly Estimates of Income, final paragraph",
+      "phrase": "used the 2019 thresholds in Columbia's monthly poverty estimates for 2020 and 2021",
+      "citations": [
+        "parolin2022"
+      ],
+      "locator": "Discussion, limitations paragraph; Monthly Estimates of Income, final paragraph",
       "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/pam.22403",
-      "quote": "We use observed SPM thresholds from the ASEC file",
-      "checked": "2026-12-17"
+      "quote": "our 2020 and 2021 estimates use the 2019 SPM thresholds",
+      "checked": "2026-12-18"
     },
     {
       "section": "Introduction",
-      "phrase": "In September 2025, Census reported that CPI-U growth from the 2023 thresholds",
-      "citations": ["creamer2025"],
+      "phrase": "In September 2025, the Census Bureau reported that updating the 2023",
+      "citations": [
+        "creamer2025"
+      ],
       "locator": "Figure 2 discussion",
       "url": "https://www.census.gov/newsroom/blogs/research-matters/2025/09/supplemental-poverty-measure.html",
       "quote": "update the 2023 SPM poverty thresholds using the CPI-U inflation rate",
@@ -39,8 +47,10 @@
     },
     {
       "section": "Introduction",
-      "phrase": "SPM poverty rate at 12.4 percent",
-      "citations": ["creamer2025"],
+      "phrase": "2024 SPM poverty rate at 12.4 percent",
+      "citations": [
+        "creamer2025"
+      ],
       "locator": "Figure 2 discussion",
       "url": "https://www.census.gov/newsroom/blogs/research-matters/2025/09/supplemental-poverty-measure.html",
       "quote": "The anchored SPM in 2024 was 12.4%",
@@ -49,32 +59,83 @@
     {
       "section": "Introduction",
       "phrase": "projects average SPM thresholds through 2033",
-      "citations": ["corinth2023"],
+      "citations": [
+        "corinth2023"
+      ],
       "locator": "pp. 10–12",
       "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
-      "quote": "thresholds in 2022 through 2033 are calculated by multiplying the average threshold in the previous year",
+      "quote": "thresholds in 2022 through 2033 are calculated by multiplying the average threshold",
       "checked": "2026-12-18"
     },
     {
       "section": "Introduction",
-      "phrase": "cumulative growth from 2007 to 2021: 42 percent for thresholds grown with PCE, against 38 percent for BLS's",
-      "citations": ["corinth2023"],
-      "locator": "pp. 12–13, Figure 1",
+      "phrase": "over 2007–2021, with BLS's FCSUti index for prices: thresholds grown with PCE rose 42 percent, and BLS's average threshold across tenures 38 percent",
+      "citations": [
+        "corinth2023"
+      ],
+      "locator": "pp. 12–13, Figure 1 and its note: modified thresholds use the FCSUti CPI-U as BLS reports it; SPM thresholds averaged over the three tenures with BLS's sample weights",
       "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
-      "quote": "42 percent higher in 2021 compared to 2007, while the SPM thresholds are 38 percent higher",
+      "quote": "42 percent higher in 2021 compared to 2007 … SPM thresholds are 38 percent higher",
       "checked": "2026-12-18"
     },
     {
       "section": "How BLS sets the thresholds",
       "phrase": "units with exactly two children",
-      "citations": ["blsspmhome"],
+      "citations": [
+        "blsspmhome"
+      ],
       "locator": "Methodology Used to Produce Previously Published Thresholds (2005-2019)",
       "url": "https://www.bls.gov/pir/spmhome.htm",
       "quote": "an estimation sample composed of consumer units with exactly two children and any number of adults",
       "checked": "2026-12-18"
     },
     {
-      "section": "Results",
+      "section": "How BLS sets the thresholds",
+      "phrase": "before it corrected the series on July 17, 2026, it used 83 percent",
+      "citations": [
+        "blsspmhome",
+        "bls2026corrected"
+      ],
+      "locator": "Methodology section, threshold base",
+      "url": "https://www.bls.gov/pir/spmhome.htm",
+      "quote": "Prior to the release of the corrected thresholds on July 17, 2026, 83 percent of the averages within the range were used",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "How BLS sets the thresholds",
+      "phrase": "from the 2023 thresholds on, broadband benefits too",
+      "citations": [
+        "blsthresholdsxlsx"
+      ],
+      "locator": "note 3 (data/spm_thresholds_current_2026-09-04.xlsx, cell A15)",
+      "url": "https://www.bls.gov/pir/spm/spm_thresholds.xlsx",
+      "quote": "For the threshold years 2023-2025 (with underlying data from 2022 through part of 2024 when broadband benefits were provided), imputed broadband benefits are also included",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "Five projection rules",
+      "phrase": "Corinth set the 0.1-point increment to the mean gap between FCSUti and CPI-U growth over 2002–2021",
+      "citations": [
+        "corinth2023"
+      ],
+      "locator": "pp. 10–11",
+      "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
+      "quote": "over the period 2002-2021 … The mean percentage point difference is 0.1",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "Five projection rules",
+      "phrase": "Corinth grows one tenure-weighted 2007 threshold each year, with BLS's FCSUti index for prices",
+      "citations": [
+        "corinth2023"
+      ],
+      "locator": "p. 12, Figure 1 note",
+      "url": "https://aei.org/wp-content/uploads/2023/05/Corinth-The-Effects-of-Elevating-the-Supplemental-Poverty-Measure-WP.pdf",
+      "quote": "taking the same 2007 SPM threshold and increasing it each year",
+      "checked": "2026-12-18"
+    },
+    {
+      "section": "Method",
       "phrase": "We take two-bedroom rents",
       "citations": [],
       "locator": "spm_calculator/acs_forecast_sources.py, lines 120–121 (_universe: TEN == 3, BDSP == 2)",
@@ -85,11 +146,14 @@
     {
       "section": "Discussion",
       "phrase": "Census collected no CE interviews in October or November 2025, so the public records for 2025Q4 represent a third of the country's consumer units",
-      "citations": ["blsce2025shutdown", "blscepumd2025"],
-      "locator": "CE shutdown impact page; PUMD 2025 shutdown impact page",
+      "citations": [
+        "blsce2025shutdown",
+        "blscepumd2025"
+      ],
+      "locator": "PUMD 2025 shutdown impact page; CE shutdown impact page, question 1",
       "url": "https://www.bls.gov/cex/ce-pumd-2025-shutdown-impact.htm",
-      "quote": "Census could not collect Consumer Expenditure Surveys (CE) data in October and November 2025",
-      "checked": "2026-12-17"
+      "quote": "CUs from the fourth quarter of 2025 represent one third of the number of CUs in the country",
+      "checked": "2026-12-18"
     }
   ]
 }

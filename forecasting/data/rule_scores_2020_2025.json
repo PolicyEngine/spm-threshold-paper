@@ -369,9 +369,10 @@
     }
   },
   "growth_check_tolerance_points": 0.01,
+  "standard_error_multiple": 1,
   "runs": {
     "package": {
-      "label": "Replication",
+      "label": "Spending summaries",
       "deflator": "package",
       "feasible": true,
       "stages": {
@@ -1513,7 +1514,7 @@
       }
     },
     "package_item_level": {
-      "label": "Item-level replication",
+      "label": "Item-level records",
       "deflator": "package",
       "feasible": true,
       "stages": {
@@ -2084,7 +2085,7 @@
       }
     },
     "fcsuti": {
-      "label": "Replication",
+      "label": "Spending summaries",
       "deflator": "fcsuti",
       "feasible": false,
       "stages": {
@@ -3226,7 +3227,7 @@
       }
     },
     "fcsuti_item_level": {
-      "label": "Item-level replication",
+      "label": "Item-level records",
       "deflator": "fcsuti",
       "feasible": false,
       "stages": {

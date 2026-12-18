@@ -33,9 +33,9 @@ RULES = {
 }
 DEFLATORS = {"package": "package composite CPI", "fcsuti": "BLS's published FCSUti index"}
 DEFINITIONS = {
-    "": "Replication",
+    "": "Spending summaries",
     "_bls_definition": "Published definitions",
-    "_item_level": "Item-level replication",
+    "_item_level": "Item-level records",
 }
 RUNS = {d + suffix: (d, label) for d in DEFLATORS for suffix, label in DEFINITIONS.items()}
 REPLICATE_STAGES = {
@@ -45,6 +45,7 @@ REPLICATE_STAGES = {
 BASELINE = "without_home_internet"
 STAGES = {BASELINE: "Without home internet or benefits", **REPLICATE_STAGES}
 MAX_DIFFERENCE_POINTS = 0.01
+STANDARD_ERROR_MULTIPLE = 1
 
 
 def exact(actual, expected, label: str) -> None:
@@ -287,7 +288,7 @@ def growth_cell(years: dict, growth: dict, run: str, stage: str, year: int, tenu
         "error_from_growth_percent": from_growth,
         "growth_standard_error_points": se,
         "error_standard_error_percent": None if se is None else se / factor,
-        "within_one_standard_error": None if se is None else abs(error) <= se / factor,
+        "within_one_standard_error": None if se is None else abs(error) <= STANDARD_ERROR_MULTIPLE * se / factor,
     }
 
 
@@ -380,7 +381,7 @@ def growth_table(runs: dict, feasible: bool) -> str:
                 "—" if se_range is None else f"{se_range[0]:.2f}–{se_range[1]:.2f}",
                 "—" if within is None else str(within),
             ])
-    header = "Run (composite prices)" if feasible else "Run (BLS FCSUti index)"
+    header = "Run (own CPI weights)" if feasible else "Run (BLS FCSUti index)"
     return table([
         header, "Stage", *ERROR_HEADERS, "Growth SE range (percentage points)", "Within one SE (of 18)",
     ], rows, 2)
@@ -398,6 +399,7 @@ def main() -> None:
         "tenures": TENURES,
         "rules": rules,
         "growth_check_tolerance_points": MAX_DIFFERENCE_POINTS,
+        "standard_error_multiple": STANDARD_ERROR_MULTIPLE,
         "runs": runs,
     }
     for stage in STAGES:

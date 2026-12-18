@@ -108,10 +108,10 @@ main_lines = [
     lines[1],
 ]
 main_labels = {
-    "Amended nowcast (50/50 blend, committed)": "Committed equal blend",
-    "CE replication growth ratio alone": "CE replication growth ratio",
-    "FCSUti-composite CPI aging alone": "Composite-price adjustment",
-    "All-Items CPI-U aging (status quo)": "All-Items CPI-U adjustment",
+    "Amended nowcast (50/50 blend, committed)": "Registered equal blend",
+    "CE replication growth ratio alone": "Replication growth",
+    "FCSUti-composite CPI aging alone": "Composite prices",
+    "All-Items CPI-U aging (status quo)": "CPI-U",
 }
 for name, values in rules.items():
     if name.startswith("Original"):
@@ -146,7 +146,10 @@ for t in TENURES:
     )
 (OUT / "evaluation_levels.md").write_text("\n".join(lines) + "\n")
 print("wrote paper/tables/evaluation_levels.md")
-main_level_lines = [lines[0].replace("Amended nowcast", "Committed nowcast"), *lines[1:]]
+main_level_lines = [
+    lines[0].replace("Amended nowcast", "Registered forecast").replace("Nowcast growth", "Forecast growth"),
+    *lines[1:],
+]
 (OUT / "evaluation_levels_main.md").write_text("\n".join(main_level_lines) + "\n")
 print("wrote paper/tables/evaluation_levels_main.md")
 

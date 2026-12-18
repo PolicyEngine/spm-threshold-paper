@@ -1,12 +1,11 @@
 """Local figure checks for check_manuscript, grouped by manuscript heading.
 
-Use source precision before formatting. The two exceptions are the accounting
-and registration benchmark tables, which already print the required precision.
+Use source precision before formatting. Read the accounting and registration
+benchmark tables at their printed precision and compare the displayed CPI columns.
 """
 
 from __future__ import annotations
 
-import calendar
 import csv
 import json
 import re
@@ -14,8 +13,8 @@ from datetime import date
 from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
-from forecasting.scripts.build_pce_rule import VARIANT, WEIGHTS, FRED
-from forecasting.scripts.build_text_figures import SPAN, TENURES
+from forecasting.scripts.build_pce_rule import FRED, VARIANT
+from forecasting.scripts.build_text_figures import TENURES
 
 COUNT_WORDS = (
     "zero one two three four five six seven eight nine ten eleven twelve thirteen "
@@ -45,6 +44,15 @@ def composite_gap_bound(gaps):
 def triple(values):
     a, b, c = values
     return f"{a}, {b} and {c}"
+
+
+def year_list(years):
+    """Use 'through' only when no interior year is missing."""
+    if len(years) <= 2:
+        return " and ".join(years)
+    if int(years[-1]) - int(years[0]) == len(years) - 1:
+        return f"{years[0]} through {years[-1]}"
+    return f"{', '.join(years[:-1])} and {years[-1]}"
 
 
 def by_tenure(values):
@@ -77,9 +85,20 @@ def price_peaks(cpi, composite):
     return peaks
 
 
-def table(repo, name):
+def table(repo, name, *, header=False):
     lines = (repo / "forecasting/tables" / f"{name}.md").read_text().splitlines()
-    return [[v.strip(" *%") for v in row.strip("|").split("|")] for row in lines[2:]]
+    rows = [lines[0], *lines[2:]] if header else lines[2:]
+    return [[v.strip(" *%") for v in row.strip("|").split("|")] for row in rows]
+
+
+def cpi_months(repo, series, year):
+    months_by_series = set()
+    for series_id in series:
+        with (repo / "forecasting/data/pce" / (FRED[series_id] + ".csv")).open() as f:
+            months_by_series.add(tuple(int(stamp[5:7]) for stamp, value in csv.reader(f)
+                                       if stamp.startswith(year + "-") and value))
+    months, = months_by_series
+    return set(months)
 
 
 def accounting(repo):
@@ -104,6 +123,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
     actual = read("data/bls_2025_thresholds.json")
     rolling = read("data/current/rolling_forecast_2026_09_09.json")
     ce = read("data/current/ce_replication_2019_2025.json")
+    uncertainty = read("data/inkind/ce_replicate_uncertainty_2019_2025.json")
     series = read("data/threshold_series.json")
     corrected = series["series"][series["default_series"]]
     revision = corrected["provenance"]["published"]
@@ -116,7 +136,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
     targets = sorted(cpi["cells"])
     first, last = targets[0], targets[-1]
     base = str(now["base_year"])
-    horizon = word(int(last) - int(base))
+    projections = [row["projection"] for row in ce["projection_evaluation"]["rows"]]
+    lead, = {p["target_year"] - p["base_year"] for p in projections}
+    horizon = word(lead)
     years = word(len(targets))
     tenures = word(len(scores["tenures"]))
     cells = sum(len(row) for row in cpi["cells"].values())
@@ -124,6 +146,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
     stages = runs["package"]["stages"]
     stage_count = word(len(stages))
     feasible = [r["stages"] for r in runs.values() if r["feasible"]]
+    combinations = word(sum(map(len, feasible)))
     internet = [s for run in feasible for s in run.values() if s["within_one_standard_error"] is not None]
     all_mae = extent(s[MAE] for run in feasible for s in run.values())
     item = runs["package_item_level"]["stages"]["without_in_kind"]
@@ -131,11 +154,16 @@ def claims(repo: Path) -> dict[str, list[str]]:
     summary = stages["without_home_internet"]
     se = extent(v for run in internet for v in run["growth_standard_error_range_points"])
     within = extent((s["within_one_standard_error"] for s in internet), 0)
+    se_multiple = word(scores["standard_error_multiple"])
     retrospective = extent(s[MAE] for run in runs.values() if not run["feasible"]
-                           for s in run["stages"].values() if s["within_one_standard_error"] is not None)
+                           for s in run["stages"].values())
     quarters = ce["results"][last]["quarters"]
     prior = ce["results"][base]["quarters"]
-    window = word(len(quarters) // 4)
+    window = word(len(quarters) // len({q[-1] for q in quarters}))
+    pce_window = word(pce["consumption_window_years"])
+    if pce_window != window:
+        raise ValueError("the PCE window no longer matches the CE window")
+    main = ce["results"][last]["variants"]["exclude_unresolved"]
     q_end = ordinal(int(quarters[-1][-1]))
     recorded = date.fromisoformat(ce["generated_on"]).strftime("%B %Y")
 
@@ -148,15 +176,19 @@ def claims(repo: Path) -> dict[str, list[str]]:
     aggregates = len(pce["rules"].keys() - {VARIANT})
     number = word(len(set(rules) | (pce["rules"].keys() - {VARIANT})))
     date_span = new_span.replace("–", " to ")
+    short_span = f"{first}–{base}"
     vintage, = {date.fromisoformat(v).strftime("%B %d") for v in pce["vintages"].values()}
 
     def mae(rule, period):
         return f"{pce['rules'][rule]['periods'][period][MAE]:.2f}"
 
-    variant_wins = sum(
-        pce["rules"][VARIANT]["periods"][span][MAE] < pce["rules"]["cpi_u"]["periods"][span][MAE]
-        for span in (earlier, later)
-    )
+    def without_increment(span):
+        score = pce["rules"]["pce"]["periods"][span]
+        sensitivity = f"{score['mean_absolute_error_without_increment_percent']:.2f}"
+        primary = mae("pce", span)
+        if sensitivity != primary:
+            raise ValueError(f"Without the increment, {span} MAE rounds to {sensitivity}, not {primary}")
+        return sensitivity
 
     dates = {str(row["target_year"]): row for row in releases["current_method"]}
     for year in targets:
@@ -168,66 +200,88 @@ def claims(repo: Path) -> dict[str, list[str]]:
     ev = evaluation["rules"]
     committed = ev["Amended nowcast (50/50 blend, committed)"]
     shortfalls = [f"{-100 * committed['errors'][t]:.2f}" for t in TENURES]
-    growth = figures["growth_2022_2025"]
-    period = "–".join(SPAN)
-    start = SPAN[0]
+    growth_key, = (k for k in figures if k.startswith("growth_"))
+    growth = figures[growth_key]
+    _, start, end = growth_key.split("_")
+    if end != last:
+        raise ValueError("threshold growth and rule scores end in different years")
+    period = f"{start}–{end}"
     accounts = figures["accounting"]
     n_benefits = word(len(accounts["shared_benefits"]) + len(accounts["tenure_benefits"]))
     gap, parts, (prices, benefits, spending, separate, other) = accounting(repo)
     n_parts = word(len(parts[0]))
     share_prices = extent(prices, 0)
     share_spending = extent(spending, 0)
+    captured = extent(growth["whole_threshold_captured_percent"].values(), 0)
+    left = extent(growth["whole_threshold_left_percent"].values(), 0)
+    family = rolling["reference_family"]
+    reference = f"{word(family['adults'])} adults and {word(family['children'])} children"
+    revised_count = word(sum(k.startswith("revised_") for k in corrected["segments"]))
 
     pins = {}
     pins["abstract"] = [
-        f"From {date_span}, BLS's thresholds rose {extent(new_bls, 0)} percent and CPI-U rose {new:.0f} percent",
-        f"score {number} rules that project each threshold {horizon} year ahead from the last published one",
+        f"From {date_span}, BLS's thresholds for {reference} rose {extent(new_bls, 0)} percent",
+        f"(CPI-U) rose {new:.0f} percent",
+        f"score {number} rules that grow BLS's threshold for {horizon} year into a projection for the next",
+        f"compare each rule's {horizon}-year growth with BLS's",
         f"Over {later}, CPI-U misses BLS's thresholds by a mean absolute {cpi[MAE]:.2f} percent",
         f"composite of the threshold basket's CPI components misses by {comp[MAE]:.2f} percent",
-        f"thresholds with {window}-year averages of per-capita personal consumption expenditures, "
-        f"misses by {mae('pce', later)} percent",
+        f"thresholds with {pce_window}-year averages of per-capita personal consumption expenditures "
+        f"as published at the time, misses by {mae('pce', later)} percent",
         f"Over {earlier}, it misses by {mae('pce', earlier)} percent, against {mae('cpi_u', earlier)} percent for CPI-U",
-        f"Survey files misses by {all_mae} percent over {later} across the replication runs",
-        f"{years} overlapping years cannot rank them",
+        f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
+        f"{all_mae} percent across the runs we score",
+        f"equal blend of that growth with composite prices misses by {blend[MAE]:.2f} percent",
+        f"With {years} overlapping years, we cannot rank the replication runs",
         f"Before BLS published its {last} thresholds",
         "fell short by " + by_tenure(f"{v} percent" for v in shortfalls),
-        f"beyond BLS's own price index supplies {share_spending} percent of the thresholds' {period} growth beyond CPI-U",
+        f"beyond BLS's own price index accounts for {share_spending} percent of the thresholds' {period} growth beyond CPI-U",
     ]
     pins["Introduction"] = [
         f"published the {last} thresholds on {full_date(release)}",
-        f"against the {published_rate:.1f} percent it published with BLS's {base} thresholds",
-        f"put the {base} SPM poverty rate",
-        f"from {window} years of CE Interview spending",
-        f"with the {window}-year average of per-capita personal consumption expenditures",
-        f"score {number} rules against BLS's thresholds, {horizon} year ahead",
-        f"{word(aggregates).capitalize()} of them need only published aggregates",
-        f"score those {word(aggregates)} over {earlier} under BLS's earlier method and over {later} under its revised one",
+        f"With the {base} thresholds the Bureau of Labor Statistics (BLS) published, "
+        f"Census put the rate at {published_rate:.1f} percent",
+        f"from {window} years of spending on food",
+        f"thresholds rose faster than CPI-U from {date_span}, and from {start} to {last} "
+        f"faster than BLS's own FCSUti price index",
+        f"with the {pce_window}-year average of per-capita personal consumption expenditures",
+        f"score {number} rules that grow each of BLS's thresholds {horizon} year ahead",
+        f"{word(aggregates).capitalize()} need only published aggregates",
+        f"score those {word(aggregates)} over {earlier} under BLS's earlier method and over {later} under its revised {revised_count}",
         f"other {word(len(rules.keys() - pce['rules'].keys()))} need CE microdata",
         f"score them over {later}, the years our replication covers",
+        f"Over {later}, replication growth has the smallest mean absolute error, "
+        f"{replication[MAE]:.2f} percent, against {cpi[MAE]:.2f} percent for CPI-U",
         f"Before BLS published its {last} thresholds",
         f"project the CE and rent records to {final}",
     ]
-    family = rolling["reference_family"]
     methodology = revised["methodology"]
     lower, upper = re.search(r"(\d+th)-(\d+rd) percentile", methodology["anchor"]).groups()
-    original = corrected["segments"]["published_2005_2019"]["methodology"]
+    historical = corrected["segments"]["published_2005_2019"]
+    original = historical["methodology"]
     lo, hi = map(int, re.findall(r"\d+", original["anchor"]))
     old_window = sum(map(int, re.findall(r"T[+-](\d+)", original["ce_window"])))
     revised_start = min(revised["years"])
+    overlap, = historical["years"].keys() & revised["years"].keys()
+    first_year = min(historical["years"])
+    first_position = ordinal(sorted(historical["years"]).index(old_span[:4]) + 1)
+    price_series = read("data/bls_cpi_series.json")
+    complete_months = cpi_months(repo, price_series, base)
     pins["How BLS sets the thresholds"] = [
-        f"reference unit of {word(family['adults'])} adults and {word(family['children'])} children in each of "
-        f"{tenures} housing tenures",
+        f"reference unit of {reference} in each of {tenures} housing tenures",
         f"Since its revised {revised_start} thresholds",
-        f"mean of the {lower} to {upper} percentiles, multiplies it by {1 + accounts['other_multiplier']:.1f}",
+        f"units between the {lower} and {upper} percentiles. It multiplies that mean by {1 + accounts['other_multiplier']:.1f}",
         f"sets the threshold at {100 * methodology['median_share']:.0f} percent",
-        f"value of {n_benefits} in-kind benefits",
         f"bases its {base} thresholds on CE interviews from {prior[0]} through {prior[-1]}",
         f"represent the years {prior[0][:4]} through {int(base)-1}",
-        f"builds as a {word(len(calendar.month_name) - 1)}-month annual average",
+        f"builds as a {word(len(complete_months))}-month annual average",
         f"For its {old_span} thresholds, BLS used the {word(old_window)} most recent years",
         f"band around the {(lo+hi)//2}rd percentile",
+        f"BLS therefore reports {overlap} thresholds under both methods",
+        f"earlier method end our {old_span} span, and those under its revised method start our {new_span} span",
         f"reissued its {revision_span} thresholds on {full_date(revision)}",
-        f"with its revised {revised_start} thresholds, and against the {last} thresholds BLS published in "
+        f"We take every threshold from BLS's series as it now stands: the corrected {revision_span} thresholds "
+        f"and the {last} thresholds BLS published in "
         + date.fromisoformat(release).strftime("%B %Y"),
     ]
     pins["Cumulative growth"] = [
@@ -235,39 +289,37 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"From {date_span}, they rose {extent(new_bls, 1)} percent and CPI-U {new:.1f} percent",
         f"Over the {ordinal(len(pce['rules']['cpi_u']['periods']))} span, CPI-U alone would have "
         f"left the {last} thresholds {residual} percent below BLS's",
-        f"rule's chained {horizon}-year growth factors",
-        f"The {old_span} span uses BLS's earlier method and the {new_span} span its revised one",
+        f"we chain its {horizon}-year growth factors from the span's {first_position} year",
+        f"of {word(len(pce['rules']))} aggregate rules, each chained from its {horizon}-year growth factors",
+        f"earlier span starts from BLS's {first_year} thresholds under its earlier method, "
+        f"and the later span from its revised {revised_start} thresholds",
+        f"appear only in the {horizon}-year scores",
     ]
     pins[f"Why CPI-U falls short, {period}"] = [
         f"From {start} to {last}, CPI-U rose {growth['cpi_u_percent']:.2f} percent and BLS's FCSUti index "
         f"{growth['fcsuti_percent']:.2f} percent",
         "thresholds rose " + by_tenure(f"{growth['thresholds_percent'][t]:.2f} percent" for t in TENURES),
-        f"including the {n_benefits} in-kind benefits",
         f"growth beyond CPI-U into {n_parts} parts",
         f"index's growth factor from {start} to {last}",
         f"points of the {start} threshold, the {n_parts} parts",
         f"For owners with mortgages, the threshold outgrew CPI-U by {gap[0]} points",
-        f"index's lead over CPI-U supplies {parts[0][0]} of those points, benefits {parts[0][1]} "
-        f"and out-of-pocket spending beyond the index {parts[0][2]}",
+        f"index's lead over CPI-U accounts for {parts[0][0]} of those points, benefits for {parts[0][1]} "
+        f"and out-of-pocket spending beyond the index for {parts[0][2]}",
         f"owners without mortgages, the parts are {triple(parts[1])} of {gap[1]} points",
         f"for renters {triple(parts[2])} of {gap[2]} points",
-        f"Prices therefore supply {share_prices} percent of the growth beyond CPI-U, benefits "
-        f"{extent(benefits, 1)} percent and out-of-pocket spending {share_spending} percent",
-        f"Other share, the {accounts['other_multiplier']:.1f} multiplier's part",
-        f"benefits supply {triple(benefits)} percent",
-        f"benefits supply {triple(separate)} percent, and out-of-pocket spending with Other {triple(other)} percent",
+        f"Prices therefore account for {share_prices} percent of the growth beyond CPI-U, benefits for "
+        f"{extent(benefits, 1)} percent and out-of-pocket spending for {share_spending} percent",
+        f"benefits account for {triple(benefits)} percent",
+        f"Benefits then account for {triple(separate)} percent, and out-of-pocket spending with Other for {triple(other)} percent",
         f"BLS's {period} threshold growth beyond CPI-U in {n_parts} parts, in points of the {start} threshold",
-        f"accounts for only {share_prices} percent of the gap",
+        f"the whole {start} threshold with BLS's own index would have captured {captured} percent of the gap",
     ]
 
     missing = pce["cpi_cross_check_skipped_years"]
-    months_by_series = set()
-    for series_id in missing:
-        with (repo / "forecasting/data/pce" / (FRED[series_id] + ".csv")).open() as f:
-            months_by_series.add(tuple(row[0][5:7] for row in csv.reader(f)
-                                       if row[0].startswith(last + "-") and row[1]))
-    months, = months_by_series
-    absent, = set(range(1, 13)) - set(map(int, months))
+    if price_series.keys() != missing.keys() or any(int(last) not in skipped for skipped in missing.values()):
+        raise ValueError("the incomplete CPI series do not match the price inputs")
+    months = cpi_months(repo, price_series, last)
+    absent, = complete_months - months
     month = date(int(last), absent, 1).strftime("%B")
     observed = word(len(months))
     date_ce = date.fromisoformat(dates[last]["ce_release"]["date"])
@@ -282,60 +334,82 @@ def claims(repo: Path) -> dict[str, list[str]]:
     for t in targets:
         verb = dates[t]["thresholds"]["verb"].split()[0]
         release_years.setdefault(verb, []).append(t)
-    weights = [WEIGHTS[k] for k in ("CUUR0000SAF", "CUUR0000SAA", "CUUR0000SAH1", "CUUR0000SAH2", "CUUR0000SEED")]
+    weights = [pce["composite_weights"][k] for k in
+               ("CUUR0000SAF", "CUUR0000SAA", "CUUR0000SAH1", "CUUR0000SAH2", "CUUR0000SEED")]
     population = (repo / "forecasting/data/pce/PROVENANCE.md").read_text()
     age = re.search(r"population aged (\d+) and over", population)[1]
-    proxy = float(re.search(r"plus ([\d.]+)", pce["rules"]["pce"]["specification"])[1])
+    retrieved = re.search(r"retrieved every file on (\d{4})-", population, re.I)[1]
+    proxy = pce["proxy_increment"]
+    components = main["construction"]["cpi_component_weights"]
+    if len(components) != len(weights):
+        raise ValueError("the main replication and composite have different component counts")
+    ce_year, = {row["verified_present_on"][:4] for row in ce["source_bundles"].values()}
+    if ce_year != ce["cpi_input"]["retrieved"][:4]:
+        raise ValueError("CE and CPI input years differ")
+    header, *comparison = table(repo, "composite_validation", header=True)
+    cpi_columns = [i for i, title in enumerate(header) if title.endswith("CPI-U")]
+    different, = (row[0] for row in comparison if len({row[i] for i in cpi_columns}) > 1)
     pins[f"{number.capitalize()} projection rules"] = [
-        f"with weights of {', '.join(map(str, weights[:-1]))} and {weights[-1]} (normalized by their sum of "
-        f"{sum(weights)}) on the CPI-U indexes for food and beverages, apparel, shelter, fuels and utilities, "
-        "and telephone services",
+        f"including the corrected {revision_span} series",
+        f"compare each rule's {horizon}-year growth with BLS's",
+        f"For {later}, a forecaster before {full_date(revision)}",
+        f"For {short_span}, BLS's original releases of the targets",
+        f"CPI-U indexes for food and beverages, apparel, shelter, fuels and utilities, and telephone services "
+        f"by {', '.join(map(str, weights[:-1]))} and {weights[-1]}, and divide by their sum of {sum(weights)}",
         f"From {first} to {last}, a fixed-base version of the composite grew within "
-        f"{composite_gap_bound(evaluation['composite_vs_bls_fcsuti_gap_pp'].values())} points",
-        f"published no {month} {last} index for most CPI series, including all {word(len(missing))} our rules use",
+        f"{composite_gap_bound(evaluation['composite_vs_bls_fcsuti_gap_pp'].values())} points a year",
+        f"published no {month} {last} index for most CPI series, including the {word(len(price_series))} behind our price rules",
         f"For its {last} thresholds, BLS filled that month",
-        f"rules average the {observed} months BLS published",
+        f"we average the {observed} months BLS published",
         f"population aged {age} and over",
         f"a price index that grows {100 * proxy:.1f} point a year faster than CPI-U",
-        f"The {window}-year window matches",
-        f"vintage published on {vintage} of year",
-        f"each of BLS's {tenures} tenure thresholds",
+        f"The {pce_window}-year window matches",
+        f"population as available on {vintage} of year",
+        f"take its CPI from files we retrieved in {retrieved}",
+        f"Without the increment, the rule's mean absolute errors round to the same "
+        f"{without_increment(earlier)} and {without_increment(later)} percent",
+        f"we use the {100 * proxy:.1f}-point proxy in every year",
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
+        f"we build the thresholds {word(len(feasible))} ways",
+        f"Each run comes in {stage_count} stages",
+        f"home internet and the {n_benefits} imputed benefits",
+        f"we weight the same {word(len(components))} CPI components",
         f"window ends with the {q_end} quarter of the target year",
         f"public Interview files hold the {q_end} quarter of the following year",
-        f"later, through the {ordinal(int(original['ce_window'][-1]))} quarter after the target year",
-        f"from {first} to {last} the release came out before December CPI",
-        f"The {dates[last]['ce_files_year']} files, which complete the {last} window, came out on "
+        f"From {first} to {last}, that release came out before December CPI",
+        f"the {dates[last]['ce_files_year']} files, which complete the {last} window, came out on "
         f"{full_date(date_ce.isoformat())}, almost {approximate(delay)} months later in the year than "
         f"the {dates[base]['ce_files_year']} files",
         f"December {last} CPI on {full_date(dates[last]['december_cpi']['date'])}",
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
-        f"All {number} rules could therefore project each threshold about {approximate(min(lags))} to "
-        f"{approximate(max(lags))} months before BLS",
-        f"completed the {same_day[0]} and original {same_day[1]} windows on the same days",
-        f"released the {release_years['released'][0]} thresholds, published those for "
-        f"{triple(release_years['published'])}, and finalized those for {' and '.join(release_years['finalized'])}",
+        f"rules or replication growth about {approximate(min(lags))} to "
+        f"{approximate(max(lags))} months before BLS issued it",
+        f"With PCE as of {vintage}",
+        f"CE and CPI files as we retrieved them in {ce_year}",
+        f"later, through the {ordinal(int(original['ce_window'][-1]))} quarter after the target year",
+        f"For {same_day[0]} and the original {same_day[1]} thresholds, BLS released those files on the same days",
+        f"released the {year_list(release_years['released'])} thresholds, published those for "
+        f"{year_list(release_years['published'])}, and finalized those for {year_list(release_years['finalized'])}",
         f"give no day for {next(t for t in targets if len(dates[t]['thresholds']['date']) == 7)}",
-        f"composite on a fixed {revised_start} base, with CPI-U as BLS's {last} page gives it",
-        f"average of the {observed} months BLS published",
+        f"composite on a fixed {revised_start} base",
+        f"with {month} {last} interpolated",
+        f"the {word(len(cpi_columns))} differ only in {different}",
     ]
     pins[f"Price and aggregate-consumption rules, {earlier[:4]}–{last}"] = [
-        f"Over {earlier}, with PCE as published each February, it misses BLS's thresholds by a mean absolute "
+        f"Over {earlier}, with PCE as available each {vintage}, it misses BLS's thresholds by a mean absolute "
         f"{mae('pce', earlier)} percent, against {mae('cpi_u', earlier)} percent for CPI-U and "
         f"{mae('fcsuti_cpi', earlier)} percent for composite prices",
         f"Over {later}, it misses by {mae('pce', later)} percent, against {mae('cpi_u', later)} "
         f"and {mae('fcsuti_cpi', later)} percent",
-        f"composite variant shows how little {years} years can settle",
-        f"Over {later}, it misses by {mae(VARIANT, later)} percent, better than Corinth's version",
-        f"Over {earlier}, it misses by {mae(VARIANT, earlier)} percent, worse than Corinth's",
+        f"Over {later}, the variant with composite prices misses by {mae(VARIANT, later)} percent, less than our adaptation",
+        f"Over {earlier}, it misses by {mae(VARIANT, earlier)} percent, more than our adaptation",
         f"all-items CPI-U for its {old_span} thresholds",
         f"{ordinal(len(pce['rules'][VARIANT]['periods']))} period, when the FCSUti index outgrew CPI-U by "
-        f"{growth['fcsuti_percent'] - growth['cpi_u_percent']:.2f} points "
-        f"from {start} to {last}",
+        f"{growth['fcsuti_percent'] - growth['cpi_u_percent']:.2f} points from {start} to {last}",
         f"{horizon.capitalize()}-year projection errors",
-        f"largest absolute error over {tenures} tenures",
-        f"population as published on {vintage}",
+        f"Each statistic pools the {tenures} tenures",
+        f"population as available on {vintage}",
     ]
 
     def annual(y):
@@ -343,52 +417,63 @@ def claims(repo: Path) -> dict[str, list[str]]:
 
     peaks = price_peaks(cpi, comp)
     signed = f"{replication['mean_signed_error_percent']:.2f}".replace("-", "−")
-    pins[f"All {number} rules, {later}"] = [
+    pins[f"Replication and price rules, {later}"] = [
         f"Over {later}, CPI-U falls short of BLS in {cpi['below_bls']} of {cells} tenure-years and "
         f"composite prices in {comp['below_bls']}",
         f"largest misses come in {peaks[0]} and {peaks[1]}, when BLS's thresholds grew "
         f"{annual(peaks[0])} percent and {annual(peaks[1])} percent",
-        f"CE replication growth misses by a mean absolute {replication[MAE]:.2f} percent, falls short in "
-        f"{replication['below_bls']} of {cells} cells and has a mean signed error of {signed} percent",
+        f"replication growth misses by a mean absolute {replication[MAE]:.2f} percent, falls short in "
+        f"{replication['below_bls']} of {cells} tenure-years and has a mean signed error of {signed} percent",
         f"equal blend misses by {blend[MAE]:.2f} percent and, like the composite it averages in, "
-        f"falls short in {blend['below_bls']} of {cells} cells",
-        f"Mean absolute error of {horizon}-year projections across the {tenures} tenures",
-        f"over all {cells} tenure-years",
+        f"falls short in {blend['below_bls']} of {cells}",
+        f"our adaptation of Corinth's rule misses by {mae('pce', later)} percent",
+        f"{horizon.capitalize()}-year projection errors, {later}",
+        f"mean absolute error across the {tenures} tenures",
+        f"summary columns pool all {cells} tenure-years",
         f"inputs recorded in {recorded}",
     ]
+    increases = sum(r["with_in_kind"][MAE] > r["without_in_kind"][MAE] for r in feasible)
+    run_caption = f"{horizon.capitalize()}-year errors of replication growth, {later}, over {cells} tenure-years"
     pins["The growth rule under each replication definition"] = [
-        f"builds its thresholds {word(len(feasible))} ways",
-        f"Each comes in {stage_count} stages",
-        f"home internet and the {n_benefits} imputed benefits",
-        f"mean absolute error ranges from {extent(s[MAE] for s in internet)} percent across the "
-        f"{word(len(internet))} runs with home internet",
-        f"item-level replication with home internet scores best, at {item[MAE]:.2f} percent",
+        f"replication growth misses by a mean absolute {all_mae} percent across the {combinations} combinations of run and stage",
+        f"item-level run with home internet scores best, at {item[MAE]:.2f} percent",
         f"published-definitions run with home internet worst, at {definitions[MAE]:.2f} percent",
-        f"summary-based run without home internet, which uses, scores {summary[MAE]:.2f} percent",
-        f"raise it for the other {word(sum(r['with_in_kind'][MAE] > r['without_in_kind'][MAE] for r in feasible))}",
-        f"growth rule's {horizon}-year projection errors, {later}",
-        f"in each of its {stage_count} stages",
-        "counts errors within one standard error",
-        f"Deflated with BLS's own FCSUti index, the same runs miss by {retrospective} percent",
+        f"Our main run scores {summary[MAE]:.2f} percent",
+        f"the other {word(increases)} runs' errors rise",
+        f"{run_caption}, for each replication run and stage",
+        f"variation across the benefits' {word(uncertainty['inputs']['implicates'])} imputations",
+        f"errors that fall within {se_multiple} standard error",
+        f"With BLS's own FCSUti index as deflator, the same runs miss by {retrospective} percent",
+        f"{run_caption}, for each run and stage when it brings spending",
     ]
-    short_span = f"{first}–{base}"
     if summary[SHORT] >= item[SHORT] or summary[MAE] <= item[MAE]:
         raise ValueError("including the final year no longer reverses the two replication scores")
-    extra_years = "single" if int(last) - int(base) == 1 else word(int(last) - int(base))
+    # A single pooled band supplies the tenure-specific subsamples.
+    band = main["estimation"]
+    if sum(t["rows"] for t in band["tenures"].values()) != band["band_rows"]:
+        raise ValueError("tenure counts do not partition the pooled band")
+    pooled = word(sum(k.startswith("band_weight_sum") for k in band))
+    periods = pce["rules"]["pce"]["periods"]
+    price_rules = ("cpi_u", "fcsuti_cpi")
+    consistently_lower = [
+        rule for rule in pce["rules"].keys() - set(price_rules)
+        if all(pce["rules"][rule]["periods"][span][MAE] < pce["rules"][price]["periods"][span][MAE]
+               for price in price_rules for span in periods)
+    ]
+    if consistently_lower != ["pce"]:
+        raise ValueError("the aggregate rule's comparison with both price rules has changed")
     pins[f"What {years} years can show"] = [
-        f"{years.capitalize()} target years cannot rank",
+        f"With {years} target years, we cannot rank the replication definitions",
         f"windows share {len(set(quarters) & set(prior))} of their {len(quarters)} quarters",
-        f"the {tenures} tenures share one pooled spending distribution",
+        f"the {tenures} tenures share {pooled} pooled spending distribution",
         f"For the {word(len(internet))} runs with home internet, the replicate standard errors of annual "
-        f"growth run from {se} points, and {within} of each run's {cells} errors fall within one standard error",
-        f"A {extra_years} year changes the order",
-        f"Over {short_span}, the summary-based run without home internet misses by {summary[SHORT]:.2f} percent "
+        f"growth run from {se} points, and {within} of each run's {cells} errors fall within {se_multiple} standard error",
+        f"over {short_span}, our main run misses by {summary[SHORT]:.2f} percent "
         f"and the item-level run with home internet by {item[SHORT]:.2f} percent",
-        f"With {last} added, the order reverses, to {summary[MAE]:.2f} and {item[MAE]:.2f} percent",
-        f"aggregate-consumption rule in {later}",
-        f"Over {later}, the price rules fall short of BLS in {cpi['below_bls']} and {comp['below_bls']} "
-        f"of {cells} tenure-years, and replication growth in {replication['below_bls']}",
-        f"The registered {last} forecast, next, is the one projection we committed",
+        f"With {last} added, their order reverses, to {summary[MAE]:.2f} and {item[MAE]:.2f} percent",
+        f"Across these {years} years, every replication run",
+        f"adaptation has a lower {word(len(consistently_lower))} than both price rules in both periods",
+        f"The registered {last} forecast is the only projection we committed",
     ]
     pins[f"The registered {last} forecast"] = []
 
@@ -398,38 +483,40 @@ def claims(repo: Path) -> dict[str, list[str]]:
     original = ev["Original nowcast (pre-repair blend)"]
     amendments = [100 * abs(committed["values"][t] / original["values"][t] - 1) for t in TENURES]
     benchmark = {row[0]: row[-1] for row in table(repo, "backtest")}
-    rank = sorted(map(float, benchmark.values())).index(float(benchmark["CE replication growth ratio"])) + 1
-    length = word(len(targets) - 1)
+    composite_label = f"Composite prices (fixed {revised_start} base)"
+    length = word(sum(y <= base for y in targets))
     ratios = now["components"]
     benchmark_growth = extent((100 * (ratios[t]["replication_ratio"] - 1) for t in TENURES), 1)
     pins["What we registered"] = [
         f"Before BLS published its {last} thresholds on {full_date(release)}",
         f"equal blend to BLS's corrected {base} thresholds",
         f"complete {last} CE window, {quarters[0]} through {quarters[-1]}",
-        f"composite used CPI for {observed} months of {last}",
-        f"published no {month} {last} index",
+        f"composite used CPI for the {observed} months of {last} BLS published",
         f"On {full_date(amended_on)}, we amended",
-        f"amendment moved the forecasts by {extent(amendments, 1)} percent",
+        f"amended forecasts differ from the original by {extent(amendments, 1)} percent",
         f"On {full_date(archived_on).split(',')[0]}, we archived both versions",
-        f"evidence for the rules was a {length}-year benchmark, {short_span}",
-        f"CE replication growth missed by a mean absolute {benchmark['CE replication growth ratio']} percent, "
-        f"the equal blend {benchmark['50/50 blend (FCSUti CPI + replication)']} percent, "
-        f"composite prices {benchmark['FCSUti-composite CPI aging']} percent and "
-        f"CPI-U {benchmark['All-Items CPI-U aging']} percent",
-        f"moved replication growth to {ordinal(rank)} place in that benchmark",
-        f"The {length}-year benchmark available at registration: {horizon}-year projection errors, {short_span}",
-        f"composite on a fixed {revised_start} base",
+        f"original {length}-year benchmark, {short_span}",
+        f"replication growth missed by a mean absolute {benchmark['Replication growth']} percent, "
+        f"the equal blend by {benchmark['Equal blend']} percent, "
+        f"composite prices by {benchmark[composite_label]} percent and CPI-U by {benchmark['CPI-U']} percent",
+        f"The {length}-year benchmark as we repaired it on {full_date(amended_on)}: "
+        f"{horizon}-year projection errors, {short_span}",
+        f"mean absolute error across the {tenures} tenures, and the last column averages the {length} years",
+        f"composite prices use a fixed {revised_start} base",
         "registered values were " + by_tenure(f"${committed['values'][t]:,.2f}" for t in TENURES),
-        f"Our replication grew {benchmark_growth} percent from {base} to {last}, "
-        f"the composite {100 * (ratios['renter']['price_ratio'] - 1):.1f} percent and "
+        f"we estimated growth of {benchmark_growth} percent from {base} to {last}. "
+        f"The composite grew {100 * (ratios['renter']['price_ratio'] - 1):.1f} percent and "
         f"CPI-U {100 * (evaluation['cpi_u_ratio_pinned'] - 1):.1f} percent",
-        f"The registered {last} forecast for the reference unit",
+        f"The registered {last} forecast for the reference unit of {reference}",
+        f"each tenure's growth factors from {base} to {last}",
         f"blend applied to BLS's corrected {base} threshold",
     ]
 
     errors = actual["standard_errors"]
     misses = {t: evaluation["actual_2025"][t] - committed["values"][t] for t in TENURES}
-    owner_count = sum(abs(misses[t]) <= errors[t] for t in TENURES[:2])
+    owner_count = sum(abs(misses[t]) <= scores["standard_error_multiple"] * errors[t]
+                      for t in TENURES if t.startswith("owner_"))
+    registered_count = word(sum(rule["values"] == now["values"] for rule in ev.values()))
     rent = figures["rental_assistance_per_renter"]
     renter = figures["renter_growth_2024_2025"]
 
@@ -437,34 +524,35 @@ def claims(repo: Path) -> dict[str, list[str]]:
         return f"${rent[name][base]:,.0f} to ${rent[name][last]:,.0f}"
 
     pins["How it scored"] = [
-        # The prose scan replaces the table reference inside parentheses with a space.
+        f"registered blend fell short of BLS's {last} thresholds by "
+        + by_tenure(f"{v} percent" for v in shortfalls)
+        + f", a mean absolute error of {100 * committed['mae']:.2f} percent",
         "BLS published " + triple(f"${evaluation['actual_2025'][t]:,.0f}" for t in TENURES)
-        + " ( ), with standard errors of " + triple(f"${errors[t]:,.0f}" for t in TENURES),
-        f"registered blend fell short by {triple(shortfalls)} percent, a mean absolute error of "
-        f"{100 * committed['mae']:.2f} percent",
-        f"The {word(owner_count)} owner forecasts fell within one of BLS's standard errors",
+        + ", with standard errors of " + triple(f"${errors[t]:,.0f}" for t in TENURES),
+        f"The {word(owner_count)} owner forecasts fell within {se_multiple} of BLS's standard errors",
         f"renter forecast fell {misses['renter'] / errors['renter']:.1f} standard errors short, "
         f"by ${misses['renter']:,.2f}",
-        f"CE replication growth alone would have missed by {100 * ev['CE replication growth ratio alone']['mae']:.2f} percent, "
+        f"Replication growth alone would have missed by {100 * ev['CE replication growth ratio alone']['mae']:.2f} percent, "
         f"composite prices by {100 * ev['FCSUti-composite CPI aging alone']['mae']:.2f} percent and "
         f"CPI-U by {100 * ev['All-Items CPI-U aging (status quo)']['mae']:.2f} percent",
-        f"superseded version of the blend would have missed by {100 * original['mae']:.2f} percent",
-        f"rule against BLS's published {last} thresholds",
+        f"original version of the blend would have missed by {100 * original['mae']:.2f} percent",
+        f"CPI-U as a benchmark, against BLS's published {last} thresholds",
+        f"averages the absolute errors across the {tenures} tenures",
         f"BLS's published {last} thresholds and the registered forecast",
-        f"each one's growth from BLS's corrected {base} threshold",
-        f"BLS's renter threshold grew {renter['published_percent']:.2f} percent, against "
-        f"{100 * (ratios['renter']['replication_ratio'] - 1):.2f} percent for our replication and "
+        f"BLS's growth rates are those its {last} threshold page states",
+        f"each {registered_count}'s growth from BLS's corrected {base} threshold",
+        f"replication we rebuilt in {recorded} with a later release of the calculator",
+        f"It misses {last} by {replication['annual_mean_absolute_error_percent'][last]:.2f} percent, "
+        f"and its blend by {blend['annual_mean_absolute_error_percent'][last]:.2f} percent",
+        f"BLS's renter threshold grew {renter['published_percent']:.2f} percent from {base} to {last}, against "
+        f"{100 * (ratios['renter']['replication_ratio'] - 1):.2f} percent for the registered replication and "
         f"{100 * (ratios['renter']['blend_ratio'] - 1):.2f} percent for the blend",
-        f"Without the in-kind benefits' terms in both years, BLS's renter threshold grows "
-        f"{renter['without_benefits_percent']:.2f} percent, and rental assistance alone "
-        f"accounts for {renter['rental_assistance_points']:.2f} of the {renter['benefits_points']:.2f}-point difference",
+        f"renter threshold without the in-kind benefits' terms in both years grows "
+        f"{renter['without_benefits_percent']:.2f} percent, {renter['benefits_points']:.2f} points less than with them",
+        f"Without rental assistance alone, it grows {renter['rental_assistance_points']:.2f} points less",
         f"BLS's rental assistance per renter in the band rose from {dollars('bls')}",
-        f"rise from {dollars('package_item_level')} with our item-level replication",
+        f"rise from {dollars('package_item_level')} with the item-level run",
         f"from {dollars('package')} with the summary-based run",
-        f"The {last} scores in",
-        f"The {years}-year comparison's replication, built later with a different sample policy, misses {last} by "
-        f"{replication['annual_mean_absolute_error_percent'][last]:.2f} percent, and its blend by "
-        f"{blend['annual_mean_absolute_error_percent'][last]:.2f} percent",
     ]
     assumptions = rolling["assumptions"]
     fit = assumptions["real_growth_fit"]
@@ -479,8 +567,17 @@ def claims(repo: Path) -> dict[str, list[str]]:
     acs = scenarios["ce_trend"]["years"][anchor]["acs_window"]
     validation = rolling["validation"]["acs"]
     observed_ce = assumptions["ce"]["latest_observed_quarter"]
-    zero = "zero" if scenarios["zero_real"]["real_growth_rate"] == 0 else "nonzero"
-    half = "half" if fit["shrinkage"] == .5 else str(fit["shrinkage"])
+    zero_rate = scenarios["zero_real"]["real_growth_rate"]
+    if zero_rate != 0:
+        raise ValueError("the zero-growth scenario has a nonzero growth rate")
+    zero = word(int(zero_rate))
+    shrinkage = "half" if fit["shrinkage"] == 0.5 else str(fit["shrinkage"])
+    stabilization = assumptions["acs"]["relative_index_stabilization"]
+    projected = scenarios["ce_trend"]["years"]
+    if str(stabilization["through_year"]) != max(projected) or final != max(projected):
+        raise ValueError("the rent indexes, CE projections and price series end in different years")
+    modeled = len(projected[final]["median_diagnostics"])
+    donor = assumptions["acs"]["donor_year"]
 
     def rate(entry):
         return f"{entry['shrunk_annual_rate'] * 100:.2f}".replace("-", "−")
@@ -494,44 +591,56 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"CE files available on {info}, which run through {observed_ce}",
         f"released the {dates[cutoff]['ce_files_year']} Interview files, which reach {cutoff}{observed_ce[-2:]}",
         f"CPI-U through {final} from the Congressional Budget Office's {cbo:%B %Y} projections",
-        f"rebased to the observed {anchor} average",
+        f"rebase it to the observed {anchor} average",
         f"to BLS's published {anchor} values and move them by the replicated growth since {anchor}",
-        f"We report {word(len(scenarios))} scenarios. One sets to {zero}. The other takes {half} the slope",
+        f"In the {zero}-growth scenario, we set to {zero}",
+        f"we set it to {shrinkage} the slope",
         f"over {word(len(blocks))} annual blocks of CE data ending in {blocks[0]} through {blocks[-1]}, "
         f"which gives real growth of {rate(fit)} percent a year",
-        f"With {word(len(ten['annual_blocks']))} blocks, the same method gives {rate(ten)} percent",
-        f"Without the blocks ending in {omitted[0]} and {omitted[1]}, it gives {rate(reduced)} percent",
-        f"nor the {zero}-growth scenario",
+        f"With {word(len(ten['annual_blocks']))} blocks, we estimate {rate(ten)} percent",
+        f"Without the blocks ending in {omitted[0]} and {omitted[1]}, we estimate {rate(reduced)} percent",
+        f"(ACS) {word(acs['observed_years'])}-year files through the {acs['start']}–{acs['end']} product",
+        f"reuse the {donor} cohort",
+        f"From {stabilization['first_constant_index_year']} through {final}, each area's index relative to the nation",
     ]
     origin, target = validation["origin_spm_year"], validation["target_spm_year"]
     pins["Results"] = [
-        f"Under the CE trend, the {final} thresholds reach " + by_tenure(projection("ce_trend", final)),
-        f"With {zero} real growth, they reach " + triple(projection("zero_real", final)),
-        f"the {cutoff} renter threshold comes out at {projection('ce_trend', cutoff)[2]} under the CE trend "
+        f"Under the CE trend, we estimate that the {final} thresholds reach " + by_tenure(projection("ce_trend", final)),
+        f"With {zero} real growth, we estimate " + triple(projection("zero_real", final)),
+        f"we estimate the {cutoff} renter threshold at {projection('ce_trend', cutoff)[2]} under the CE trend "
         f"and {projection('zero_real', cutoff)[2]} with {zero} real growth",
-        f"the {word(len(scenarios))} scenarios put different units",
-        f"CE files available on {info}. The {anchor} values are BLS's published thresholds",
-        f"(ACS) {word(acs['observed_years'])}-year files through the {acs['start']}–{acs['end']} product",
-        f"reuse the {assumptions['acs']['donor_year']} cohort",
+        f"Projected thresholds for the reference unit of {reference}",
+        f"from CE files available on {info}",
+        f"The CE trend assumes real growth of {rate(fit)} percent a year",
+        f"The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
         f"indexes missed Census's published values by a mean absolute {validation['mean_absolute_percentage_error']:.2f} "
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
-        f"test covers {word(target-origin)} geographic step",
-        f"the {word(target-origin)}-year ACS test, donor support in the {final} window",
+        f"projected {target} indexes with Census's for {validation['area_count']} areas",
+        f"distinct {donor} donor records behind the {modeled} modeled areas in the {final} window",
     ]
+    majority = "more than half" if min(spending) > 50 else "at most half"
+    if not (pce["rules"][VARIANT]["periods"][later][MAE] < periods[later][MAE]
+            and pce["rules"][VARIANT]["periods"][earlier][MAE] > periods[earlier][MAE]):
+        raise ValueError("the relative performance of the two aggregate consumption rules has changed")
     pins["Discussion"] = [
         f"From {date_span}, they grew {extent((b-new for b in new_bls), 0)} points more than CPI-U",
-        f"supplies more than half of the {period} gap" if min(spending) > 50 else "spending share no longer exceeds half",
-        f"would still have left {extent((100-v for v in prices), 0)} percent of the gap",
+        f"accounts for {majority} of the {period} gap",
+        f"would still have left {left} percent of the gap",
+        f"For {horizon}-year projections, consumption rules come closer",
         f"beats CPI-U over {earlier} and {later}",
-        f"replicated CE thresholds does better over {later}",
-        f"{years.capitalize()} years can separate some rules",
-        f"{horizon.capitalize()} year more or less reverses their order",
-        f"scores best in {word(variant_wins)} period can also lose in another, as the composite variant",
-        f"Our {last} forecast is the one score we registered in advance, and it is a {extra_years} year",
+        f"Replication growth does better over {later}",
+        f"With {years} target years, we cannot rank the replication runs",
+        f"adding {last} reverses the order of our main run and the item-level run",
+        f"beats our adaptation of Corinth's rule over {later} and loses to it over {earlier}",
+        f"Our registered forecast covers only {last}",
         f"revised {revised_start} thresholds and corrected its {revision_span} thresholds in "
         + date.fromisoformat(revision).strftime("%B %Y"),
-        f"The {cutoff} window also holds a gap",
-        f"its {cutoff} thresholds will treat the missing months",
+        f"The {cutoff} window also contains a gap",
+        f"Our {date.fromisoformat(rolling['information_date']):%B} scenarios predate the {dates[cutoff]['ce_files_year']} files",
+        f"treat the missing months in its {cutoff} thresholds",
+    ]
+    pins["Appendix A: Reproducibility {#reproducibility .unnumbered}"] = [
+        f"behind the registered forecast and the {recorded} receipts",
     ]
     return pins

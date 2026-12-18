@@ -1,4 +1,4 @@
-| Tenure | BLS 2025 threshold | Committed nowcast | Error | BLS-stated growth | Nowcast growth |
+| Tenure | BLS 2025 threshold | Registered forecast | Error | BLS-stated growth | Forecast growth |
 |---|---:|---:|---:|---:|---:|
 | Owners with mortgages | \$41,323 | \$41,036.34 | -0.69% | 5.33% | 4.60% |
 | Owners without mortgages | \$34,326 | \$34,135.99 | -0.55% | 4.40% | 3.82% |

@@ -1,4 +1,4 @@
-| Tenure | Replication ratio | FCSUti CPI ratio | Blend | Nowcast 2025 |
+| Tenure | Replication growth | Composite prices | Equal blend | Registered 2025 forecast |
 |---|---:|---:|---:|---:|
 | Owners with mortgages | 1.0599 | 1.0321 | 1.0460 | \$41,036.34 |
 | Owners without mortgages | 1.0443 | 1.0321 | 1.0382 | \$34,135.99 |

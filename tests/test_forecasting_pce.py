@@ -34,7 +34,7 @@ VARIANT = "pce_composite_chosen_after_scoring"
 LABELS = {
     "cpi_u": "CPI-U",
     "fcsuti_cpi": "Composite prices",
-    "pce": "Aggregate consumption (Corinth's rule)",
+    "pce": "Aggregate consumption (adapted from Corinth)",
     VARIANT: "Aggregate consumption with composite prices (chosen after scoring)",
 }
 TENURES = {
@@ -62,6 +62,16 @@ def series(name):
         return {stamp: float(value) for stamp, value in rows if value}
 
 
+def consumption_factor(year, index):
+    pce = series(f"vintages/PCECA_{year + 1}.csv")
+    population = series(f"vintages/CNP16OV_{year + 1}.csv")
+    real = []
+    for k in range(year - 6, year):
+        people = mean(population[f"{k}-{m:02}-01"] for m in range(1, 13))
+        real.append(pce[f"{k}-01-01"] * 1_000 / people / index[k])
+    return index[year] / index[year - 1] * sum(real[1:]) / sum(real[:-1])
+
+
 class PceScoreTests(unittest.TestCase):
     def test_outputs_regenerate_byte_for_byte(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -87,6 +97,12 @@ class PceScoreTests(unittest.TestCase):
         self.assertEqual(scores["vintages"], {str(y): f"{y + 1}-02-15" for y in range(2006, 2026)})
         self.assertEqual(scores["cpi_cross_check_skipped_years"], {s: [2025] for s in read(CPI)})
         self.assertEqual(scores["tenures"], TENURES)
+        self.assertEqual(scores["composite_weights"], {
+            "CUUR0000SAF": 30, "CUUR0000SAA": 5, "CUUR0000SAH1": 45,
+            "CUUR0000SAH2": 12, "CUUR0000SEED": 4,
+        })
+        self.assertEqual(scores["consumption_window_years"], 5)
+        self.assertEqual(scores["proxy_increment"], 0.001)
         self.assertEqual(list(scores["rules"]), list(LABELS))
         for rule, label in LABELS.items():
             self.assertEqual(scores["rules"][rule]["label"], label)
@@ -115,37 +131,54 @@ class PceScoreTests(unittest.TestCase):
             indexes[VARIANT][y] = indexes[VARIANT][y - 1] * basket
             if y < 2006:
                 continue
-            pce = series(f"vintages/PCECA_{y + 1}.csv")
-            population = series(f"vintages/CNP16OV_{y + 1}.csv")
             expected = {"cpi_u": ratios["SA0"], "fcsuti_cpi": basket}
             for rule, index in indexes.items():
-                real = []
-                for k in range(y - 6, y):
-                    people = mean(population[f"{k}-{m:02}-01"] for m in range(1, 13))
-                    real.append(pce[f"{k}-01-01"] * 1_000 / people / index[k])
-                expected[rule] = index[y] / index[y - 1] * sum(real[1:]) / sum(real[:-1])
+                expected[rule] = consumption_factor(y, index)
             for rule, factor in expected.items():
                 for tenure in TENURES:
                     cell = rules[rule]["cells"][str(y)][tenure]
                     self.assertAlmostEqual(cell["growth_factor"], factor, delta=1e-13)
 
-    def test_errors_summaries_and_chains(self):
-        scores = read(SCORES)
+    def threshold_periods(self):
         earlier = read(EARLIER)["series"]["bls-corrected-2026-07-17"]["segments"]
         earlier = earlier["published_2005_2019"]["years"]
         current = read(CURRENT)["results"]
         for base, end in PERIODS:
             levels = {}
-            span = f"{base}–{end}"
             for y in range(base, end + 1):
                 if base == 2005:
                     levels[y] = {t: earlier[str(y)][t]["threshold"] for t in TENURES}
                 else:
                     levels[y] = current[str(y)]["published"]
+            yield base, end, levels
+
+    def test_without_increment_from_cpi_u_levels(self):
+        periods = read(SCORES)["rules"]["pce"]["periods"]
+        cpi = {int(y): level for y, level in read(CPI)["CUUR0000SA0"].items()}
+        monthly = series("CPIAUCNS.csv")
+        for y in range(2000, 2005):
+            cpi[y] = mean(monthly[f"{y}-{m:02}-01"] for m in range(1, 13))
+        for base, end, levels in self.threshold_periods():
+            absolute_errors = []
+            for y in range(base + 1, end + 1):
+                factor = consumption_factor(y, cpi)
+                absolute_errors.extend(
+                    abs(100 * (levels[y - 1][t] * factor / levels[y][t] - 1))
+                    for t in TENURES
+                )
+            period = periods[f"{base + 1}–{end}"]
+            sensitivity = period["mean_absolute_error_without_increment_percent"]
+            self.assertAlmostEqual(sensitivity, mean(absolute_errors), delta=1e-12)
+            self.assertEqual(percent(sensitivity), percent(period["mean_absolute_error_percent"]))
+
+    def test_errors_summaries_and_chains(self):
+        scores = read(SCORES)
+        for base, end, levels in self.threshold_periods():
+            span = f"{base}–{end}"
             for t in TENURES:
                 growth = 100 * (levels[end][t] / levels[base][t] - 1)
                 self.assertEqual(scores["bls_cumulative_growth_percent"][t][span], growth)
-            for rule in scores["rules"].values():
+            for name, rule in scores["rules"].items():
                 self.assertEqual(set(rule["cells"]), set(map(str, range(2006, 2026))))
                 errors, factors = [], []
                 for y in range(base + 1, end + 1):
@@ -156,7 +189,10 @@ class PceScoreTests(unittest.TestCase):
                         expected = 100 * (levels[y - 1][t] * factors[-1] / levels[y][t] - 1)
                         self.assertEqual(cell["error_percent"], expected)
                         errors.append(expected)
-                self.assertEqual(rule["periods"][f"{base + 1}–{end}"], {
+                period = rule["periods"][f"{base + 1}–{end}"].copy()
+                if name == "pce":
+                    del period["mean_absolute_error_without_increment_percent"]
+                self.assertEqual(period, {
                     "mean_absolute_error_percent": mean(map(abs, errors)),
                     "mean_signed_error_percent": mean(errors),
                     "largest_absolute_error_percent": max(map(abs, errors)),

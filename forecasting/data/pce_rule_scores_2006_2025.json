@@ -198,6 +198,15 @@
     "owner_without_mortgage": "Owners without mortgages",
     "renter": "Renters"
   },
+  "composite_weights": {
+    "CUUR0000SAF": 30,
+    "CUUR0000SAA": 5,
+    "CUUR0000SAH1": 45,
+    "CUUR0000SAH2": 12,
+    "CUUR0000SEED": 4
+  },
+  "consumption_window_years": 5,
+  "proxy_increment": 0.001,
   "vintages": {
     "2006": "2007-02-15",
     "2007": "2008-02-15",
@@ -846,7 +855,7 @@
       }
     },
     "pce": {
-      "label": "Aggregate consumption (Corinth's rule)",
+      "label": "Aggregate consumption (adapted from Corinth)",
       "specification": "Five-year mean of per-capita PCE with CPI-U growth plus 0.001 (primary)",
       "cells": {
         "2006": {
@@ -1134,12 +1143,14 @@
         "2006\u20132019": {
           "mean_absolute_error_percent": 0.7376416530697504,
           "mean_signed_error_percent": 0.32471244284890916,
-          "largest_absolute_error_percent": 2.2773030168471653
+          "largest_absolute_error_percent": 2.2773030168471653,
+          "mean_absolute_error_without_increment_percent": 0.7380151620026159
         },
         "2020\u20132025": {
           "mean_absolute_error_percent": 1.196697113850156,
           "mean_signed_error_percent": -0.7074245898793426,
-          "largest_absolute_error_percent": 3.2832189218469088
+          "largest_absolute_error_percent": 3.2832189218469088,
+          "mean_absolute_error_without_increment_percent": 1.1971629708958351
         }
       },
       "cumulative_growth_percent": {
