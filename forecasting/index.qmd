@@ -76,7 +76,8 @@ Anyone who estimates SPM poverty for a year before BLS publishes that
 year's thresholds, or who projects the effect of a policy that starts
 later, needs an estimate of them. The analysts we found start from
 thresholds already released: BLS's own, the thresholds Census assigns
-to each family in the Current Population Survey, or averages of those.
+to each family in the Current Population Survey [@spmtechnical], or
+averages of those.
 Most move them with a price index, a past trend or not at all.
 
 For example, the Urban Institute adjusted the 2019 thresholds for
