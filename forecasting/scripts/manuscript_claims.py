@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import zipfile
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
@@ -195,6 +196,20 @@ def claims(repo: Path) -> dict[str, list[str]]:
         if dates[year]["ce_release"]["date"] >= dates[year]["december_cpi"]["date"]:
             raise ValueError(f"CE release did not precede December CPI for {year}")
     release = dates[last]["thresholds"]["date"]
+    # BLS's page records this date as a finalization. The workbook's source
+    # note is the evidence for publication, so the two must agree.
+    with zipfile.ZipFile(repo / "data/spm_thresholds_current_2026-09-04.xlsx") as book:
+        shared = book.read("xl/sharedStrings.xml").decode()
+    notes = [
+        m.groups()
+        for si in re.findall(r"<si>(.*?)</si>", shared, re.S)
+        if (m := re.search(
+            r"The (\d{4}) SPM threshold and related statistics were published on (\w+ \d+, \d{4})\.",
+            "".join(re.findall(r"<t[^>]*>([^<]*)</t>", si)),
+        ))
+    ]
+    if notes != [(last, full_date(release))]:
+        raise ValueError(f"the thresholds workbook dates publication {notes}, not {full_date(release)}")
     cutoff = str(max(map(int, dates)))
     final = max(rolling["assumptions"]["price_projections"])
     ev = evaluation["rules"]
@@ -642,7 +657,21 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"From {stabilization['first_constant_index_year']} through {final}, each area's index relative to the nation",
     ]
     origin, target = validation["origin_spm_year"], validation["target_spm_year"]
+    windows = {s: {y: (v["ce_window"]["observed_quarters"], v["ce_window"]["projected_quarters"])
+                   for y, v in scenarios[s]["years"].items()} for s in scenarios}
+    if len({tuple(sorted(w.items())) for w in windows.values()}) != 1:
+        raise ValueError("the scenarios project different CE windows")
+    composition = next(iter(windows.values()))
+    mixed = sorted(y for y, (o, p) in composition.items() if o and p)
+    projected_only = sorted(y for y, (o, p) in composition.items() if p and not o)
+    window_years = [*mixed, *projected_only]
+    if not mixed or not projected_only or window_years[-1] != final or [int(y) for y in window_years] != list(
+        range(int(window_years[0]), int(window_years[-1]) + 1)
+    ):
+        raise ValueError("the projected windows no longer change over in one year")
     pins["Results"] = [
+        f"From {mixed[0]} through {mixed[-1]}, each window holds both observed and projected "
+        f"quarters, and from {projected_only[0]} on, only projected ones",
         f"Under the CE trend, we estimate that the {final} thresholds reach " + by_tenure(projection("ce_trend", final)),
         f"With {zero} real growth, we estimate " + triple(projection("zero_real", final)),
         f"we estimate the {cutoff} renter threshold at {projection('ce_trend', cutoff)[2]} under the CE trend "
@@ -682,5 +711,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
     ]
     pins["Appendix A: Reproducibility {#reproducibility .unnumbered}"] = [
         f"behind the registered forecast and the {recorded} receipts",
+        f"and the CPI-U rule from annual CPI-U levels, with {last} averaged over the "
+        f"{observed} months BLS published",
     ]
     return pins

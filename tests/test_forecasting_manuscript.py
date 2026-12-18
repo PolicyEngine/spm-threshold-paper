@@ -228,7 +228,8 @@ class GeneratedArtifactTests(unittest.TestCase):
         for key in ("data/current/rolling_forecast_2026_09_09.json", "data/current/ce_replication_2019_2025.json",
                     "data/threshold_series.json", "data/nowcast_2025.json", "data/bls_2025_thresholds.json",
                     "data/COMMITMENT-MANIFEST.txt", "data/census_wp2026_17_rates.json", "data/bls_cpi_series.json",
-                    "data/inkind/ce_replicate_uncertainty_2019_2025.json", "forecasting/data/release_dates.json"):
+                    "data/inkind/ce_replicate_uncertainty_2019_2025.json", "forecasting/data/release_dates.json",
+                    "data/spm_thresholds_current_2026-09-04.xlsx"):
             path = cls.root / key
             path.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(REPO / key, path)
@@ -355,6 +356,36 @@ class GeneratedArtifactTests(unittest.TestCase):
                 self.assertTrue(any(phrase in e for e in errors), errors)
             finally:
                 path.write_text(original)
+
+    def test_publication_date_must_match_the_workbook(self):
+        path = self.root / "forecasting/data/release_dates.json"
+        original = path.read_text()
+        try:
+            changed = json.loads(original)
+            row = max((r for r in changed["current_method"] if r["thresholds"]), key=lambda r: r["target_year"])
+            row["thresholds"]["date"] = "2026-08-25"
+            path.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "thresholds workbook dates publication"):
+                guard.claims(self.root)
+        finally:
+            path.write_text(original)
+
+    def test_window_composition_follows_the_rolling_receipt(self):
+        path = self.root / "data/current/rolling_forecast_2026_09_09.json"
+        original = path.read_text()
+        try:
+            changed = json.loads(original)
+            for scenario in changed["scenarios"].values():
+                scenario["years"]["2030"]["ce_window"].update(observed_quarters=4, projected_quarters=16)
+            path.write_text(json.dumps(changed))
+            errors = guard.check_figures(SOURCE, guard.claims(self.root), CITED)
+            self.assertTrue(any("each window holds both" in e for e in errors), errors)
+            changed["scenarios"]["zero_real"]["years"]["2030"]["ce_window"]["observed_quarters"] = 0
+            path.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "different CE windows"):
+                guard.claims(self.root)
+        finally:
+            path.write_text(original)
 
 
 if __name__ == "__main__":

@@ -75,9 +75,9 @@ example, it published the 2025 thresholds on August 24, 2026
 Anyone who estimates SPM poverty for a year before BLS publishes that
 year's thresholds, or who projects the effect of a policy that starts
 later, needs an estimate of them. The analysts we found start from
-thresholds already released: BLS's own, or averages of those the
-Current Population Survey assigns to families. Most move them with a
-price index, a past trend or not at all.
+thresholds already released: BLS's own, the thresholds Census assigns
+to each family in the Current Population Survey, or averages of those.
+Most move them with a price index, a past trend or not at all.
 
 For example, the Urban Institute adjusted the 2019 thresholds for
 projected inflation in its projections of 2021 poverty [@wheaton2021],
@@ -712,9 +712,11 @@ Projected thresholds for the reference unit of two adults and two
 children, in nominal dollars, under each scenario, from CE files
 available on September 9, 2026. Under the CE trend, we assume real
 growth of 0.91 percent a year in the spending of projected CE records,
-and with zero real growth, none. In each window, we re-estimate the thresholds
-from the observed and projected records together. The 2025 values are
-BLS's published thresholds.
+and with zero real growth, none. From 2026 through 2029, each window
+holds both observed and projected quarters, and from 2030 on, only
+projected ones.
+In each window, we re-estimate the thresholds from all its records.
+The 2025 values are BLS's published thresholds.
 :::
 
 In a one-year test from 2023 to 2024 across 341 areas, our rent indexes
@@ -796,9 +798,11 @@ fails on any it cannot tie. It does not read other expressions of
 quantity, such as "once" or "a dozen". For a cited figure, it checks
 the recorded phrase and the citation key in its paragraph, not the
 cited work. The evaluation script, `evaluate_nowcast_2025.py`, scores
-the registered forecast's recorded dollar values. It rebuilds the
-replication and price rules from the forecast's recorded growth ratios.
-It does not rerun the CE estimates behind them. Quarto runs the guard before it
+the registered forecast's recorded dollar values. It rebuilds
+the rules for replication growth and composite prices from the
+forecast's recorded growth ratios, and the CPI-U rule from annual CPI-U
+levels, with 2025 averaged over the eleven months BLS published.
+It does not rerun the CE estimates behind the recorded ratios. Quarto runs the guard before it
 renders the paper. The repository's continuous integration runs it on
 every pull request once the manuscript holds no drafting markers.
 
