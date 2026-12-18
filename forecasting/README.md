@@ -5,9 +5,10 @@ Poverty Measure (SPM) thresholds. It starts from the forecasting material that
 the replication paper, [`paper/index.qmd`](../paper/index.qmd), no longer
 reports. [`SEED.md`](SEED.md) records where each starting file came from.
 
-**Status:** in progress. We are writing the manuscript, `index.qmd`, from the
-current evidence, to replace the September 2026 text in `draft.qmd`. Nothing
-here is published.
+**Status:** in progress. The manuscript, `index.qmd`, is written from the
+current evidence and replaces the September 2026 text in `draft.qmd`, which
+stays as the record [`SEED.md`](SEED.md) describes until the review finishes.
+Nothing here is published.
 
 ## The question
 
