@@ -230,10 +230,11 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"composite of the threshold basket's CPI components misses by {comp[MAE]:.2f} percent",
         f"thresholds with {pce_window}-year averages of personal consumption expenditures per person "
         f"aged {age} and over, from data as published at the time, misses by {mae('pce', later)} percent",
-        f"Over {earlier}, it misses by {mae('pce', earlier)} percent, against {mae('cpi_u', earlier)} percent for CPI-U",
+        f"Over {earlier}, our adaptation of Corinth's rule misses by {mae('pce', earlier)} percent, "
+        f"against {mae('cpi_u', earlier)} percent for CPI-U",
         f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
         f"{all_mae} percent across the runs we score",
-        f"equal blend of that growth with composite prices misses by {blend[MAE]:.2f} percent",
+        f"blend of our main run's growth with composite prices misses by {blend[MAE]:.2f} percent",
         f"With {years} overlapping years, we cannot rank the replication runs",
         f"Before BLS published its {last} thresholds",
         "fell short by " + by_tenure(f"{v} percent" for v in shortfalls),
@@ -437,8 +438,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
     run_caption = f"{horizon.capitalize()}-year errors of replication growth, {later}, over {cells} tenure-years"
     pins["The growth rule under each replication definition"] = [
         f"replication growth misses by a mean absolute {all_mae} percent across the {combinations} combinations of run and stage",
-        f"item-level run with home internet scores best, at {item[MAE]:.2f} percent",
-        f"published-definitions run with home internet worst, at {definitions[MAE]:.2f} percent",
+        f"item-level run with home internet but without benefits scores best, at {item[MAE]:.2f} percent",
+        f"The adjusted run at the same stage scores worst, at {definitions[MAE]:.2f} percent",
         f"Our main run scores {summary[MAE]:.2f} percent",
         f"the other {word(increases)} runs' errors rise",
         f"{run_caption}, for each replication run and stage",
@@ -466,16 +467,15 @@ def claims(repo: Path) -> dict[str, list[str]]:
     pins[f"What {years} years can show"] = [
         f"With {years} target years, we cannot rank the replication definitions",
         f"windows share {len(set(quarters) & set(prior))} of their {len(quarters)} quarters",
-        f"the {tenures} tenures share {pooled} pooled spending distribution",
-        f"With their own CPI weights, the {word(len(internet))} runs with home internet have replicate standard "
-        f"errors of annual growth from {se} points, and {within} of each run's {cells} errors fall within "
-        f"{se_multiple} standard error",
-        f"over {short_span}, our main run misses by {summary[SHORT]:.2f} percent "
-        f"and the item-level run with home internet by {item[SHORT]:.2f} percent",
-        f"With {last} added, their order reverses, to {summary[MAE]:.2f} and {item[MAE]:.2f} percent",
+        f"The {tenures} tenures share {pooled} pooled spending distribution",
+        f"With their own CPI weights, the {word(len(internet))} combinations of run and stage with home internet "
+        f"have replicate standard errors of annual growth from {se} points",
+        f"In each combination, {within} of the {cells} errors fall within {se_multiple} standard error",
+        f"over {short_span}, our main run misses by {summary[SHORT]:.2f} percent, "
+        f"and the item-level run with home internet but without benefits by {item[SHORT]:.2f} percent",
+        f"When we add {last}, their order reverses, to {summary[MAE]:.2f} and {item[MAE]:.2f} percent",
         f"Across these {years} years, every replication run",
         f"adaptation has a lower {word(len(consistently_lower))} than both price rules in both periods",
-        f"The registered {last} forecast is the only projection we committed",
     ]
     pins[f"The registered {last} forecast"] = []
 
@@ -492,8 +492,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
     pins["What we registered"] = [
         f"Before BLS published its {last} thresholds on {full_date(release)}",
         f"equal blend to BLS's corrected {base} thresholds",
-        f"complete {last} CE window, {quarters[0]} through {quarters[-1]}",
-        f"composite used CPI for the {observed} months of {last} BLS published",
+        f"registered a forecast for {last}, our only registered target year",
+        f"requested every quarter of the {last} CE window, {quarters[0]} through {quarters[-1]}",
+        f"CPI for the {observed} months of {last} BLS published",
         f"On {full_date(amended_on)}, we amended",
         f"amended forecasts differ from the original by {extent(amendments, 1)} percent",
         f"On {full_date(archived_on).split(',')[0]}, we archived both versions",
@@ -584,7 +585,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"Without rental assistance alone, it grows {renter['rental_assistance_points']:.2f} points less",
         f"BLS's rental assistance per renter in the band rose from {dollars('bls')}",
         f"rise from {dollars('package_item_level')} with the item-level run",
-        f"from {dollars('package')} with the summary-based run",
+        f"from {dollars('package')} with the summary run",
     ]
     assumptions = rolling["assumptions"]
     fit = assumptions["real_growth_fit"]
@@ -609,6 +610,11 @@ def claims(repo: Path) -> dict[str, list[str]]:
     if str(stabilization["through_year"]) != max(projected) or final != max(projected):
         raise ValueError("the rent indexes, CE projections and price series end in different years")
     modeled = len(projected[final]["median_diagnostics"])
+    threshold = assumptions["acs"]["support_threshold"]
+    support = re.fullmatch(r"min\(([^)]*)\)<(\d+)", assumptions["acs"]["support_rule"].split(";")[0])
+    if not support or int(support[2]) != threshold:
+        raise ValueError("the thin-support rule no longer matches its threshold")
+    support = support[1].split(", ")
     donor = assumptions["acs"]["donor_year"]
 
     def rate(entry):
@@ -625,10 +631,10 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"CPI-U through {final} from the Congressional Budget Office's {cbo:%B %Y} projections",
         f"rebase it to the observed {anchor} average",
         f"to BLS's published {anchor} values and move them by the replicated growth since {anchor}",
-        f"In the {zero}-growth scenario, we set to {zero}",
+        f"In the scenario with {zero} real growth, we set to {zero}",
         f"we set it to {shrinkage} the slope",
-        f"over {word(len(blocks))} annual blocks of CE data ending in {blocks[0]} through {blocks[-1]}, "
-        f"which gives real growth of {rate(fit)} percent a year",
+        f"over {word(len(blocks))} annual blocks of CE data ending in {blocks[0]} through {blocks[-1]}",
+        f"we estimate real growth of {rate(fit)} percent a year",
         f"With {word(len(ten['annual_blocks']))} blocks, we estimate {rate(ten)} percent",
         f"Without the blocks ending in {omitted[0]} and {omitted[1]}, we estimate {rate(reduced)} percent",
         f"(ACS) {word(acs['observed_years'])}-year files through the {acs['start']}–{acs['end']} product",
@@ -643,28 +649,30 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"and {projection('zero_real', cutoff)[2]} with {zero} real growth",
         f"Projected thresholds for the reference unit of {reference}",
         f"from CE files available on {info}",
-        f"The CE trend assumes real growth of {rate(fit)} percent a year",
+        f"Under the CE trend, we assume real growth of {rate(fit)} percent a year",
+        f"and with {zero} real growth, none",
         f"The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
         f"indexes missed Census's published values by a mean absolute {validation['mean_absolute_percentage_error']:.2f} "
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
         f"projected {target} indexes with Census's for {validation['area_count']} areas",
-        f"distinct {donor} donor records behind the {modeled} modeled areas in the {final} window",
+        f"For the {modeled} modeled areas in the {final} window, the support rows give {word(len(support))} "
+        f"counts of the {donor} donor records behind each area",
+        f"smallest of the {word(len(support))} falls below {threshold}",
     ]
     majority = "more than half" if min(spending) > 50 else "at most half"
     if not (pce["rules"][VARIANT]["periods"][later][MAE] < periods[later][MAE]
             and pce["rules"][VARIANT]["periods"][earlier][MAE] > periods[earlier][MAE]):
         raise ValueError("the relative performance of the two aggregate consumption rules has changed")
     pins["Discussion"] = [
-        f"From {date_span}, they grew {extent((b-new for b in new_bls), 0)} points more than CPI-U",
+        f"From {date_span}, BLS's thresholds grew {extent((b-new for b in new_bls), 0)} points more than CPI-U",
         f"accounts for {majority} of the {period} gap",
         f"would still have left {left} percent of the gap",
-        f"For {horizon}-year projections, consumption rules come closer",
-        f"beats CPI-U over {earlier} and {later}",
-        f"Replication growth does better over {later}",
+        f"For {horizon}-year projections, our adaptation of Corinth's rule beats both price rules over {earlier} and {later}",
+        f"Over {later}, the only years we can test it, replication growth does better",
         f"With {years} target years, we cannot rank the replication runs",
-        f"adding {last} reverses the order of our main run and the item-level run",
-        f"beats our adaptation of Corinth's rule over {later} and loses to it over {earlier}",
+        f"when we add {last}, our main run and the item-level run with home internet but without benefits swap places",
+        f"beats our adaptation over {later} and loses to it over {earlier}",
         f"Our registered forecast covers only {last}",
         f"revised {revised_start} thresholds and corrected its {revision_span} thresholds in "
         + date.fromisoformat(revision).strftime("%B %Y"),

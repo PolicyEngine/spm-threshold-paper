@@ -163,7 +163,7 @@ class ForecastingScoreTests(unittest.TestCase):
                 self.assertTrue((REPO / path).read_text().startswith(f"| {header} |"))
                 self.assertEqual(
                     [row[0] for row in self.table_rows(path)],
-                    ["Spending summaries"] * 3 + ["Published definitions"] * 3 + ["Item-level records"] * 3,
+                    ["Summary run"] * 3 + ["Adjusted run"] * 3 + ["Item-level run"] * 3,
                 )
 
     def error_columns(self, score):

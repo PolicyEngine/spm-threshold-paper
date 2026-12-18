@@ -33,9 +33,9 @@ RULES = {
 }
 DEFLATORS = {"package": "package composite CPI", "fcsuti": "BLS's published FCSUti index"}
 DEFINITIONS = {
-    "": "Spending summaries",
-    "_bls_definition": "Published definitions",
-    "_item_level": "Item-level records",
+    "": "Summary run",
+    "_bls_definition": "Adjusted run",
+    "_item_level": "Item-level run",
 }
 RUNS = {d + suffix: (d, label) for d in DEFLATORS for suffix, label in DEFINITIONS.items()}
 REPLICATE_STAGES = {

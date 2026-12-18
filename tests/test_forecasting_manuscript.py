@@ -133,7 +133,7 @@ class ManuscriptTests(unittest.TestCase):
 
     def test_code_table_comments_and_line_wrapping(self):
         extra = "\n\n~~~\n42 @bad\n~~~\n\n| 9001 |\n|---|\n| 33 |\n\n<!-- 18 @missing -->\n"
-        self.assertEqual(self.check(SOURCE.replace("annual growth run", "annual\n growth run")
+        self.assertEqual(self.check(SOURCE.replace("annual growth from", "annual\n growth from")
                                     + extra + "Inline \x60123\x60."), [])
         self.reject("CPI-U rose 10.01", "CPI-U rose \x6010.01\x60")
 
@@ -149,10 +149,10 @@ class ManuscriptTests(unittest.TestCase):
         for old, new in (
             ("−0.04 percent", "0.04 percent"), ("0.42 percent", "0.420 percent"),
             ("15 of 18", "15 of 19"), ("16 of their 20", "17 of their 20"),
-            ("six target years", "five target years"), ("six runs with home internet", "sixteen runs with home internet"),
+            ("six target years", "five target years"), ("six combinations of run and stage", "sixteen combinations of run and stage"),
             ("2.28 points", "2.28 percent"), ("11 to 15", "11 to 16"),
             ("0.38 to 2.28", "0.37 to 2.28"), ("0.46 percent", "0.45 percent"),
-            ("0.33 to 0.57", "0.31 to 0.57"), ("0.49 percent, and the", "0.50 percent, and the"),
+            ("0.33 to 0.57", "0.31 to 0.57"), ("best, at 0.49 percent", "best, at 0.50 percent"),
             ("2020Q2 through 2025Q1", "2020Q3 through 2025Q1"),
             ("January 13, 2026", "January 14, 2026"), ("aged 16", "aged 17"),
             (r"\$944.58", r"\$1,944.58"), ("341 areas", "3410 areas"),

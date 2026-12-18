@@ -372,7 +372,7 @@
   "standard_error_multiple": 1,
   "runs": {
     "package": {
-      "label": "Spending summaries",
+      "label": "Summary run",
       "deflator": "package",
       "feasible": true,
       "stages": {
@@ -943,7 +943,7 @@
       }
     },
     "package_bls_definition": {
-      "label": "Published definitions",
+      "label": "Adjusted run",
       "deflator": "package",
       "feasible": true,
       "stages": {
@@ -1514,7 +1514,7 @@
       }
     },
     "package_item_level": {
-      "label": "Item-level records",
+      "label": "Item-level run",
       "deflator": "package",
       "feasible": true,
       "stages": {
@@ -2085,7 +2085,7 @@
       }
     },
     "fcsuti": {
-      "label": "Spending summaries",
+      "label": "Summary run",
       "deflator": "fcsuti",
       "feasible": false,
       "stages": {
@@ -2656,7 +2656,7 @@
       }
     },
     "fcsuti_bls_definition": {
-      "label": "Published definitions",
+      "label": "Adjusted run",
       "deflator": "fcsuti",
       "feasible": false,
       "stages": {
@@ -3227,7 +3227,7 @@
       }
     },
     "fcsuti_item_level": {
-      "label": "Item-level records",
+      "label": "Item-level run",
       "deflator": "fcsuti",
       "feasible": false,
       "stages": {
