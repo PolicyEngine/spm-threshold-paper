@@ -39,8 +39,8 @@ abstract: |
   misses by 1.65 percent. Our adaptation of Corinth's rule misses by 1.20 percent. In it, we grow
   the thresholds with five-year averages of personal consumption
   expenditures per member of the civilian noninstitutional population
-  aged 16 and over, with consumption and population as published at the
-  time. Over the same years, with each run's
+  aged 16 and over, with consumption and population as available on
+  February 15 of the following year. Over the same years, with each run's
   own CPI weights, growth in thresholds we replicate from public
   Consumer Expenditure (CE) Survey files misses by 0.51 percent in our
   main run and by 0.49 to 0.66 percent across the runs we score. With
@@ -77,8 +77,9 @@ Anyone who estimates SPM poverty for a year before BLS publishes that
 year's thresholds, or who projects the effect of a policy that starts
 later, needs an estimate of them. The analysts we found start from
 thresholds already released: BLS's own, the thresholds Census assigns
-to each family in the Current Population Survey [@spmtechnical], or
-averages of those.
+to each SPM resource unit in the Current Population Survey, or averages
+of those. A resource unit can include cohabiting partners and unrelated
+children [@spmtechnical].
 Most move them with a price index, a past trend or not at all.
 
 For example, the Urban Institute adjusted the 2019 thresholds for
@@ -336,13 +337,16 @@ replaces $I$ with the composite.
 B_{T-1,h}$, where $\widetilde B$ is our replication of BLS's threshold
 from the public CE Interview files. In the replication paper, we build
 the thresholds three ways [@ghenis2026replicating]. In the summary run,
-we take spending from the CE's family-level summaries. In the adjusted
+we take spending from the CE's family-level summaries. They have no
+home internet item, so in every run we use item records for home
+internet spending in the stages that include it. In the adjusted
 run, we adjust those summaries toward BLS's published definitions. In
 the item-level run, we start from the food, shelter and utility
 summaries and remove each item record that, on our reading, those
-definitions leave out. For renters' utilities and for some property
-codes, BLS's documents give conflicting guidance or none, so we choose a
-treatment ourselves. From 2024Q2, we also build food at home from item
+definitions leave out. BLS's sources disagree on renters' utilities.
+Following Garner [@garner2020], we count them only at the current home.
+BLS gives no rule for identifying a rent-free unit's own home, so we
+choose which property codes identify it. From 2024Q2, we also build food at home from item
 records. In every
 run, we take clothing from the CE's apparel summary. The replication
 paper lists where each run departs from BLS's definitions. Each run
@@ -352,16 +356,19 @@ imputed benefits. For the stage with
 benefits, we impute school lunches, WIC, LIHEAP and broadband with
 participation models fitted to the Current Population Survey Annual
 Social and Economic Supplement (CPS ASEC), and rental assistance with a
-model of CE renters' rents. Our main run is the summary run without home
+model of CE renters' rents. Across all six runs, broadband first enters
+the 2023 thresholds, which include spending from 2022
+[@blsthresholdsxlsx]. All six runs assign zero WIC to the 2025 thresholds.
+Our main run is the summary run without home
 internet or benefits. In the replication paper, we bring spending to
-threshold-year dollars with BLS's FCSUti index, and our main run is the
+threshold-year dollars with BLS's FCSUti index. Our main run there is the
 item-level run with home internet and benefits (@tbl-growth-after).
 There, we call the adjusted run the published-definitions run
 [@ghenis2026replicating]. The item-level run also differs in its
-sample. In it, we count adults and children from the CE's member file
-and group rent-free units with owners without mortgages. In the other
-two runs, we take those counts from the CE's family-level file and
-leave rent-free units out. We also treat owners with tenure code 3
+sample. We count adults and children from the CE's member file.
+We group rent-free units with owners without mortgages. In the other
+two runs, we take those counts from the CE's family-level file.
+We leave rent-free units out of both. We also treat owners with tenure code 3
 differently in the item-level run, but no unit in these files has that
 code [@ghenis2026replicating].
 
@@ -390,7 +397,7 @@ in the year than the 2023 files, and December 2025 CPI on January 13,
 the 2026 window, on October 29, 2026 [@blscerelease2025].
 
 For the price rules and our main run's replication growth, December
-CPI was therefore the last input with a date in the table, and it came out about three to
+CPI was therefore the last input with a date in the table. It came out about three to
 eight months before the date BLS's pages give for each threshold
 (@tbl-timing). We take PCE as of February 15, about a month after
 December CPI. For the runs with imputed benefits, we also need CPS ASEC
@@ -643,8 +650,9 @@ averages the absolute errors across the three tenures.
 
 BLS's published 2025 thresholds and the registered forecast for the
 reference unit, in dollars, with each one's growth from BLS's corrected
-2024 threshold. BLS's thresholds appear rounded to whole dollars, and
-the errors use the workbook's unrounded values. BLS's growth rates are
+2024 threshold. We show BLS's thresholds rounded to whole dollars.
+Error is the forecast minus the workbook's unrounded threshold, as a
+percentage of that unrounded threshold. BLS's growth rates are
 those its 2025 threshold page states.
 :::
 
@@ -693,7 +701,7 @@ For each future quarter, we reuse the records from the latest observed
 quarter of the same season, with their survey weights and composition.
 We multiply the spending of a donor record from year $d$ projected to
 year $t$ by $(P_t/P_d)\exp[r(t-d)]$, where $P$ is the price level of
-the record's spending and $r$ an annual real growth rate. We take CPI-U
+the record's spending and $r$ the annual log rate of real growth. We take CPI-U
 through 2035 from the Congressional Budget Office's February 2026
 projections, rebase it to the observed 2025 average, and apply it to
 every expenditure component and to rents [@cbodata2026]. We anchor each
@@ -702,9 +710,10 @@ values and move them by the replicated growth since 2025.
 
 In the scenario with zero real growth, we set $r$ to zero. In the CE
 trend scenario, we set it to half the slope of a regression of log
-band means on year over five annual blocks of CE data ending in 2021
-through 2025. From that slope, we estimate real growth of 0.91 percent
-a year. With ten blocks, we estimate 0.82 percent. Without the blocks
+band means in 2025 dollars on year over five annual blocks of CE data ending in 2021
+through 2025. The annual log rate is 0.0091012075. Its proportional
+equivalent is 0.0091427494, or 0.91 percent a year.
+With ten blocks, we estimate 0.82 percent. Without the blocks
 ending in 2021 and 2022, we estimate −0.14 percent. We estimate no
 forecast intervals for either scenario.
 
@@ -737,8 +746,8 @@ growth of 0.91 percent a year in the spending of projected CE records. From 2026
 holds both observed and projected quarters, and from 2030 on, only
 projected ones.
 In each window, we re-estimate the thresholds from the records our
-sample rules keep, and we project each tenure's threshold by moving
-BLS's published 2025 threshold by the growth in our estimate since 2025.
+sample rules keep. For each tenure, we apply the percentage change in
+our estimate since 2025 to BLS's published 2025 threshold.
 The 2025 values are BLS's published thresholds.
 :::
 
@@ -758,7 +767,8 @@ areas, the range of three counts of the 2024 donor records behind each
 area: distinct donors, the expected donors under our population-weighted
 allocation, and a donor-collapsed Kish count,
 which reflects unequal weights but is not a survey-design effective
-sample size. We call an area's support thin when the smallest of the
+sample size. We combine each donor's weights across projected copies
+before computing the Kish count. We call an area's support thin when the smallest of the
 three falls below 30. Local topcoding warnings flag areas whose own
 median may depend on topcoded rents or utility charges. Index warnings also flag the local or national medians
 in the ratios behind each index.

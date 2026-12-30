@@ -51,6 +51,12 @@ Appendices cover the release timing of each input and reproducibility.
   `docs/forecast-record.md` and the tags `v1.0-original-nowcast` and
   `v1.1-amended-nowcast`. The paper labels any rescoring with newer methods as
   after the fact.
+- **Backtest and forecast inputs.** The archived inventory in
+  `data/PROVENANCE.md` extends the replication series one year too far.
+  The root file `data/replication_results.json` contains thresholds for
+  2019–2024, which supply growth rates for the 2020–2024 backtest.
+  For 2025, the evaluation reads each tenure's registered growth ratio
+  from `components[tenure].replication_ratio` in `data/nowcast_2025.json`.
 - **Separate what a forecaster could know.** BLS publishes each year's FCSUti
   price index on the page that carries that year's thresholds. A replication
   deflated with that index describes growth after the fact. We score only the

@@ -1,6 +1,33 @@
 {
-  "description": "Figures in forecasting/index.qmd that come from cited works or from code, not from a generated artifact. Each phrase must appear once in its section, with every listed citation key in the same paragraph. The owner checked each entry at its source on the date given.",
+  "description": "Figures in forecasting/index.qmd that come from cited works or from code, not from a generated artifact. Each phrase must appear once in its section, with every listed citation key in the same paragraph. The checked date records verification against the source.",
   "figures": [
+    {
+      "section": "Introduction",
+      "phrase": "published the 2025 thresholds on August 24, 2026",
+      "citations": ["blsthresholdsxlsx"],
+      "locator": "Source note in data/spm_thresholds_current_2026-09-04.xlsx",
+      "url": "https://www.bls.gov/pir/spm/spm_thresholds.xlsx",
+      "quote": "The 2025 SPM threshold and related statistics were published on August 24, 2026.",
+      "checked": "2026-12-30"
+    },
+    {
+      "section": "What we registered",
+      "phrase": "Before BLS published its 2025 thresholds on August 24, 2026",
+      "citations": ["blsthresholdsxlsx"],
+      "locator": "Source note in data/spm_thresholds_current_2026-09-04.xlsx",
+      "url": "https://www.bls.gov/pir/spm/spm_thresholds.xlsx",
+      "quote": "The 2025 SPM threshold and related statistics were published on August 24, 2026.",
+      "checked": "2026-12-30"
+    },
+    {
+      "section": "Five projection rules",
+      "phrase": "the 2023 thresholds, which include spending from 2022",
+      "citations": ["blsthresholdsxlsx"],
+      "locator": "Note 3 in data/spm_thresholds_current_2026-09-04.xlsx, cell A15",
+      "url": "https://www.bls.gov/pir/spm/spm_thresholds.xlsx",
+      "quote": "For the threshold years 2023-2025 (with underlying data from 2022 through part of 2024 when broadband benefits were provided), imputed broadband benefits are also included",
+      "checked": "2026-12-18"
+    },
     {
       "section": "Introduction",
       "phrase": "the Urban Institute adjusted the 2019 thresholds for projected inflation in its projections of 2021 poverty",

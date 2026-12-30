@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import re
 import zipfile
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
 from pathlib import Path
 
-from forecasting.scripts.build_pce_rule import FRED, VARIANT
+from forecasting.scripts.build_pce_rule import ALL_ITEMS, FRED, VARIANT
 from forecasting.scripts.build_text_figures import TENURES
 
 COUNT_WORDS = (
@@ -99,7 +100,37 @@ def cpi_months(repo, series, year):
             months_by_series.add(tuple(int(stamp[5:7]) for stamp, value in csv.reader(f)
                                        if stamp.startswith(year + "-") and value))
     months, = months_by_series
+    if len(months) != len(set(months)):
+        raise ValueError("duplicate CPI month")
     return set(months)
+
+
+def check_adjusted_sample(item, adjusted, policy, years, stages):
+    path = item["cumulative"]
+    differences = item["home_equity_stage_less_fcsuti_bls_definition_percent"]
+    if (path["stages"]["home_equity"]["sample_policy"] != policy
+            or not years == differences.keys() == path["years"].keys() == adjusted.keys()):
+        raise ValueError("the adjusted sample or its comparison years have changed")
+    for year, row in differences.items():
+        if row.keys() != stages.keys():
+            raise ValueError("incomplete adjusted stage comparison")
+        for stage, values in row.items():
+            if set(values) != set(TENURES):
+                raise ValueError("incomplete adjusted tenure comparison")
+            for tenure, recorded in values.items():
+                amount = path["years"][year]["home_equity"][stage][tenure]
+                reference = adjusted[year][stage]["thresholds"][tenure]
+                difference = 100 * (amount / reference - 1)
+                if not (type(recorded) in (int, float) and abs(difference) <= 1e-9
+                        and abs(difference - recorded) <= 1e-9 and abs(recorded) <= 1e-9):
+                    raise ValueError("home equity stage differs from the adjusted run")
+
+
+def quarter_index(label):
+    match = re.fullmatch(r"(\d{4})Q([1-4])", label)
+    if not match:
+        raise ValueError(f"invalid CE quarter: {label}")
+    return 4 * int(match[1]) + int(match[2])
 
 
 def accounting(repo):
@@ -246,7 +277,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"Our adaptation of Corinth's rule misses by {mae('pce', later)} percent",
         f"we grow the thresholds with {pce_window}-year averages of personal consumption expenditures "
         f"per member of the civilian noninstitutional population aged {age} and over, with consumption "
-        "and population as published at the time",
+        f"and population as available on {vintage}",
         f"Over {earlier}, our adaptation of Corinth's rule misses by {mae('pce', earlier)} percent, "
         f"against {mae('cpi_u', earlier)} percent for CPI-U",
         f"Survey files misses by {replication[MAE]:.2f} percent in our main run and by "
@@ -339,6 +370,14 @@ def claims(repo: Path) -> dict[str, list[str]]:
     if price_series.keys() != missing.keys() or any(int(last) not in skipped for skipped in missing.values()):
         raise ValueError("the incomplete CPI series do not match the price inputs")
     months = cpi_months(repo, price_series, last)
+    if complete_months != set(range(1, 13)) or months != complete_months - {10}:
+        raise ValueError("the price rules require all months except October in the final year")
+    with (repo / "forecasting/data/pce" / (FRED[ALL_ITEMS] + ".csv")).open() as f:
+        annual = sum(Decimal(value) for stamp, value in csv.reader(f)
+                     if stamp.startswith(last + "-") and value) / len(months)
+    if any(Decimal(str(series[ALL_ITEMS][last])) != annual
+           for series in (price_series, rolling["assumptions"]["ce"]["annual_cpi"])):
+        raise ValueError("annual CPI-U differs from the published monthly mean")
     absent, = complete_months - months
     month = date(int(last), absent, 1).strftime("%B")
     observed = word(len(months))
@@ -359,8 +398,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
     retrieved = re.search(r"retrieved every file on (\d{4})-", population, re.I)[1]
     proxy = pce["proxy_increment"]
     components = main["construction"]["cpi_component_weights"]
-    if len(components) != len(weights):
-        raise ValueError("the main replication and composite have different component counts")
+    if (set(components) != {"food", "apparel", "shelter", "utilities", "telephone"}
+            or set(price_series) != set(FRED) or set(pce["composite_weights"]) != set(FRED) - {ALL_ITEMS}):
+        raise ValueError("the main replication or composite price components have changed")
     ce_year, = {row["verified_present_on"][:4] for row in ce["source_bundles"].values()}
     if ce_year != ce["cpi_input"]["retrieved"][:4]:
         raise ValueError("CE and CPI input years differ")
@@ -378,11 +418,22 @@ def claims(repo: Path) -> dict[str, list[str]]:
         for v in item_runs
     ):
         raise ValueError("the item-level runs no longer use the sample the text describes")
-    code_3 = [
-        window["member_roles"]["code_3_units"]
-        for window in component_receipt["item_level"]["definition_check"].values()
-    ]
-    if not code_3 or any(code_3):
+    item_level = component_receipt["item_level"]
+    checks = item_level["definition_check"]
+    if not checks or any(run["years"].keys() != checks.keys() for run in item_runs):
+        raise ValueError("incomplete tenure code 3 windows")
+    constructions = component_receipt["runs"]
+    if constructions.keys() != runs.keys():
+        raise ValueError("replication runs differ from the scored runs")
+    broadband_years = set()
+    for run in constructions.values():
+        bands = {y: row["with_in_kind"]["band"]["pooled"] for y, row in run["years"].items()}
+        if bands.keys() != checks.keys() or bands[last]["wic"] != 0:
+            raise ValueError("incomplete benefit history or nonzero final WIC")
+        broadband_years.add(min(y for y, band in bands.items() if band["broadband"] > 0))
+    broadband_start, = broadband_years
+    code_3 = [row["member_roles"].get("code_3_units") for row in checks.values()]
+    if any(type(count) is not int or count != 0 for count in code_3):
         raise ValueError("a unit in these files has tenure code 3, which the text says none has")
     rules_off = component_receipt["item_level"]["all_rules_off_check"]
     if (
@@ -391,6 +442,11 @@ def claims(repo: Path) -> dict[str, list[str]]:
         abs(x) for x in rules_off["largest_relative_difference_from_fcsuti"].values()
     ) > rules_off["tolerance"]:
         raise ValueError("the summary run no longer uses the sample the text describes")
+    check_adjusted_sample(item_level, component_receipt["runs"]["fcsuti_bls_definition"]["years"],
+                          rules_off["sample_policy"], checks.keys(), stages)
+    other_runs = [name for name in runs if runs[name]["feasible"] and not name.endswith("_item_level")]
+    if set(other_runs) != {"package", "package_bls_definition"}:
+        raise ValueError("unexpected summary or adjusted construction")
     food_switch = {v["item_steps"]["food_at_home"] for v in item_runs}
     food_quarter = re.fullmatch(r"from_(\d{4})q([1-4])", food_switch.pop()) if len(food_switch) == 1 else None
     if not food_quarter:
@@ -418,11 +474,13 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"score {word(sum(k == VARIANT for k in pce['rules']))} variant",
         f"we build the thresholds {word(len(feasible))} ways",
         f"Each run comes in {stage_count} stages",
+        f"Across all {word(len(constructions))} runs, broadband first enters the {broadband_start} thresholds",
+        f"All {word(len(constructions))} runs assign zero WIC to the {last} thresholds",
         f"From {food_quarter[1]}Q{food_quarter[2]}, we also build food at home from item records",
         "The item-level run also differs in its sample. "
-        "In it, we count adults and children from the CE's member file and group rent-free units with "
-        "owners without mortgages. In the other two runs, we take those counts from the CE's family-level "
-        "file and leave rent-free units out",
+        "We count adults and children from the CE's member file. We group rent-free units with "
+        f"owners without mortgages. In the other {word(len(other_runs))} runs, we take those counts from "
+        "the CE's family-level file. We leave rent-free units out of both",
         "We also treat owners with tenure code 3 differently in the item-level run, but no unit in these "
         "files has that code",
         f"home internet and up to {n_benefits} imputed benefits",
@@ -437,7 +495,7 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"the {dates[cutoff]['ce_files_year']} files, which complete the {cutoff} window, on "
         f"{full_date(dates[cutoff]['ce_release']['date'])}",
         "For the price rules and our main run's replication growth, December CPI was therefore the last "
-        f"input with a date in the table, and it came out about {approximate(min(lags))} to {approximate(max(lags))} months "
+        f"input with a date in the table. It came out about {approximate(min(lags))} to {approximate(max(lags))} months "
         "before the date BLS's pages give",
         f"We take PCE as of {vintage}",
         f"came out {word(round((date.fromisoformat(dates[last]['thresholds']['date']) - date.fromisoformat(revision)).days / 7))} "
@@ -552,10 +610,11 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"On {full_date(amended_on)}, we amended",
         f"amended forecasts differ from the original by {extent(amendments, 1)} percent",
         f"On {full_date(archived_on).split(',')[0]}, we archived both versions",
-        f"original {length}-year benchmark, {short_span}",
+        f"We originally chose the blend because it scored best in the original {length}-year benchmark, {short_span}",
         f"replication growth missed by a mean absolute {benchmark['Replication growth']} percent, "
         f"the equal blend by {benchmark['Equal blend']} percent, "
-        f"composite prices by {benchmark[composite_label]} percent and CPI-U by {benchmark['CPI-U']} percent",
+        f"composite prices by {benchmark[composite_label]} percent and CPI-U by {benchmark['CPI-U']} percent. "
+        "We kept the equal blend as the primary forecast before BLS published the outcome",
         f"The {length}-year benchmark as we repaired it on {full_date(amended_on)}: "
         f"{horizon}-year projection errors, {short_span}",
         f"mean absolute error across the {tenures} tenures, and the last column averages the {length} years",
@@ -652,6 +711,13 @@ def claims(repo: Path) -> dict[str, list[str]]:
     cbo = date.fromisoformat(assumptions["ce"]["price_source"]["source_vintage"] + "-01")
     info = full_date(rolling["information_date"])
     scenarios = rolling["scenarios"]
+    if set(scenarios) != {"zero_real", "ce_trend"}:
+        raise ValueError("expected only the zero-real and CE-trend scenarios")
+    if (fit["common_price_year"] != rolling["national_anchor_year"]
+            or not math.isclose(fit["applied_log_rate"], fit["shrinkage"] * fit["log_slope"], rel_tol=1e-12)
+            or not math.isclose(math.expm1(fit["applied_log_rate"]), fit["shrunk_annual_rate"], rel_tol=1e-12)
+            or not math.isclose(scenarios["ce_trend"]["real_growth_rate"], fit["shrunk_annual_rate"], rel_tol=1e-12)):
+        raise ValueError("the CE trend must use the fitted compounded rate and anchor prices")
     anchor = str(rolling["national_anchor_year"])
     acs = scenarios["ce_trend"]["years"][anchor]["acs_window"]
     validation = rolling["validation"]["acs"]
@@ -682,6 +748,12 @@ def claims(repo: Path) -> dict[str, list[str]]:
         raise ValueError("the Kish count's recorded interpretation has changed")
     diagnostics = projected[final]["median_diagnostics"]
     diagnostics = diagnostics.values() if isinstance(diagnostics, dict) else diagnostics
+    for area in diagnostics:
+        thin = min(area["unique_original_donor_count"], area["expected_whole_record_count"],
+                   area["kish_effective_count"]) < threshold
+        warning = abs(area["median_topcode_upper_bound"] - area["median_topcode_lower_bound"]) > 1e-8
+        if area["thin_support"] is not thin or area["local_median_topcode_warning"] is not warning:
+            raise ValueError("area support or local topcoding flag disagrees with its inputs")
     if {frozenset(d["component_topcoding_weight_shares"]) for d in diagnostics} != {
         frozenset({"rent", "electricity", "fuel", "gas", "water"})
     }:
@@ -705,7 +777,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"In the scenario with {zero} real growth, we set to {zero}",
         f"we set it to {shrinkage} the slope",
         f"over {word(len(blocks))} annual blocks of CE data ending in {blocks[0]} through {blocks[-1]}",
-        f"we estimate real growth of {rate(fit)} percent a year",
+        f"band means in {anchor} dollars",
+        f"The annual log rate is {fit['applied_log_rate']:.10f}. Its proportional equivalent is "
+        f"{fit['shrunk_annual_rate']:.10f}, or {rate(fit)} percent a year",
         f"With {word(len(ten['annual_blocks']))} blocks, we estimate {rate(ten)} percent",
         f"Without the blocks ending in {omitted[0]} and {omitted[1]}, we estimate {rate(reduced)} percent",
         f"(ACS) {word(acs['observed_years'])}-year files through the {acs['start']}–{acs['end']} product",
@@ -717,6 +791,17 @@ def claims(repo: Path) -> dict[str, list[str]]:
                    for y, v in scenarios[s]["years"].items()} for s in scenarios}
     if len({tuple(sorted(w.items())) for w in windows.values()}) != 1:
         raise ValueError("the scenarios project different CE windows")
+    observed_end = quarter_index(observed_ce)
+    for name, scenario in scenarios.items():
+        for year, entry in scenario["years"].items():
+            ce_window = entry["ce_window"]
+            start_q, end_q = map(quarter_index, (ce_window["start"], ce_window["end"]))
+            total = end_q - start_q + 1
+            seen = max(0, min(end_q, observed_end) - start_q + 1)
+            counts = windows[name][year]
+            if (total != len(quarters) or end_q != quarter_index(year + quarters[-1][-2:])
+                    or any(type(n) is not int for n in counts) or counts != (seen, total - seen)):
+                raise ValueError(f"incorrect CE quarter counts for {name} in {year}")
     composition = next(iter(windows.values()))
     mixed = sorted(y for y, (o, p) in composition.items() if o and p)
     projected_only = sorted(y for y, (o, p) in composition.items() if p and not o)
@@ -736,8 +821,9 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"from CE files available on {info}",
         f"Under the CE trend, we assume real growth of {rate(fit)} percent a year in the spending of "
         f"projected CE records",
-        f"we project each tenure's threshold by moving BLS's published {anchor} threshold by the growth "
-        f"in our estimate since {anchor}. The {anchor} values are BLS's published thresholds",
+        "In each window, we re-estimate the thresholds from the records our sample rules keep. "
+        f"For each tenure, we apply the percentage change in our estimate since {anchor} to BLS's "
+        f"published {anchor} threshold. The {anchor} values are BLS's published thresholds",
         f"{word(target-origin)}-year test from {origin} to {target} across {validation['area_count']} areas",
         f"indexes missed Census's published values by a mean absolute {validation['mean_absolute_percentage_error']:.2f} "
         f"percent, against {validation['baseline_mean_absolute_percentage_error']:.2f} percent for carrying the {origin} indexes",
