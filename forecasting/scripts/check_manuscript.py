@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from scripts.paper_text import block_problem, block_scalar_span
-from forecasting.scripts.manuscript_claims import COUNT_WORDS, claims
+from forecasting.scripts.manuscript_claims import COUNT_WORDS, claims, table
 from forecasting.scripts.verify_commitments import verify_commitments
 
 GENERATORS = (
@@ -103,6 +103,17 @@ def check_artifacts(repo: Path, source: str, outputs: dict[str, bytes]) -> list[
     for key in JSON_OUTPUTS:
         if not (repo / key).is_file() or (repo / key).read_bytes() != outputs[key]:
             errors.append(f"missing or stale JSON: {key}")
+    if (repo / "forecasting/tables/backtest.md").is_file():
+        rows = table(repo, "backtest")
+        ranking = ("Replication growth", "Equal blend", "Composite prices", "CPI-U")
+        try:
+            means = {row[0].split(" (")[0]: float(row[-1]) for row in rows}
+        except ValueError:
+            errors.append("invalid mean in forecasting/tables/backtest.md")
+        else:
+            if (len(rows) != len(ranking) or means.keys() != set(ranking)
+                    or not all(means[a] < means[b] for a, b in zip(ranking, ranking[1:]))):
+                errors.append("the repaired benchmark ranking has changed")
     return errors
 
 

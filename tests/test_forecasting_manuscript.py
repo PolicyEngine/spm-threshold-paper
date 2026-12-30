@@ -379,9 +379,11 @@ class GeneratedArtifactTests(unittest.TestCase):
             for scenario in changed["scenarios"].values():
                 scenario["years"]["2030"]["ce_window"].update(observed_quarters=4, projected_quarters=16)
             path.write_text(json.dumps(changed))
-            errors = guard.check_figures(SOURCE, guard.claims(self.root), CITED)
-            self.assertTrue(any("each window holds both" in e for e in errors), errors)
-            changed["scenarios"]["zero_real"]["years"]["2030"]["ce_window"]["observed_quarters"] = 0
+            with self.assertRaisesRegex(ValueError, "quarter counts"):
+                guard.claims(self.root)
+            changed["scenarios"]["zero_real"]["years"]["2030"]["ce_window"].update(
+                observed_quarters=0, projected_quarters=20
+            )
             path.write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError, "different CE windows"):
                 guard.claims(self.root)
@@ -423,6 +425,98 @@ class GeneratedArtifactTests(unittest.TestCase):
                 guard.claims(self.root)
         finally:
             path.write_text(original)
+
+
+class EvidenceTests(unittest.TestCase):
+    def reject_receipt(self, name, mutate):
+        path = REPO / f"data/{name}.json"
+        receipt = json.loads(path.read_bytes())
+        mutate(receipt)
+        read = Path.read_bytes
+        with patch.object(Path, "read_bytes", lambda p: json.dumps(receipt).encode() if p == path else read(p)):
+            with self.assertRaises(ValueError):
+                guard.claims(REPO)
+
+    def test_sample_evidence(self):
+        name = "inkind/ce_inkind_bls_components_2019_2025"
+        for value in (None, False, 0.0, 1):
+            with self.subTest(count=value):
+                self.reject_receipt(name, lambda r: r["item_level"]["definition_check"]["2025"]
+                                    ["member_roles"].update(code_3_units=value))
+        for mutation in (
+            lambda i: i["definition_check"].pop("2025"),
+            lambda i: i["cumulative"]["stages"]["home_equity"]["sample_policy"].update(tenure5="include"),
+            lambda i: i["home_equity_stage_less_fcsuti_bls_definition_percent"].clear(),
+            lambda i: i["cumulative"]["years"]["2025"]["home_equity"]["with_in_kind"].update(renter=1),
+        ):
+            with self.subTest(mutation=mutation):
+                self.reject_receipt(name, lambda r: mutation(r["item_level"]))
+
+    def test_rolling_evidence(self):
+        def wrong_split(r):
+            for scenario in r["scenarios"].values():
+                scenario["years"]["2026"]["ce_window"].update(observed_quarters=1, projected_quarters=19)
+
+        def swap(r, field):
+            rows = r["scenarios"]["ce_trend"]["years"]["2035"]["median_diagnostics"]
+            if isinstance(rows, dict):
+                rows = rows.values()
+            yes = next(row for row in rows if row[field])
+            no = next(row for row in rows if not row[field])
+            yes[field], no[field] = False, True
+
+        for mutation in (
+            wrong_split,
+            lambda r: r["scenarios"].update(extra=r["scenarios"]["zero_real"]),
+            lambda r: r["scenarios"]["ce_trend"].update(real_growth_rate=0),
+            lambda r: swap(r, "thin_support"),
+            lambda r: swap(r, "local_median_topcode_warning"),
+            lambda r: r["assumptions"]["ce"]["annual_cpi"]["CUUR0000SA0"].update({"2025": 320}),
+        ):
+            with self.subTest(mutation=mutation):
+                self.reject_receipt("current/rolling_forecast_2026_09_09", mutation)
+
+    def test_prices_and_rank(self):
+        with self.subTest("annual CPI"):
+            self.reject_receipt("bls_cpi_series", lambda r: r["CUUR0000SA0"].update({"2025": 320}))
+
+        with self.subTest("missing month"), patch.object(
+            manuscript_claims, "cpi_months", side_effect=[set(range(1, 13)), set(range(1, 12))]
+        ), self.assertRaises(ValueError):
+            guard.claims(REPO)
+
+        def rename(r):
+            weights = r["results"]["2025"]["variants"]["exclude_unresolved"]["construction"]["cpi_component_weights"]
+            weights["other"] = weights.pop("food")
+
+        with self.subTest("component names"):
+            self.reject_receipt("current/ce_replication_2019_2025", rename)
+        original = manuscript_claims.table
+
+        def rerank(repo, name, **kwargs):
+            rows = original(repo, name, **kwargs)
+            if name == "backtest":
+                rows[0][-1] = "0.10"
+            return rows
+
+        outputs = {f"forecasting/tables/{name}.md" for name in guard.TABLES.values()}
+        expected = {key: (REPO / key).read_bytes() for key in [*outputs, *guard.JSON_OUTPUTS]}
+        with patch.object(guard, "table", rerank):
+            self.assertIn("the repaired benchmark ranking has changed", guard.check_artifacts(REPO, SOURCE, expected))
+
+    def test_selection_sample_and_publication_sources(self):
+        pins = guard.claims(REPO)
+        for old, new in (
+            ("scored best", "scored worst"),
+            ("We kept the equal blend", "We dropped the equal blend"),
+            ("the records our sample rules keep", "all its records"),
+            ("[@blsthresholdsxlsx, source note]", ""),
+            ("[@blsthresholdsxlsx, source note; @forecastrecord]", "[@forecastrecord]"),
+        ):
+            with self.subTest(old=old):
+                changed = re.sub(r"\s+".join(map(re.escape, old.split())), new, SOURCE, count=1)
+                self.assertNotEqual(changed, SOURCE)
+                self.assertTrue(guard.check_text(changed, BIB, pins, CITED))
 
 
 if __name__ == "__main__":
