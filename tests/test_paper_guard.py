@@ -2618,5 +2618,23 @@ class ArticleTextTests(unittest.TestCase):
                 self.assertNotIn(node.slice.value, ("package", "fcsuti"), ast.unparse(node))
 
 
+class SectionWrapperTests(unittest.TestCase):
+    def test_section_documents_and_reports_boundary_failures(self):
+        failures = []
+        section = guard_function(
+            "section", QMD="", normalized=guard_function("normalized"),
+            section_source=guard_function("section_source", QMD="", failures=failures),
+        )
+        for text, message in (
+            ("# Abody", "paper section heading runs into the text after it: '# A'"),
+            ("# A", "nothing follows paper section heading '# A'"),
+        ):
+            with self.subTest(text=text):
+                failures.clear()
+                self.assertEqual(section("# A", text=text), "")
+                self.assertEqual(failures, [message])
+        self.assertIn("section_source()", section.__doc__)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -307,7 +307,10 @@ def section(start: str, end: str | None = None, text: str = QMD) -> str:
     the same numeral elsewhere in the paper, and rewrapped lines cannot
     split a multi-word literal. A missing, duplicated or reordered heading
     yields an empty slice, so every pin inside it fails rather than
-    silently widening to the whole document."""
+    silently widening to the whole document. The boundary rules in
+    section_source() also reject text adjoining either heading, empty
+    input and a slice with nothing after the opening heading. Each
+    failure is recorded and returns an empty string."""
     return normalized(section_source(start, end, text))
 
 
