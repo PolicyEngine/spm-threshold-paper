@@ -711,8 +711,8 @@ values and move them by the replicated growth since 2025.
 In the scenario with zero real growth, we set $r$ to zero. In the CE
 trend scenario, we set it to half the slope of a regression of log
 band means in 2025 dollars on year over five annual blocks of CE data ending in 2021
-through 2025. The annual log rate is 0.0091012075. Its proportional
-equivalent is 0.0091427494, or 0.91 percent a year.
+through 2025. From that slope, we estimate real growth of 0.91 percent
+a year. The log rate also rounds to 0.91 percent.
 With ten blocks, we estimate 0.82 percent. Without the blocks
 ending in 2021 and 2022, we estimate −0.14 percent. We estimate no
 forecast intervals for either scenario.

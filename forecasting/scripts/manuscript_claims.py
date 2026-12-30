@@ -778,8 +778,8 @@ def claims(repo: Path) -> dict[str, list[str]]:
         f"we set it to {shrinkage} the slope",
         f"over {word(len(blocks))} annual blocks of CE data ending in {blocks[0]} through {blocks[-1]}",
         f"band means in {anchor} dollars",
-        f"The annual log rate is {fit['applied_log_rate']:.10f}. Its proportional equivalent is "
-        f"{fit['shrunk_annual_rate']:.10f}, or {rate(fit)} percent a year",
+        f"we estimate real growth of {rate(fit)} percent a year. "
+        f"The log rate also rounds to {100 * fit['applied_log_rate']:.2f} percent",
         f"With {word(len(ten['annual_blocks']))} blocks, we estimate {rate(ten)} percent",
         f"Without the blocks ending in {omitted[0]} and {omitted[1]}, we estimate {rate(reduced)} percent",
         f"(ACS) {word(acs['observed_years'])}-year files through the {acs['start']}–{acs['end']} product",
