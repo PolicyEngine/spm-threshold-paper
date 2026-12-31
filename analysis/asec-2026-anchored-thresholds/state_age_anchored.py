@@ -1,13 +1,15 @@
 """2025 SPM poverty, published and at 2024 thresholds x CPI-U, by state and by detailed age,
 with replicate-weight standard errors. Inputs: pppub26.csv + asec_csv_repwgt_2026.csv (2026 CPS ASEC PU).
-Anchoring identical to spm-threshold-paper analysis/asec-2026-anchored-thresholds/replicate_and_anchor.py."""
+Anchoring identical to spm-threshold-paper analysis/asec-2026-anchored-thresholds/replicate_and_anchor.py.
+usage: python state_age_anchored.py CSV_DIR OUT_DIR
+CSV_DIR holds pppub26.csv, hhpub26.csv and asec_csv_repwgt_2026.csv; writes state_age_results.json and by_state.csv to OUT_DIR."""
 import sys, json, numpy as np, pandas as pd
 S = sys.argv[1]; OUT = sys.argv[2]
 cols = ["PH_SEQ","PPPOS","A_AGE","MARSUPWT","SPM_POOR","SPM_RESOURCES","SPM_POVTHRESHOLD","SPM_TENMORTSTATUS"]
-d = pd.read_csv(f"{S}/asec26/pppub26.csv", usecols=cols)
-hh = pd.read_csv(f"{S}/asec26/hhpub26.csv", usecols=["H_SEQ","GESTFIPS"])
+d = pd.read_csv(f"{S}/pppub26.csv", usecols=cols)
+hh = pd.read_csv(f"{S}/hhpub26.csv", usecols=["H_SEQ","GESTFIPS"])
 d = d.merge(hh, left_on="PH_SEQ", right_on="H_SEQ", how="left", validate="many_to_one"); assert d.GESTFIPS.notna().all()
-rw = pd.read_csv(f"{S}/asec26/asec_csv_repwgt_2026.csv")
+rw = pd.read_csv(f"{S}/asec_csv_repwgt_2026.csv")
 rw.columns = [c.upper() for c in rw.columns]
 m = d.merge(rw, left_on=["PH_SEQ","PPPOS"], right_on=["H_SEQ","PPPOS"], how="left", validate="one_to_one")
 assert m.PWWGT0.notna().all(), "unmatched replicate rows"
@@ -29,7 +31,7 @@ out = {"method": "2026 CPS ASEC public-use person file; person weight MARSUPWT/1
 fips = {1:"AL",2:"AK",4:"AZ",5:"AR",6:"CA",8:"CO",9:"CT",10:"DE",11:"DC",12:"FL",13:"GA",15:"HI",16:"ID",17:"IL",18:"IN",19:"IA",20:"KS",21:"KY",22:"LA",23:"ME",24:"MD",25:"MA",26:"MI",27:"MN",28:"MS",29:"MO",30:"MT",31:"NE",32:"NV",33:"NH",34:"NJ",35:"NM",36:"NY",37:"NC",38:"ND",39:"OH",40:"OK",41:"OR",42:"PA",44:"RI",45:"SC",46:"SD",47:"TN",48:"TX",49:"UT",50:"VT",51:"VA",53:"WA",54:"WV",55:"WI",56:"WY"}
 st = m.GESTFIPS.to_numpy()
 out["by_state"] = {fips[f]: est(st == f) for f in sorted(fips)}
-json.dump(out, open(f"{OUT}/RESULTS.json", "w"), indent=1)
+json.dump(out, open(f"{OUT}/state_age_results.json", "w"), indent=1)
 rows = [{"state": k, **v} for k, v in out["by_state"].items()]
 pd.DataFrame(rows).to_csv(f"{OUT}/by_state.csv", index=False)
 print(json.dumps(out["by_age"], indent=1))

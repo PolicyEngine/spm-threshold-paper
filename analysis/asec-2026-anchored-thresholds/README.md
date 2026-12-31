@@ -10,26 +10,33 @@ Person weight `MARSUPWT`. SPM poverty (`SPM_POOR`): 13.11 percent of all people,
 
 Each unit's `SPM_POVTHRESHOLD` is scaled by tenure so that the national two-adult, two-child base equals its 2024 value (BLS corrected series: owners with a mortgage 39,231; owners without 32,879; renters 39,220) times the CPI-U ratio Census used for the 2025 official thresholds (32,649 / 31,812 = 1.02631). Tenure codes were verified from the implied 2025 bases (`SPM_POVTHRESHOLD / (SPM_EQUIVSCALE × SPM_GEOADJ)`): 1 = 41,323, 2 = 34,326, 3 = 41,701. The equivalence scale and geographic adjustment stay at their published 2025 values. A person is poor when `SPM_RESOURCES` is below the anchored threshold.
 
-| SPM poverty rate, percent | 2024 (re-based, P60-290) | 2025 published | 2025 at 2024 thresholds × CPI-U | 2025 at 2024 thresholds × C-CPI-U |
+| SPM poverty rate, percent | 2024 (re-based, P60-290 Table 5) | 2025 published (public-use file) | 2025 at 2024 thresholds × CPI-U | 2025 at 2024 thresholds × C-CPI-U |
 | --- | ---: | ---: | ---: | ---: |
-| All people | 13.0 | 13.11 | 12.31 | 12.29 |
-| Under 18 | 13.5 | 13.39 | 12.31 | 12.30 |
-| 18 to 64 | 12.2 | 12.28 | 11.55 | 11.53 |
-| 65 and over | 15.1 | 15.38 | 14.66 | 14.62 |
+| All people | 13.04 | 13.11 | 12.31 | 12.29 |
+| Under 18 | 13.46 | 13.39 | 12.31 | 12.30 |
+| 18 to 64 | 12.23 | 12.28 | 11.55 | 11.53 |
+| 65 and over | 15.13 | 15.38 | 14.66 | 14.62 |
 
-Threshold growth beyond CPI-U adds 0.80 points for all people, 1.08 for children, 0.73 for people 18 to 64 and 0.72 for people 65 and over. By tenure: renters 23.96 published against 22.13 anchored, owners without a mortgage 11.89 against 11.49, owners with a mortgage 6.00 against 5.67.
+Threshold growth beyond CPI-U adds 0.80 points for all people, 1.09 for children, 0.73 for people 18 to 64 and 0.72 for people 65 and over, rounded after subtracting the unrounded rates (for children, 13.3913 − 12.3060 = 1.0853). [`analysis/prediction-grade-2025`](../prediction-grade-2025) starts from Census's 2025 rates in Table 5 instead of the public-use file: 13.40 for children and 15.37 for people 65 and over. Its threshold effect is therefore 0.71 for people 65 and over; for the other groups it matches the figures here. By tenure: renters 23.96 published against 22.13 anchored, owners without a mortgage 11.89 against 11.49, owners with a mortgage 6.00 against 5.67.
+
+Measured from Census's 2024 rates, the resources step (the anchored 2025 rate minus the 2024 rate) is −0.73 points for all people, −1.15 for children, −0.68 for people 18 to 64 and −0.47 for people 65 and over.
 
 The chained variant uses C-CPI-U (`SUUR0000SA0`) annual means, 174.372 for 2024 and 178.697 for 2025 (eleven months; October 2025 was not published), a ratio of 1.02480; recent C-CPI-U values are interim.
 
 ## Files
 
-- `replicate_and_anchor.py`: run in a directory containing `pppub26.csv`; optional argument is the price factor (default 32649/31812).
+- `replicate_and_anchor.py`: run in a directory containing `pppub26.csv`; it prints the results. The optional argument is the price factor (default 32649/31812; 1.02480 for the chained variant).
 - `anchored_results.json`, `anchored_results_chained.json`: outputs.
+- `waterfall.py`, `waterfall_data.json`: the chart of the resources and threshold steps, and its rates (2024 from P60-290 Table 5, 2025 unrounded from the public-use file).
 - `bls_ccpi.json`: BLS API response for `SUUR0000SA0` and `CUUR0000SA0`, 2024 to 2025.
 
 ## By state and by detailed age
 
-`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` equals `MARSUPWT`/100). Outputs: `state_age_results.json`, `by_state.csv`. Run it with the scratch directory holding the three CSV files as the first argument and the output directory as the second.
+`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` equals `MARSUPWT`/100). Outputs: `state_age_results.json`, `by_state.csv`. The three CSV files are all in `asecpub26csv.zip`. Run it with the directory that holds them as the first argument and the output directory as the second:
+
+```
+python state_age_anchored.py CSV_DIR OUT_DIR
+```
 
 ## State tile maps
 

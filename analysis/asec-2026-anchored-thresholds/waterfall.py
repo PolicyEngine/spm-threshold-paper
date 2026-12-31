@@ -13,7 +13,7 @@ def bar(left,bottom_val,top_val,color,label,label_above=True,text_color="#1f2937
             f'<div class="lab" style="left:{left}px;bottom:{lab_y:.1f}px;color:{text_color}">{label}</div>')
 panels=""
 for g in order:
-    d=D[g]; y0=d["y2024_census"]; y1=d["anchored_2025"]; y2=d["published_2025"]; rs=d["resources_step"]; ts=d["threshold_step"]
+    d=D[g]; y0=d["y2024_census"]; y1=d["anchored_2025"]; y2=d["published_2025"]; rs=y1-y0; ts=y2-y1
     xs=[14,84,154,224]; w=56
     els =bar(xs[0],0,y0,TEAL,f"{y0:.1f}")
     els+=bar(xs[1],y1,y0,GRAY,f"{rs:+.1f}".replace("-","−"),label_above=False,text_color="#475467")
@@ -43,7 +43,7 @@ h2{{font-size:30px;margin:0 0 4px;font-weight:700;color:#0B1F2A}} .sub{{color:#4
 <p class="sub">Percent of people below the SPM threshold. Resources: the change from 2024 to the 2025 rate at 2024 thresholds grown by CPI-U, so resources measured against prices. Thresholds: the further change to the published 2025 rate, from threshold growth beyond CPI-U.</p>
 <div class="row">{panels}</div>
 <div class="legend"><span><i style="background:{TEAL}"></i>Published rate</span><span><i style="background:{GRAY}"></i>Resources, at 2024 thresholds × CPI-U</span><span><i style="background:{TEAL_DK}"></i>Threshold growth beyond CPI-U</span></div>
-<div class="foot"><p class="src">Source: U.S. Census Bureau, P60-290 (2024 rates, restated on Vintage 2025 controls); PolicyEngine recomputation from the 2026 CPS ASEC public-use file for the 2025 rates. Labels rounded to one decimal; steps computed from unrounded rates.</p>{logo}</div>
+<div class="foot"><p class="src">Source: U.S. Census Bureau, P60-290 Table 5 (2024 rates to two decimals, restated on Vintage 2025 controls); PolicyEngine recomputation from the 2026 CPS ASEC public-use file for the 2025 rates. Steps computed before rounding; labels rounded to one decimal.</p>{logo}</div>
 </div></body></html>"""
 htmlp=pathlib.Path(a.out).with_suffix(".html"); htmlp.write_text(html)
 with sync_playwright() as p:
