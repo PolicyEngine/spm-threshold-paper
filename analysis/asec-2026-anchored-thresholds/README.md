@@ -32,7 +32,7 @@ The chained variant uses C-CPI-U (`SUUR0000SA0`) annual means, 174.372 for 2024 
 
 ## By state and by detailed age
 
-`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` is `MARSUPWT`/100, rounded). Outputs: `state_age_results.json`, `by_state.csv`. `effect_over_2se` compares the threshold effect with twice its standard error before rounding; it is true for 30 of the 51 states. The three CSV files are all in `asecpub26csv.zip`. Run it with the directory that holds them as the first argument and the output directory as the second:
+`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` is approximately equal to `MARSUPWT`/100). Outputs: `state_age_results.json`, `by_state.csv`. `effect_over_2se` compares the threshold effect with twice its standard error before rounding; it is true for 30 of the 51 states. The three CSV files are all in `asecpub26csv.zip`. Run it with the directory that holds them as the first argument and the output directory as the second:
 
 ```
 python state_age_anchored.py CSV_DIR OUT_DIR

@@ -1,5 +1,5 @@
 {
- "method": "2026 CPS ASEC public-use person file; person weight PWWGT0, the replicate base weight (MARSUPWT/100, rounded); anchoring scales SPM_POVTHRESHOLD by tenure so the national 2A2K base = corrected 2024 BLS value x (32,649/31,812); SEs from the 160 ASEC replicate weights, variance = 4/160 x sum of squared replicate deviations",
+ "method": "2026 CPS ASEC public-use person file; person weight PWWGT0, the replicate base weight (approximately equal to MARSUPWT/100); anchoring scales SPM_POVTHRESHOLD by tenure so the national 2A2K base = corrected 2024 BLS value x (32,649/31,812); SEs from the 160 ASEC replicate weights, variance = 4/160 x sum of squared replicate deviations",
  "by_age": {
   "all": {
    "published": 13.11,
