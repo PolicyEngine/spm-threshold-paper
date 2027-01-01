@@ -27,12 +27,12 @@ The chained variant uses C-CPI-U (`SUUR0000SA0`) annual means, 174.372 for 2024 
 
 - `replicate_and_anchor.py`: run in a directory containing `pppub26.csv`; it prints the results. The optional argument is the price factor (default 32649/31812; 1.02480 for the chained variant).
 - `anchored_results.json`, `anchored_results_chained.json`: outputs.
-- `waterfall.py`, `waterfall_data.json`: the chart of the resources and threshold steps, and its rates (2024 from P60-290 Table 5, 2025 unrounded from the public-use file).
+- `waterfall.py`, `waterfall_data.json`: the chart of the resources and threshold steps, and its rates (2024 from P60-290 Table 5, 2025 from the public-use file, to four decimals).
 - `bls_ccpi.json`: BLS API response for `SUUR0000SA0` and `CUUR0000SA0`, 2024 to 2025.
 
 ## By state and by detailed age
 
-`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` equals `MARSUPWT`/100). Outputs: `state_age_results.json`, `by_state.csv`. The three CSV files are all in `asecpub26csv.zip`. Run it with the directory that holds them as the first argument and the output directory as the second:
+`state_age_anchored.py` extends the recomputation to the 51 states (from `hhpub26.csv` `GESTFIPS`, joined to the person file on `H_SEQ`) and to detailed age groups, with standard errors from the 160 ASEC replicate weights (`asec_csv_repwgt_2026.csv`; variance = 4/160 times the sum of squared replicate deviations; `PWWGT0` is `MARSUPWT`/100, rounded). Outputs: `state_age_results.json`, `by_state.csv`. `effect_over_2se` compares the threshold effect with twice its standard error before rounding; it is true for 30 of the 51 states. The three CSV files are all in `asecpub26csv.zip`. Run it with the directory that holds them as the first argument and the output directory as the second:
 
 ```
 python state_age_anchored.py CSV_DIR OUT_DIR
@@ -40,4 +40,23 @@ python state_age_anchored.py CSV_DIR OUT_DIR
 
 ## State tile maps
 
-`state_tile_map.py` renders a state tile map (pass `--logo` with the PolicyEngine teal wordmark PNG from policyengine-app-v2, `app/public/assets/logos/policyengine/teal.png`, to watermark it) (11 by 8 grid, teal shading, the layout of the PolicyEngine slides' state map) from any CSV with a `state` column. The post uses it twice: `by_state.csv` for the 2025 threshold effect (default arguments) and `census_table17_state_3yr.csv` (P60-290 Table 17, SPM percent and margin of error, three-year average 2023 to 2025) with `--value spm_pct --se spm_moe` and the 9/12/15/18 percent bins. It needs Playwright with its Chromium (`uv run --with playwright --with pandas python state_tile_map.py ...` after `playwright install chromium`).
+`state_tile_map.py` renders a state tile map: an 11 by 8 grid with teal shading, the layout of the PolicyEngine slides' state map. The CSV needs a `state` column with postal abbreviations (the 50 states and DC) and the two columns named by `--value` and `--se` (default `effect_pp` and `effect_se`). `--logo` adds the PolicyEngine teal wordmark PNG from policyengine-app-v2 (`app/public/assets/logos/policyengine/teal.png`). It needs Playwright with its Chromium (`playwright install chromium`).
+
+The post uses this layout twice. The defaults draw the 2025 threshold effect:
+
+```
+uv run --with playwright --with pandas python state_tile_map.py by_state.csv effect.png
+```
+
+The three-year average SPM rate (P60-290 Table 17, 2023 to 2025, with margins of error) needs its own labels:
+
+```
+uv run --with playwright --with pandas python state_tile_map.py census_table17_state_3yr.csv average.png \
+  --value spm_pct --se spm_moe \
+  --title "SPM poverty by state, 2023 to 2025 average" \
+  --subtitle "Percent of all people below the SPM threshold, three-year average" \
+  --us "United States: 13.0" \
+  --bins "9:under 9%,12:9 to 12%,15:12 to 15%,18:15 to 18%,99:18% and up" \
+  --note "Three-year averages, so states are comparable at CPS sample sizes; margins of error run about 1 to 2 points for most states. Tiles are equal in size, so the layout is about position, not area." \
+  --source "Source: U.S. Census Bureau, Poverty in the United States: 2025, Table 17. Percent of people below the SPM threshold."
+```

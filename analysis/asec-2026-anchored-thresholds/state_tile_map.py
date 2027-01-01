@@ -11,7 +11,7 @@ ap.add_argument("--title", default="Points added to 2025 SPM poverty by threshol
 ap.add_argument("--subtitle", default="Published 2025 rate minus the rate at 2024 thresholds grown by CPI-U, in percentage points")
 ap.add_argument("--us", default="United States: 0.8"); ap.add_argument("--decimals", type=int, default=1); ap.add_argument("--logo", default=None, help="path to the PolicyEngine teal wordmark PNG; rendered bottom-right as a watermark")
 ap.add_argument("--bins", default="0.4:under 0.4,0.8:0.4 to 0.8,1.2:0.8 to 1.2,1.6:1.2 to 1.6,99:1.6 and up")
-ap.add_argument("--note", default="Single-year state estimates; replicate-weight standard errors run 0.1 to 0.7 points. Tiles are equal in size, so the layout is about position, not area.")
+ap.add_argument("--note", default="Single-year state estimates; replicate-weight standard errors are at most 0.7 points. Tiles are equal in size, so the layout is about position, not area.")
 ap.add_argument("--source", default="Source: PolicyEngine recomputation from the 2026 CPS ASEC public-use file; 2024 thresholds from BLS's corrected series, grown by CPI-U (32,649 / 31,812).")
 args = ap.parse_args()
 BINS = [(float(b.split(":")[0]), b.split(":")[1], SHADES[i][0], SHADES[i][1]) for i, b in enumerate(args.bins.split(","))]
