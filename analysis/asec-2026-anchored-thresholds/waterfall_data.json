@@ -1,0 +1,22 @@
+{
+ "All people": {
+  "y2024_census": 13.04,
+  "anchored_2025": 12.3089,
+  "published_2025": 13.1117
+ },
+ "Under 18": {
+  "y2024_census": 13.46,
+  "anchored_2025": 12.306,
+  "published_2025": 13.3913
+ },
+ "18 to 64": {
+  "y2024_census": 12.23,
+  "anchored_2025": 11.5482,
+  "published_2025": 12.2773
+ },
+ "65 and over": {
+  "y2024_census": 15.13,
+  "anchored_2025": 14.6601,
+  "published_2025": 15.3779
+ }
+}
